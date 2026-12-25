@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rompecabezas Kawaii • Mundo Feli</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .puzzle-piece { cursor: grab; }
+        .puzzle-piece:active { cursor: grabbing; }
+        .puzzle-placed { cursor: default; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes boardGlow {
+            0%, 100% { filter: drop-shadow(0 0 0px rgba(16, 185, 129, 0)); }
+            50% { filter: drop-shadow(0 0 12px rgba(16, 185, 129, 0.75)); }
+        }
+        .board-win { animation: boardGlow 1s ease-in-out infinite; }
+    </style>
+</head>
+<body class="bg-gradient-to-b from-pink-100 via-amber-50 to-sky-100 min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">
+
+    <div class="bg-white/95 backdrop-blur border-4 border-pink-300 rounded-3xl shadow-xl max-w-md w-full p-3 sm:p-4 flex flex-col items-center relative overflow-hidden">
+        
+        <!-- Encabezado y Progreso -->
+        <div class="w-full flex items-center justify-between px-1 mb-2">
+            <div>
+                <h1 id="puzzle-title" class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">🦊 Zorrito Kawaii</h1>
+                <p class="text-[11px] text-slate-500 font-medium">Arrastrá las 6 piezas sobre la guía gris</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <span id="progress-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-pink-100 text-pink-800 whitespace-nowrap">
+                    0 / 6
+                </span>
+                <button onclick="resetPuzzle()" class="text-xs font-bold text-white bg-pink-500 hover:bg-pink-600 active:scale-95 px-2.5 py-1.5 rounded-full shadow-sm transition" title="Mezclar de nuevo">
+                    🔄
+                </button>
+            </div>
+        </div>
+
+        <!-- Selector de los 8 Rompecabezas Kawaii -->
+        <div class="grid grid-cols-4 gap-1 bg-slate-100 p-1.5 rounded-2xl w-full mb-2">
+            <button onclick="loadPuzzle('fox')" data-id="fox" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold bg-white shadow text-pink-600 ring-2 ring-pink-400 transition flex flex-col items-center">
+                <span class="text-sm">🦊</span> Zorrito
+            </button>
+            <button onclick="loadPuzzle('dog')" data-id="dog" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🐶</span> Perrito
+            </button>
+            <button onclick="loadPuzzle('bunny')" data-id="bunny" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🐰</span> Conejita
+            </button>
+            <button onclick="loadPuzzle('flower')" data-id="flower" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🌸</span> Flor
+            </button>
+            <button onclick="loadPuzzle('lion')" data-id="lion" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🦁</span> León
+            </button>
+            <button onclick="loadPuzzle('dino')" data-id="dino" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🦖</span> Dino
+            </button>
+            <button onclick="loadPuzzle('cat')" data-id="cat" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🐱</span> Gatito
+            </button>
+            <button onclick="loadPuzzle('balloon')" data-id="balloon" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">
+                <span class="text-sm">🎈</span> Globo
+            </button>
+        </div>
+
+        <!-- Lienzo SVG Principal -->
+        <div class="w-full aspect-[420/560] max-h-[70vh] flex items-center justify-center relative">
+            <svg id="game-svg" viewBox="0 0 420 560" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <filter id="grayGuide">
+                        <feColorMatrix type="saturate" values="0"/>
+                        <feComponentTransfer>
+                            <feFuncR type="linear" slope="0.85" intercept="0.15"/>
+                            <feFuncG type="linear" slope="0.85" intercept="0.15"/>
+                            <feFuncB type="linear" slope="0.85" intercept="0.15"/>
+                        </feComponentTransfer>
+                    </filter>
+                    <filter id="pieceShadow" x="-15%" y="-15%" width="130%" height="130%">
+                        <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.25"/>
+                    </filter>
+                    <clipPath id="tile-clip-0"><rect x="0" y="0" width="130" height="120"/></clipPath>
+                    <clipPath id="tile-clip-1"><rect x="130" y="0" width="130" height="120"/></clipPath>
+                    <clipPath id="tile-clip-2"><rect x="260" y="0" width="130" height="120"/></clipPath>
+                    <clipPath id="tile-clip-3"><rect x="0" y="120" width="130" height="120"/></clipPath>
+                    <clipPath id="tile-clip-4"><rect x="130" y="120" width="130" height="120"/></clipPath>
+                    <clipPath id="tile-clip-5"><rect x="260" y="120" width="130" height="120"/></clipPath>
+                    <g id="master-artwork"></g>
+                </defs>
+
+                <!-- Bandeja superior de 6 piezas desordenadas -->
+                <g id="tray-slots">
+                    <rect x="12" y="6" width="126" height="116" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <rect x="147" y="6" width="126" height="116" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <rect x="282" y="6" width="126" height="116" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <rect x="12" y="130" width="126" height="116" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <rect x="147" y="130" width="126" height="116" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                    <rect x="282" y="130" width="126" height="116" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>
+                </g>
+
+                <!-- Flecha indicadora -->
+                <g transform="translate(18, 256)">
+                    <path d="M 0 0 C 0 10, 8 14, 16 14 L 16 19 L 25 11 L 16 3 L 16 8 C 11 8, 7 5, 7 0 Z" fill="#ec4899"/>
+                </g>
+
+                <!-- Miniatura "MODELO" en la esquina superior derecha -->
+                <g transform="translate(322, 252)">
+                    <rect x="0" y="0" width="82" height="36" rx="6" fill="#ffffff" stroke="#ec4899" stroke-width="1.5"/>
+                    <g transform="translate(11, 3) scale(0.155)">
+                        <use href="#master-artwork"/>
+                    </g>
+                </g>
+
+                <!-- Tablero guía en escala de grises -->
+                <g id="board-container" transform="translate(15, 292)">
+                    <use href="#master-artwork" filter="url(#grayGuide)"/>
+                    <g stroke="#475569" stroke-width="2" fill="none">
+                        <rect x="0" y="0" width="390" height="240"/>
+                        <line x1="130" y1="0" x2="130" y2="240"/>
+                        <line x1="260" y1="0" x2="260" y2="240"/>
+                        <line x1="0" y1="120" x2="390" y2="120"/>
+                    </g>
+                    <g id="placed-tiles-layer"></g>
+                </g>
+
+                <g id="draggable-tiles-layer"></g>
+            </svg>
+        </div>
+
+        <!-- Banner de Victoria -->
+        <div id="win-banner" class="hidden absolute inset-x-3 bottom-3 bg-white/95 backdrop-blur border-2 border-emerald-400 p-3.5 rounded-2xl shadow-2xl flex items-center justify-between z-20">
+            <div>
+                <h2 class="text-base font-bold text-emerald-700">🎉 ¡Rompecabezas armado!</h2>
+                <p class="text-xs text-slate-600">¡Quedó completo y a todo color!</p>
+            </div>
+            <button onclick="nextPuzzle()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition">
+                Siguiente ➡️
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const svg = document.getElementById('game-svg');
+        const masterArtwork = document.getElementById('master-artwork');
+        const placedLayer = document.getElementById('placed-tiles-layer');
+        const dragLayer = document.getElementById('draggable-tiles-layer');
+        const boardContainer = document.getElementById('board-container');
+
+        const puzzleOrder = ['fox', 'dog', 'bunny', 'flower', 'lion', 'dino', 'cat', 'balloon'];
+        let currentPuzzleId = 'fox';
+        let targets = [], placedCount = 0, selectedTile = null, offset = { x: 0, y: 0 }, audioReady = false;
+
+        const traySlots = [
+            { x: 10, y: 4 }, { x: 145, y: 4 }, { x: 280, y: 4 },
+            { x: 10, y: 128 }, { x: 145, y: 128 }, { x: 280, y: 128 }
+        ];
+        const boardSlots = [
+            { idx: 0, col: 0, row: 0, x: 15, y: 292 }, { idx: 1, col: 1, row: 0, x: 145, y: 292 }, { idx: 2, col: 2, row: 0, x: 275, y: 292 },
+            { idx: 3, col: 0, row: 1, x: 15, y: 412 }, { idx: 4, col: 1, row: 1, x: 145, y: 412 }, { idx: 5, col: 2, row: 1, x: 275, y: 412 }
+        ];
+
+        async function initAudio() {
+            if (!audioReady && typeof Tone !== 'undefined') { await Tone.start(); audioReady = true; }
+        }
+        function playSnapSound() {
+            if (!audioReady) return;
+            const synth = new Tone.Synth({ oscillator: { type: 'sine' }, envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 } }).toDestination();
+            synth.triggerAttackRelease('E5', '16n');
+            setTimeout(() => synth.triggerAttackRelease('A5', '16n'), 55);
+        }
+        function playWinSound() {
+            if (!audioReady) return;
+            const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+            const now = Tone.now();
+            synth.triggerAttackRelease('C5', '8n', now); synth.triggerAttackRelease('E5', '8n', now + 0.1);
+            synth.triggerAttackRelease('G5', '8n', now + 0.2); synth.triggerAttackRelease('C6', '4n', now + 0.3);
+        }
+
+        function cuteEyes(lx, rx, y, r=10) {
+            return `
+                <circle cx="${lx}" cy="${y}" r="${r+1.5}" fill="#2b1810"/>
+                <circle cx="${rx}" cy="${y}" r="${r+1.5}" fill="#2b1810"/>
+                <circle cx="${lx}" cy="${y+1.5}" r="${r*0.72}" fill="#5c341e"/>
+                <circle cx="${rx}" cy="${y+1.5}" r="${r*0.72}" fill="#5c341e"/>
+                <circle cx="${lx}" cy="${y+0.5}" r="${r*0.48}" fill="#1a0d08"/>
+                <circle cx="${rx}" cy="${y+0.5}" r="${r*0.48}" fill="#1a0d08"/>
+                <circle cx="${lx-3.5}" cy="${y-3.5}" r="${r*0.38}" fill="#ffffff"/>
+                <circle cx="${rx-3.5}" cy="${y-3.5}" r="${r*0.38}" fill="#ffffff"/>
+                <circle cx="${lx+3.2}" cy="${y+3.2}" r="${r*0.2}" fill="#ffffff"/>
+                <circle cx="${rx+3.2}" cy="${y+3.2}" r="${r*0.2}" fill="#ffffff"/>
+                <path d="M ${lx-r-2} ${y-r+2} Q ${lx-r+1} ${y-r-2} ${lx-r+4} ${y-r+1}" fill="none" stroke="#2b1810" stroke-width="2" stroke-linecap="round"/>
+                <path d="M ${rx+r+2} ${y-r+2} Q ${rx+r-1} ${y-r-2} ${rx+r-4} ${y-r+1}" fill="none" stroke="#2b1810" stroke-width="2" stroke-linecap="round"/>
+            `;
+        }
+
+        function cuteCheeks(lx, rx, y) {
+            return `
+                <ellipse cx="${lx}" cy="${y}" rx="10" ry="6" fill="#fda4af" opacity="0.78"/>
+                <ellipse cx="${rx}" cy="${y}" rx="10" ry="6" fill="#fda4af" opacity="0.78"/>
+            `;
+        }
+
+        function cutePaw(cx, cy, fill="#fed7aa", stroke="#7c2d12") {
+            return `
+                <g stroke="${stroke}" stroke-width="2">
+                    <ellipse cx="${cx}" cy="${cy}" rx="14" ry="9.5" fill="${fill}"/>
+                    <circle cx="${cx-5}" cy="${cy+1}" r="2.2" fill="#fda4af" stroke="none"/>
+                    <circle cx="${cx}" cy="${cy-1}" r="2.4" fill="#fda4af" stroke="none"/>
+                    <circle cx="${cx+5}" cy="${cy+1}" r="2.2" fill="#fda4af" stroke="none"/>
+                </g>
+            `;
+        }
+
+        function miniFlower(x, y, petal="#ffffff", center="#fde047") {
+            return `
+                <g transform="translate(${x},${y})">
+                    <circle cx="0" cy="-5" r="4" fill="${petal}"/>
+                    <circle cx="5" cy="-1.5" r="4" fill="${petal}"/>
+                    <circle cx="3" cy="4.5" r="4" fill="${petal}"/>
+                    <circle cx="-3" cy="4.5" r="4" fill="${petal}"/>
+                    <circle cx="-5" cy="-1.5" r="4" fill="${petal}"/>
+                    <circle cx="0" cy="0" r="3.4" fill="${center}"/>
+                </g>
+            `;
+        }
+
+        function miniHeart(x, y, s=1, color="#fb7185") {
+            return `<path transform="translate(${x},${y}) scale(${s})" d="M0,4 C-6,-2 -8,-8 -3,-9 C0,-9 0,-6 0,-6 C0,-6 0,-9 3,-9 C8,-8 6,-2 0,4 Z" fill="${color}"/>`;
+        }
+
+        function fluffyCloud(x, y, s=1) {
+            return `<g transform="translate(${x},${y}) scale(${s})" fill="#ffffff" opacity="0.92">
+                <circle cx="-18" cy="4" r="14"/><circle cx="0" cy="-4" r="18"/><circle cx="18" cy="4" r="14"/><rect x="-18" y="4" width="36" height="14" rx="7"/>
+            </g>`;
+        }
+
+        const puzzlesData = {
+            fox: {
+                title: '🦊 Zorrito Kawaii',
+                draw: () => `
+                    <rect width="390" height="240" fill="#fed7aa"/>
+                    <rect y="160" width="390" height="80" fill="#84cc16"/>
+                    ${fluffyCloud(105, 36, 0.85)} ${fluffyCloud(250, 28, 0.65)}
+                    ${miniHeart(150, 62, 0.9, "#fb923c")} ${miniHeart(245, 58, 0.75, "#fb7185")}
+                    <circle cx="332" cy="46" r="24" fill="#fde047" stroke="#f59e0b" stroke-width="3"/>
+                    <circle cx="325" cy="43" r="2.5" fill="#1e293b"/><circle cx="339" cy="43" r="2.5" fill="#1e293b"/>
+                    <path d="M 327 51 Q 332 56 337 51" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round"/>
+                    <rect x="20" y="65" width="24" height="100" fill="#92400e"/>
+                    <circle cx="32" cy="48" r="46" fill="#f97316"/><circle cx="54" cy="36" r="26" fill="#fb923c"/>
+                    <g fill="#f8fafc">${[0,35,70,105,140,250,285,320,355].map(x=>`<rect x="${x}" y="128" width="18" height="36" rx="4"/>`).join('')}</g>
+                    ${miniFlower(44, 194, "#fb7185")} ${miniFlower(82, 212, "#ffffff")} ${miniFlower(312, 210, "#ffffff")} ${miniFlower(350, 190, "#facc15", "#ea580c")}
+                    <g stroke="#7c2d12" stroke-width="2.5" stroke-linejoin="round">
+                        <path d="M 225 180 C 275 185, 315 160, 310 120 C 285 130, 260 155, 225 165 Z" fill="#f97316"/>
+                        <path d="M 310 120 C 292 128, 282 140, 286 150 C 298 148, 312 138, 310 120 Z" fill="#ffffff" stroke="none"/>
+                        <ellipse cx="195" cy="182" rx="44" ry="38" fill="#f97316"/>
+                        <ellipse cx="195" cy="184" rx="22" ry="26" fill="#fff7ed" stroke="none"/>
+                        <polygon points="138,85 148,32 182,72" fill="#f97316"/><polygon points="148,78 153,48 172,72" fill="#fff7ed" stroke="none"/>
+                        <polygon points="252,85 242,32 208,72" fill="#f97316"/><polygon points="242,78 237,48 218,72" fill="#fff7ed" stroke="none"/>
+                        <ellipse cx="195" cy="112" rx="58" ry="48" fill="#f97316"/>
+                        <path d="M 138 112 C 155 152, 235 152, 252 112 C 228 118, 210 132, 195 124 C 180 132, 162 118, 138 112 Z" fill="#fff7ed" stroke="none"/>
+                    </g>
+                    ${cutePaw(172, 213, "#fed7aa", "#7c2d12")} ${cutePaw(218, 213, "#fed7aa", "#7c2d12")}
+                    ${cuteEyes(172, 218, 108, 12)}
+                    ${cuteCheeks(150, 240, 126)}
+                    <ellipse cx="195" cy="122" rx="8" ry="6" fill="#2b1810"/>
+                    <path d="M 183 134 Q 195 149 207 134 Z" fill="#ef4444"/>
+                `
+            },
+            dog: {
+                title: '🐶 Perrito Kawaii',
+                draw: () => `
+                    <rect width="390" height="240" fill="#7dd3fc"/>
+                    <rect y="160" width="390" height="80" fill="#84cc16"/>
+                    ${fluffyCloud(100, 38, 0.9)} ${fluffyCloud(245, 30, 0.6)}
+                    ${miniHeart(150, 56, 0.85, "#fb7185")} ${miniHeart(242, 48, 0.75, "#f472b6")}
+                    <circle cx="332" cy="46" r="22" fill="#fde047" stroke="#eab308" stroke-width="3"/>
+                    <g fill="#f8fafc">${[0,38,76,114,152,190].map(x=>`<rect x="${x}" y="128" width="22" height="36" rx="4"/>`).join('')}</g>
+                    ${miniFlower(46, 196, "#ffffff")} ${miniFlower(84, 214, "#fde047", "#f59e0b")} ${miniFlower(262, 210, "#f472b6")}
+                    <g stroke="#7f1d1d" stroke-width="2.5">
+                        <rect x="280" y="118" width="82" height="58" fill="#ef4444"/>
+                        <polygon points="270,120 321,82 372,120" fill="#2563eb"/>
+                        <path d="M 304 176 L 304 140 A 17 17 0 0 1 338 140 L 338 176 Z" fill="#451a03"/>
+                    </g>
+                    <circle cx="315" cy="202" r="20" fill="#ef4444" stroke="#1e293b" stroke-width="2"/>
+                    <g stroke="#78350f" stroke-width="2.5" stroke-linejoin="round">
+                        <ellipse cx="130" cy="108" rx="22" ry="38" transform="rotate(24 130 108)" fill="#b45309"/>
+                        <ellipse cx="260" cy="108" rx="22" ry="38" transform="rotate(-24 260 108)" fill="#b45309"/>
+                        <ellipse cx="195" cy="182" rx="44" ry="38" fill="#fde68a"/>
+                        <rect x="166" y="150" width="58" height="12" rx="6" fill="#0284c7" stroke="#0c4a6e"/>
+                        <circle cx="195" cy="166" r="8" fill="#facc15"/>
+                        <ellipse cx="195" cy="108" rx="54" ry="48" fill="#fde68a"/>
+                        <circle cx="222" cy="104" r="22" fill="#d97706" stroke="none" opacity="0.65"/>
+                    </g>
+                    ${cutePaw(172, 213, "#fde68a", "#78350f")} ${cutePaw(218, 213, "#fde68a", "#78350f")}
+                    ${cuteEyes(172, 218, 104, 12)}
+                    ${cuteCheeks(152, 238, 122)}
+                    <ellipse cx="195" cy="118" rx="10" ry="7" fill="#2b1810"/>
+                    <path d="M 182 132 Q 195 149 208 132 Z" fill="#f43f5e"/>
+                `
+            },
+            bunny: {
+                title: '🐰 Conejita Rosa',
+                draw: () => `
+                    <rect width="390" height="240" fill="#fce7f3"/>
+                    <path d="M -20 160 A 160 120 0 0 1 250 160" fill="none" stroke="#f9a8d4" stroke-width="14"/>
+                    <path d="M -5 160 A 145 105 0 0 1 235 160" fill="none" stroke="#fde047" stroke-width="14"/>
+                    <path d="M 10 160 A 130 90 0 0 1 220 160" fill="none" stroke="#7dd3fc" stroke-width="14"/>
+                    ${fluffyCloud(308, 42, 0.8)}
+                    ${miniHeart(116, 48, 0.9, "#f472b6")} ${miniHeart(278, 80, 0.8, "#fb7185")}
+                    <rect y="160" width="390" height="80" fill="#86efac"/>
+                    ${miniFlower(48, 198, "#f9a8d4")} ${miniFlower(90, 214, "#ffffff")} ${miniFlower(306, 206, "#c084fc")} ${miniFlower(344, 192, "#fde047", "#f59e0b")}
+                    <g stroke="#9d174d" stroke-width="2.5" stroke-linejoin="round">
+                        <ellipse cx="164" cy="48" rx="18" ry="42" transform="rotate(-12 164 48)" fill="#ffffff"/>
+                        <ellipse cx="164" cy="50" rx="10" ry="28" transform="rotate(-12 164 50)" fill="#fbcfe8" stroke="none"/>
+                        <ellipse cx="226" cy="48" rx="18" ry="42" transform="rotate(12 226 48)" fill="#ffffff"/>
+                        <ellipse cx="226" cy="50" rx="10" ry="28" transform="rotate(12 226 50)" fill="#fbcfe8" stroke="none"/>
+                        <ellipse cx="195" cy="182" rx="42" ry="36" fill="#ffffff"/>
+                        <ellipse cx="195" cy="112" rx="54" ry="46" fill="#ffffff"/>
+                        <g transform="translate(216, 70) rotate(12)">
+                            <ellipse cx="-16" cy="0" rx="16" ry="11" fill="#f472b6"/>
+                            <ellipse cx="16" cy="0" rx="16" ry="11" fill="#f472b6"/>
+                            <circle cx="0" cy="0" r="8" fill="#ec4899"/>
+                        </g>
+                    </g>
+                    ${cutePaw(172, 213, "#ffffff", "#9d174d")} ${cutePaw(218, 213, "#ffffff", "#9d174d")}
+                    ${cuteEyes(172, 218, 108, 12)}
+                    ${cuteCheeks(152, 238, 126)}
+                    <polygon points="195,126 189,119 201,119" fill="#f472b6"/>
+                    <path d="M 183 134 Q 195 148 207 134 Z" fill="#fb7185"/>
+                `
+            },
+            flower: {
+                title: '🌸 Flor Feliz',
+                draw: () => `
+                    <rect width="390" height="240" fill="#bae6fd"/>
+                    <path d="M 70 160 A 125 125 0 0 1 320 160" fill="none" stroke="#f87171" stroke-width="14"/>
+                    <path d="M 84 160 A 111 111 0 0 1 306 160" fill="none" stroke="#fbbf24" stroke-width="14"/>
+                    <path d="M 98 160 A 97 97 0 0 1 292 160" fill="none" stroke="#4ade80" stroke-width="14"/>
+                    ${fluffyCloud(56, 48, 0.7)} ${fluffyCloud(336, 46, 0.7)}
+                    ${miniHeart(112, 72, 0.85, "#fb7185")} ${miniHeart(282, 72, 0.85, "#facc15")}
+                    <rect y="160" width="390" height="80" fill="#84cc16"/>
+                    ${miniFlower(48, 198, "#ffffff")} ${miniFlower(92, 214, "#fb7185")} ${miniFlower(302, 212, "#c084fc")} ${miniFlower(348, 196, "#fde047", "#ea580c")}
+                    <line x1="195" y1="130" x2="195" y2="230" stroke="#15803d" stroke-width="14" stroke-linecap="round"/>
+                    <ellipse cx="158" cy="186" rx="28" ry="14" transform="rotate(-25 158 186)" fill="#4ade80" stroke="#15803d" stroke-width="3"/>
+                    <ellipse cx="232" cy="186" rx="28" ry="14" transform="rotate(25 232 186)" fill="#4ade80" stroke="#15803d" stroke-width="3"/>
+                    <g fill="#f472b6" stroke="#be185d" stroke-width="2.5">
+                        ${[0,36,72,108,144,180,216,252,288,324].map(a => `<ellipse cx="${195+Math.cos(a*Math.PI/180)*52}" cy="${110+Math.sin(a*Math.PI/180)*52}" rx="26" ry="18" transform="rotate(${a} ${195+Math.cos(a*Math.PI/180)*52} ${110+Math.sin(a*Math.PI/180)*52})"/>`).join('')}
+                    </g>
+                    <circle cx="195" cy="110" r="44" fill="#fde047" stroke="#ca8a04" stroke-width="3"/>
+                    ${cuteEyes(176, 214, 106, 11)}
+                    ${cuteCheeks(160, 230, 122)}
+                    <path d="M 182 122 Q 195 138 208 122 Z" fill="#e11d48"/>
+                `
+            },
+            lion: {
+                title: '🦁 León Valiente',
+                draw: () => `
+                    <rect width="390" height="240" fill="#7dd3fc"/>
+                    ${fluffyCloud(82, 36, 0.8)} ${fluffyCloud(270, 32, 0.65)}
+                    <rect y="155" width="390" height="85" fill="#65a30d"/>
+                    <rect x="0" y="140" width="390" height="26" fill="#38bdf8" opacity="0.8"/>
+                    <path d="M 320 65 L 350 65 L 365 155 L 305 155 Z" fill="#bae6fd"/>
+                    ${miniFlower(48, 198, "#fb7185")} ${miniFlower(92, 214, "#fde047", "#ea580c")} ${miniFlower(312, 210, "#c084fc")} ${miniFlower(350, 192, "#ffffff")}
+                    <g stroke="#451a03" stroke-width="2.5" stroke-linejoin="round">
+                        <ellipse cx="195" cy="182" rx="44" ry="38" fill="#fbbf24"/>
+                        <circle cx="195" cy="106" r="68" fill="#92400e"/>
+                        <circle cx="148" cy="60" r="18" fill="#fbbf24"/><circle cx="242" cy="60" r="18" fill="#fbbf24"/>
+                        <ellipse cx="195" cy="112" rx="46" ry="42" fill="#fbbf24"/>
+                    </g>
+                    ${cutePaw(172, 213, "#fef3c7", "#451a03")} ${cutePaw(218, 213, "#fef3c7", "#451a03")}
+                    ${cuteEyes(176, 214, 106, 11)}
+                    ${cuteCheeks(158, 232, 122)}
+                    <ellipse cx="195" cy="120" rx="9" ry="6" fill="#451a03"/>
+                    <path d="M 182 132 Q 195 148 208 132 Z" fill="#ef4444"/>
+                `
+            },
+            dino: {
+                title: '🦖 Bebé Dino',
+                draw: () => `
+                    <rect width="390" height="240" fill="#bae6fd"/>
+                    ${fluffyCloud(92, 42, 0.85)} ${miniHeart(150, 56, 0.85, "#14b8a6")} ${miniHeart(262, 58, 0.8, "#fb7185")}
+                    <polygon points="295,155 340,68 385,155" fill="#64748b"/>
+                    <rect y="155" width="390" height="85" fill="#84cc16"/>
+                    <circle cx="322" cy="42" r="20" fill="#fde047" stroke="#eab308" stroke-width="3"/>
+                    <ellipse cx="62" cy="152" rx="22" ry="28" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/>
+                    ${miniFlower(40, 206, "#ffffff")} ${miniFlower(108, 216, "#38bdf8")} ${miniFlower(312, 208, "#fde047", "#ea580c")} ${miniFlower(350, 192, "#ffffff")}
+                    <g stroke="#14532d" stroke-width="2.5" stroke-linejoin="round">
+                        <path d="M 225 185 C 275 188, 305 162, 298 130 C 278 148, 250 164, 225 165 Z" fill="#4ade80"/>
+                        <ellipse cx="195" cy="176" rx="46" ry="40" fill="#4ade80"/>
+                        <ellipse cx="195" cy="180" rx="24" ry="28" fill="#fef08a" stroke="none"/>
+                        <circle cx="195" cy="102" r="52" fill="#4ade80"/>
+                    </g>
+                    ${cutePaw(172, 213, "#4ade80", "#14532d")} ${cutePaw(218, 213, "#4ade80", "#14532d")}
+                    ${cuteEyes(174, 216, 98, 12)}
+                    ${cuteCheeks(152, 238, 116)}
+                    <path d="M 180 120 Q 195 138 210 120 Z" fill="#ef4444"/>
+                `
+            },
+            cat: {
+                title: '🐱 Gatito Arcoíris',
+                draw: () => `
+                    <rect width="390" height="240" fill="#7dd3fc"/>
+                    <path d="M 65 160 A 130 130 0 0 1 325 160" fill="none" stroke="#f87171" stroke-width="14"/>
+                    <path d="M 79 160 A 116 116 0 0 1 311 160" fill="none" stroke="#facc15" stroke-width="14"/>
+                    <path d="M 93 160 A 102 102 0 0 1 297 160" fill="none" stroke="#4ade80" stroke-width="14"/>
+                    ${fluffyCloud(58, 42, 0.7)} ${miniHeart(128, 56, 0.85, "#f472b6")} ${miniHeart(266, 52, 0.8, "#facc15")}
+                    <rect y="160" width="390" height="80" fill="#84cc16"/>
+                    ${miniFlower(48, 198, "#f472b6")} ${miniFlower(92, 214, "#ffffff")} ${miniFlower(308, 210, "#c084fc")} ${miniFlower(348, 194, "#fde047", "#ea580c")}
+                    <g stroke="#334155" stroke-width="2.5" stroke-linejoin="round">
+                        <ellipse cx="195" cy="182" rx="44" ry="38" fill="#94a3b8"/>
+                        <ellipse cx="195" cy="185" rx="22" ry="26" fill="#f8fafc" stroke="none"/>
+                        <rect x="166" y="150" width="58" height="11" rx="5" fill="#a855f7"/>
+                        <circle cx="195" cy="166" r="8" fill="#fb7185"/>
+                        <polygon points="145,86 152,38 184,72" fill="#94a3b8"/><polygon points="154,78 157,52 174,72" fill="#fbcfe8" stroke="none"/>
+                        <polygon points="245,86 238,38 206,72" fill="#94a3b8"/><polygon points="236,78 233,52 216,72" fill="#fbcfe8" stroke="none"/>
+                        <ellipse cx="195" cy="112" rx="54" ry="46" fill="#94a3b8"/>
+                        <ellipse cx="195" cy="126" rx="24" ry="18" fill="#f8fafc" stroke="none"/>
+                    </g>
+                    ${cutePaw(172, 213, "#f8fafc", "#334155")} ${cutePaw(218, 213, "#f8fafc", "#334155")}
+                    ${cuteEyes(174, 216, 108, 12)}
+                    ${cuteCheeks(154, 236, 126)}
+                    <polygon points="195,122 189,116 201,116" fill="#f472b6"/>
+                    <path d="M 183 130 Q 195 144 207 130 Z" fill="#fb7185"/>
+                `
+            },
+            balloon: {
+                title: '🎈 Conejito en Globo',
+                draw: () => `
+                    <rect width="390" height="240" fill="#7dd3fc"/>
+                    ${fluffyCloud(56, 48, 0.8)} ${fluffyCloud(338, 66, 0.75)}
+                    ${miniHeart(102, 102, 0.85, "#fb7185")} ${miniHeart(292, 114, 0.8, "#facc15")}
+                    <ellipse cx="195" cy="52" rx="82" ry="62" fill="#facc15" stroke="#1e293b" stroke-width="2.5"/>
+                    <path d="M 150 2 C 130 40, 130 80, 155 106 L 118 92 C 102 58, 112 18, 150 2 Z" fill="#ef4444"/>
+                    <path d="M 240 2 C 260 40, 260 80, 235 106 L 272 92 C 288 58, 278 18, 240 2 Z" fill="#a855f7"/>
+                    <line x1="158" y1="108" x2="152" y2="165" stroke="#78350f" stroke-width="3"/>
+                    <line x1="232" y1="108" x2="238" y2="165" stroke="#78350f" stroke-width="3"/>
+                    <g stroke="#78350f" stroke-width="2.5">
+                        <ellipse cx="172" cy="108" rx="12" ry="30" transform="rotate(-10 172 108)" fill="#ffffff"/>
+                        <ellipse cx="218" cy="108" rx="12" ry="30" transform="rotate(10 218 108)" fill="#ffffff"/>
+                        <ellipse cx="195" cy="148" rx="36" ry="32" fill="#ffffff"/>
+                    </g>
+                    ${cuteEyes(182, 208, 146, 8)}
+                    ${cuteCheeks(168, 222, 158)}
+                    <rect x="138" y="166" width="114" height="58" rx="12" fill="#b45309" stroke="#451a03" stroke-width="3"/>
+                    <polygon points="150,168 164,188 178,168" fill="#ef4444"/>
+                    <polygon points="182,168 195,188 208,168" fill="#facc15"/>
+                    <polygon points="212,168 226,188 240,168" fill="#38bdf8"/>
+                `
+            }
+        };
+
+        function loadPuzzle(id) {
+            currentPuzzleId = id;
+            const puz = puzzlesData[id];
+            targets = []; placedCount = 0;
+
+            document.getElementById('puzzle-title').textContent = puz.title;
+            document.getElementById('progress-badge').textContent = '0 / 6';
+            document.getElementById('win-banner').classList.add('hidden');
+            boardContainer.classList.remove('board-win');
+
+            document.querySelectorAll('.puz-btn').forEach(btn => {
+                btn.className = btn.getAttribute('data-id') === id
+                    ? 'puz-btn py-1 px-1 rounded-xl text-[10px] font-bold bg-white shadow text-pink-600 ring-2 ring-pink-400 transition flex flex-col items-center'
+                    : 'puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center';
+            });
+
+            masterArtwork.innerHTML = puz.draw();
+            placedLayer.innerHTML = ''; dragLayer.innerHTML = '';
+
+            boardSlots.forEach(slot => targets.push({ idx: slot.idx, x: slot.x, y: slot.y, occupied: false }));
+
+            const shuffled = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);
+            shuffled.forEach((tileIdx, trayIdx) => {
+                const slot = boardSlots[tileIdx];
+                const tray = traySlots[trayIdx];
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('class', 'puzzle-piece');
+                g.setAttribute('data-tile-idx', tileIdx);
+                g.setAttribute('data-home-x', tray.x);
+                g.setAttribute('data-home-y', tray.y);
+                g.setAttribute('transform', `translate(${tray.x}, ${tray.y})`);
+                g.setAttribute('filter', 'url(#pieceShadow)');
+                g.innerHTML = `
+                    <g transform="translate(${-slot.col*130}, ${-slot.row*120})" clip-path="url(#tile-clip-${tileIdx})" pointer-events="none">
+                        <use href="#master-artwork"/>
+                    </g>
+                    <rect class="tile-border" x="0" y="0" width="130" height="120" fill="transparent" stroke="#ffffff" stroke-width="2"/>
+                `;
+                g.addEventListener('pointerdown', startDrag);
+                dragLayer.appendChild(g);
+            });
+        }
+
+        function getSVGPoint(evt) {
+            const pt = svg.createSVGPoint();
+            pt.x = evt.clientX; pt.y = evt.clientY;
+            return pt.matrixTransform(svg.getScreenCTM().inverse());
+        }
+
+        function startDrag(evt) {
+            if (evt.currentTarget.classList.contains('puzzle-placed')) return;
+            evt.preventDefault(); initAudio();
+            selectedTile = evt.currentTarget;
+            selectedTile.setPointerCapture(evt.pointerId);
+            dragLayer.appendChild(selectedTile);
+            const coord = getSVGPoint(evt);
+            const tf = selectedTile.transform.baseVal.getItem(0);
+            offset.x = coord.x - tf.matrix.e; offset.y = coord.y - tf.matrix.f;
+            selectedTile.setAttribute('transform', `translate(${tf.matrix.e}, ${tf.matrix.f}) scale(1.06)`);
+        }
+
+        function drag(evt) {
+            if (!selectedTile) return;
+            evt.preventDefault();
+            const coord = getSVGPoint(evt);
+            selectedTile.setAttribute('transform', `translate(${coord.x - offset.x}, ${coord.y - offset.y}) scale(1.06)`);
+        }
+
+        function endDrag(evt) {
+            if (!selectedTile) return;
+            if (evt && evt.pointerId && selectedTile.hasPointerCapture(evt.pointerId)) selectedTile.releasePointerCapture(evt.pointerId);
+            const tf = selectedTile.transform.baseVal.getItem(0);
+            const tileIdx = parseInt(selectedTile.getAttribute('data-tile-idx'), 10);
+            const target = targets.find(t => t.idx === tileIdx && !t.occupied);
+            const matched = target && Math.hypot(tf.matrix.e - target.x, tf.matrix.f - target.y) < 65;
+
+            if (matched) {
+                target.occupied = true;
+                const tileToSettle = selectedTile;
+                const border = tileToSettle.querySelector('.tile-border');
+                if (border) { border.setAttribute('stroke', '#334155'); border.setAttribute('stroke-width', '0.8'); }
+                tileToSettle.setAttribute('transform', `translate(${target.x}, ${target.y}) scale(1.04)`);
+                setTimeout(() => tileToSettle.setAttribute('transform', `translate(${target.x}, ${target.y}) scale(1)`), 120);
+                tileToSettle.classList.remove('puzzle-piece'); tileToSettle.classList.add('puzzle-placed');
+                tileToSettle.removeAttribute('filter');
+                playSnapSound(); placedCount++;
+                document.getElementById('progress-badge').textContent = `${placedCount} / 6`;
+                if (placedCount === 6) {
+                    playWinSound(); boardContainer.classList.add('board-win');
+                    setTimeout(() => document.getElementById('win-banner').classList.remove('hidden'), 350);
+                }
+            } else {
+                selectedTile.setAttribute('transform', `translate(${selectedTile.getAttribute('data-home-x')}, ${selectedTile.getAttribute('data-home-y')}) scale(1)`);
+            }
+            selectedTile = null;
+        }
+
+        function resetPuzzle() { loadPuzzle(currentPuzzleId); }
+        function nextPuzzle() { loadPuzzle(puzzleOrder[(puzzleOrder.indexOf(currentPuzzleId) + 1) % puzzleOrder.length]); }
+
+        window.addEventListener('pointermove', drag, { passive: false });
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+        window.onload = () => loadPuzzle('fox');
+    </script>
+</body>
+</html>
+```
+

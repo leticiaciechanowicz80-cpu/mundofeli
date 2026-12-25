@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Arma el Monito • Mundo Feli</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: "Fredoka", Arial, sans-serif;
+  background-color: #7dd3fc;
+  background-image:
+    url('../img/fondo-selva-monito.webp'),
+    radial-gradient(circle at top, #fef9c3, #dcfce7 58%, #e0f2fe);
+  background-size: cover, cover;
+  background-position: center, center;
+  background-repeat: no-repeat, no-repeat;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  padding: 8px;
+}
+.card {
+  width: 100%;
+  max-width: 440px;
+  max-height: 98dvh;
+  background: rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  border: 4px solid rgba(255, 255, 255, 0.85);
+  border-radius: 28px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 10px 0 rgba(120, 53, 15, 0.14), 0 18px 34px rgba(15, 23, 42, 0.2);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 5px;
+  flex-shrink: 0;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(19px, 5vw, 24px);
+  color: #78350f;
+  line-height: 1.1;
+  text-shadow: 0 2px 0 rgba(255,255,255,0.9);
+}
+.sub-pill {
+  background: #facc15;
+  color: #451a03;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  margin-bottom: 6px;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+  flex-shrink: 0;
+}
+.actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.badge {
+  background: #fef3c7;
+  color: #78350f;
+  border: 2px solid #f59e0b;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.icon-btn {
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, #22c55e, #16a34a);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #14532d;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #14532d; }
+.svg-wrap {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  aspect-ratio: 420 / 520;
+  max-height: 76dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+svg#monkey-svg { width: 100%; height: 100%; touch-action: none; overflow: visible; }
+.piece-drag { cursor: grab; }
+.piece-placed { cursor: default; }
+@keyframes monkeyDance {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  25% { transform: translateY(-6px) rotate(-2deg) scale(1.02); }
+  75% { transform: translateY(-6px) rotate(2deg) scale(1.02); }
+}
+.win-dance { transform-box: fill-box; transform-origin: center; animation: monkeyDance 0.75s ease-in-out infinite; }
+.win-banner {
+  display: none;
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid #22c55e;
+  border-radius: 20px;
+  padding: 12px 14px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 20;
+}
+.win-banner.show { display: flex; }
+.win-banner h2 { margin: 0; font-size: 16px; color: #15803d; }
+.win-banner p { margin: 2px 0 0; font-size: 12px; color: #475569; }
+.replay-btn {
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #f59e0b, #d97706);
+  color: white;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #78350f;
+  flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header-row">
+    <h1>🐵 ARMA EL MONITO</h1>
+    <div class="actions">
+      <span class="badge" id="progress-badge">0 / 4</span>
+      <button class="icon-btn" onclick="resetMonkey()" title="Reiniciar">🔄</button>
+    </div>
+  </div>
+  <div class="sub-pill" id="status-hint">Arrastra y coloca cada parte del monito en el lugar correcto.</div>
+  <div class="svg-wrap">
+    <svg id="monkey-svg" viewBox="0 0 420 520" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="dropShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="3.5" stdDeviation="3" flood-color="#0f172a" flood-opacity="0.22"/>
+        </filter>
+      </defs>
+      <g id="monkey-base-group">
+        <circle cx="72" cy="146" r="54" fill="#92400e" stroke="#451a03" stroke-width="5"/>
+        <circle cx="72" cy="146" r="39" fill="#fed7aa" stroke="#451a03" stroke-width="2" stroke-dasharray="5 3.5"/>
+        <circle cx="348" cy="146" r="54" fill="#92400e" stroke="#451a03" stroke-width="5"/>
+        <circle cx="348" cy="146" r="39" fill="#fed7aa" stroke="#451a03" stroke-width="2" stroke-dasharray="5 3.5"/>
+        <path d="M 184 42 Q 194 12 212 34 Q 226 16 234 42 C 296 46, 336 94, 332 156 C 328 228, 276 268, 210 268 C 144 268, 92 228, 88 156 C 84 94, 124 46, 184 42 Z" fill="#92400e" stroke="#451a03" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M 210 88 C 180 62, 126 82, 130 138 C 110 166, 118 248, 210 252 C 302 248, 310 166, 290 138 C 294 82, 240 62, 210 88 Z" fill="#fed7aa" stroke="#451a03" stroke-width="2" stroke-dasharray="5 3.5"/>
+        <path d="M 210 92 C 182 68, 132 86, 136 138 C 154 148, 192 146, 210 136 C 228 146, 266 148, 284 138 C 288 86, 238 68, 210 92 Z" fill="none" stroke="#451a03" stroke-width="1.8" stroke-dasharray="4.5 3.5"/>
+        <ellipse cx="210" cy="204" rx="64" ry="38" fill="none" stroke="#451a03" stroke-width="2" stroke-dasharray="5 3.5"/>
+        <ellipse cx="210" cy="156" rx="14" ry="8.5" fill="#451a03"/>
+        <g transform="translate(52, 256) rotate(-15)">
+          <path d="M 0 18 L 0 -18" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 0 4 C -20 -4, -26 -20, -14 -28 C -2 -22, 2 -8, 0 4 Z" fill="#65a30d" stroke="#365314" stroke-width="1.5"/>
+          <path d="M 0 8 C 20 0, 26 -16, 14 -24 C 2 -18, -2 -4, 0 8 Z" fill="#84cc16" stroke="#365314" stroke-width="1.5"/>
+        </g>
+        <g transform="translate(366, 256) rotate(15)">
+          <path d="M 0 18 L 0 -18" stroke="#15803d" stroke-width="3" stroke-linecap="round"/>
+          <path d="M 0 8 C -20 0, -26 -16, -14 -24 C -2 -18, 2 -4, 0 8 Z" fill="#84cc16" stroke="#365314" stroke-width="1.5"/>
+          <path d="M 0 4 C 20 -4, 26 -20, 14 -28 C 2 -22, -2 -8, 0 4 Z" fill="#65a30d" stroke="#365314" stroke-width="1.5"/>
+        </g>
+        <g id="placed-layer"></g>
+      </g>
+      <g id="tray-guides">
+        <rect x="16" y="294" width="186" height="96" rx="14" fill="rgba(255,255,255,0.9)" stroke="#334155" stroke-width="2" stroke-dasharray="5 4"/>
+        <rect x="214" y="294" width="190" height="96" rx="14" fill="rgba(255,255,255,0.9)" stroke="#334155" stroke-width="2" stroke-dasharray="5 4"/>
+        <rect x="64" y="406" width="138" height="98" rx="14" fill="rgba(255,255,255,0.9)" stroke="#334155" stroke-width="2" stroke-dasharray="5 4"/>
+        <rect x="218" y="406" width="138" height="98" rx="14" fill="rgba(255,255,255,0.9)" stroke="#334155" stroke-width="2" stroke-dasharray="5 4"/>
+      </g>
+      <g id="drag-layer"></g>
+    </svg>
+  </div>
+  <div class="win-banner" id="win-banner">
+    <div>
+      <h2>🐵 ¡Monito terminado!</h2>
+      <p>¡Quedó súper sonriente y simpático!</p>
+    </div>
+    <button class="replay-btn" onclick="resetMonkey()">Armar de nuevo</button>
+  </div>
+</div>
+<script>
+const svg = document.getElementById("monkey-svg");
+const placedLayer = document.getElementById("placed-layer");
+const dragLayer = document.getElementById("drag-layer");
+const monkeyBaseGroup = document.getElementById("monkey-base-group");
+let targets = [], placedCount = 0, selectedPiece = null, dragOffset = { x: 0, y: 0 }, audioReady = false;
+async function initAudio() { if (!audioReady && typeof Tone !== "undefined") { await Tone.start(); audioReady = true; } }
+function playPop(step) {
+  if (!audioReady) return;
+  const notes = ["C5", "E5", "G5", "C6"];
+  const synth = new Tone.Synth({ oscillator: { type: "sine" }, envelope: { attack: 0.01, decay: 0.12, sustain: 0, release: 0.1 } }).toDestination();
+  synth.triggerAttackRelease(notes[step % notes.length], "16n");
+}
+function playWin() {
+  if (!audioReady) return;
+  const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+  const now = Tone.now();
+  synth.triggerAttackRelease("C5", "8n", now); synth.triggerAttackRelease("E5", "8n", now + 0.1);
+  synth.triggerAttackRelease("G5", "8n", now + 0.2); synth.triggerAttackRelease("C6", "4n", now + 0.3);
+}
+const piecesSpec = [
+  { id: "mouth", name: "la boquita sonriente", tx: 210, ty: 204, hx: 109, hy: 342,
+    svg: '<ellipse cx="0" cy="0" rx="64" ry="38" fill="#fed7aa" stroke="#451a03" stroke-width="2" stroke-dasharray="5 3.5"/><path d="M -38 -8 Q 0 12 38 -8 C 34 24, -34 24, -38 -8 Z" fill="#451a03" stroke="#291509" stroke-width="2.5" stroke-linejoin="round"/><path d="M -20 14 Q 0 4 20 14 Q 0 23 -20 14 Z" fill="#f43f5e"/><path d="M -42 -11 Q -38 -5 -33 -8 M 42 -11 Q 38 -5 33 -8" fill="none" stroke="#451a03" stroke-width="2.5" stroke-linecap="round"/>' },
+  { id: "eyes", name: "los ojitos y cejas", tx: 210, ty: 112, hx: 309, hy: 342,
+    svg: '<path d="M 0 -20 C -28 -44, -78 -26, -74 26 C -56 36, -18 34, 0 24 C 18 34, 56 36, 74 26 C 78 -26, 28 -44, 0 -20 Z" fill="#fed7aa" stroke="#451a03" stroke-width="2" stroke-dasharray="4.5 3.5"/><path d="M -46 -18 Q -34 -26 -22 -18" fill="none" stroke="#451a03" stroke-width="4" stroke-linecap="round"/><path d="M 22 -18 Q 34 -26 46 -18" fill="none" stroke="#451a03" stroke-width="4" stroke-linecap="round"/><circle cx="-34" cy="4" r="17" fill="#ffffff" stroke="#1e1b18" stroke-width="2.5"/><circle cx="-32" cy="5" r="11" fill="#09090b"/><circle cx="-36" cy="0" r="4" fill="#ffffff"/><circle cx="34" cy="4" r="17" fill="#ffffff" stroke="#1e1b18" stroke-width="2.5"/><circle cx="32" cy="5" r="11" fill="#09090b"/><circle cx="28" cy="0" r="4" fill="#ffffff"/>' },
+  { id: "ear", name: "una orejita", tx: 72, ty: 146, hx: 133, hy: 455,
+    svg: '<circle cx="0" cy="0" r="39" fill="#f8c992" stroke="#451a03" stroke-width="2.5"/><path d="M -18 -2 Q 0 -16 18 -2" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>' },
+  { id: "ear", name: "la otra orejita", tx: 348, ty: 146, hx: 287, hy: 455,
+    svg: '<circle cx="0" cy="0" r="39" fill="#f8c992" stroke="#451a03" stroke-width="2.5"/><path d="M -18 -2 Q 0 -16 18 -2" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/>' }
+];
+function resetMonkey() {
+  targets = []; placedCount = 0; selectedPiece = null; placedLayer.innerHTML = ""; dragLayer.innerHTML = "";
+  monkeyBaseGroup.classList.remove("win-dance"); document.getElementById("win-banner").classList.remove("show");
+  document.getElementById("progress-badge").textContent = "0 / 4";
+  document.getElementById("status-hint").textContent = "Arrastra y coloca cada parte del monito en el lugar correcto.";
+  piecesSpec.forEach(p => {
+    targets.push({ id: p.id, name: p.name, x: p.tx, y: p.ty, occupied: false });
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", "piece-drag"); g.setAttribute("data-id", p.id);
+    g.setAttribute("data-home-x", p.hx); g.setAttribute("data-home-y", p.hy);
+    g.setAttribute("transform", `translate(${p.hx}, ${p.hy})`); g.setAttribute("filter", "url(#dropShadow)");
+    g.innerHTML = `${p.svg}<circle cx="0" cy="0" r="42" fill="transparent"/>`;
+    g.addEventListener("pointerdown", onPieceDown); dragLayer.appendChild(g);
+  });
+}
+function getSVGPoint(evt) { const pt = svg.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+function onPieceDown(evt) {
+  if (evt.currentTarget.classList.contains("piece-placed")) return;
+  evt.preventDefault(); initAudio(); selectedPiece = evt.currentTarget;
+  selectedPiece.setPointerCapture(evt.pointerId); dragLayer.appendChild(selectedPiece);
+  const pt = getSVGPoint(evt); const tf = selectedPiece.transform.baseVal.getItem(0);
+  dragOffset.x = pt.x - tf.matrix.e; dragOffset.y = pt.y - tf.matrix.f;
+  selectedPiece.setAttribute("transform", `translate(${tf.matrix.e}, ${tf.matrix.f}) scale(1.08)`);
+}
+svg.addEventListener("pointermove", evt => {
+  if (!selectedPiece) return; evt.preventDefault(); const pt = getSVGPoint(evt);
+  selectedPiece.setAttribute("transform", `translate(${pt.x - dragOffset.x}, ${pt.y - dragOffset.y}) scale(1.08)`);
+});
+svg.addEventListener("pointerup", evt => {
+  if (!selectedPiece) return;
+  if (evt.pointerId && selectedPiece.hasPointerCapture(evt.pointerId)) selectedPiece.releasePointerCapture(evt.pointerId);
+  const tf = selectedPiece.transform.baseVal.getItem(0); const cx = tf.matrix.e; const cy = tf.matrix.f;
+  const id = selectedPiece.getAttribute("data-id");
+  let matched = null, minDist = 56;
+  for (const t of targets) { if (!t.occupied && t.id === id) { const d = Math.hypot(cx - t.x, cy - t.y); if (d < minDist) { minDist = d; matched = t; } } }
+  if (matched) {
+    matched.occupied = true; const item = selectedPiece; placedLayer.appendChild(item);
+    item.setAttribute("transform", `translate(${matched.x}, ${matched.y}) scale(1.1)`);
+    setTimeout(() => item.setAttribute("transform", `translate(${matched.x}, ${matched.y}) scale(1)`), 120);
+    item.classList.remove("piece-drag"); item.classList.add("piece-placed"); item.removeAttribute("filter");
+    playPop(placedCount); placedCount++;
+    document.getElementById("progress-badge").textContent = `${placedCount} / 4`;
+    document.getElementById("status-hint").textContent = `¡Muy bien! Colocaste ${matched.name} 🐵`;
+    if (placedCount === 4) { playWin(); monkeyBaseGroup.classList.add("win-dance"); setTimeout(() => document.getElementById("win-banner").classList.add("show"), 320); }
+  } else {
+    selectedPiece.setAttribute("transform", `translate(${selectedPiece.getAttribute("data-home-x")}, ${selectedPiece.getAttribute("data-home-y")}) scale(1)`);
+  }
+  selectedPiece = null;
+});
+window.onload = resetMonkey;
+</script>
+</body>
+</html>
+```

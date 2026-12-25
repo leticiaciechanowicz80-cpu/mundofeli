@@ -1,0 +1,1554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🦋 Jardín Encantado: Mariposas y Luciérnagas - Lumen Kids</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil cálida -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #ecfdf5;
+      touch-action: none;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between select-none touch-none bg-gradient-to-b from-[#fefce8] via-[#dcfce7] to-[#bbf7d0]">
+
+  <!-- ==================== 1. BARRA SUPERIOR COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/92 backdrop-blur-md border-b border-emerald-200/85 shadow-2xs">
+    <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Modos ('🌸 Posar' vs '✨ Néctar') y Silencio -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg sm:text-xl shrink-0">🦋</span>
+          <h1 class="font-title text-sm sm:text-lg font-bold text-emerald-900 tracking-tight truncate">
+            Jardín Encantado
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Selector de Modo Táctil: 🌸 Posar vs ✨ Néctar -->
+          <div class="inline-flex rounded-full bg-emerald-100/95 p-0.5 border border-emerald-300 shadow-2xs">
+            <button id="btn-mode-perch" class="pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-white text-slate-950 shadow-2xs flex items-center gap-1">
+              <span>🌸</span><span>Posar</span>
+            </button>
+            <button id="btn-mode-nectar" class="pill-btn px-2.5 py-1 rounded-full text-xs font-bold text-emerald-950/80 hover:text-slate-950 flex items-center gap-1">
+              <span>✨</span><span>Néctar</span>
+            </button>
+          </div>
+
+          <!-- Toggle de Sonido -->
+          <button id="btn-mute" aria-label="Silenciar o activar sonido" title="Sonido" class="pill-btn w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 flex items-center justify-center text-sm shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: 3 Momentos del Día ('☀️ Mañana', '🌅 Atardecer', '🌙 Noche') -->
+      <nav aria-label="Momentos del día en el jardín" class="grid grid-cols-3 gap-1.5">
+        <button data-time="morning" class="time-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-emerald-400 text-slate-950 shadow-2xs truncate">
+          <span>☀️</span><span>Mañana</span>
+        </button>
+        <button data-time="sunset" class="time-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🌅</span><span>Atardecer</span>
+        </button>
+        <button data-time="night" class="time-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🌙</span><span>Noche</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO CENTRAL DEL JARDÍN (CANVAS 2D) ==================== -->
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-4xl mx-auto relative overflow-hidden" style="min-height: 300px;">
+    <canvas id="garden-canvas" class="block w-full h-full touch-none cursor-pointer"></canvas>
+
+    <!-- Guía flotante discreta arriba a la izquierda -->
+    <div id="garden-hint-pill" class="absolute top-2.5 left-2.5 z-10 px-3 py-1 rounded-full bg-white/88 backdrop-blur-xs border border-emerald-200 shadow-2xs flex items-center gap-1.5 pointer-events-none">
+      <span id="hint-icon" class="text-xs">🌸</span>
+      <span id="hint-text" class="text-[11px] font-extrabold text-slate-800">Tocá una flor o el aire para llamar mariposas</span>
+    </div>
+  </main>
+
+  <!-- ==================== 3. BARRA INFERIOR COMPACTA ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3.5 sm:pb-4 bg-white/95 backdrop-blur-md border-t border-emerald-200/85 shadow-inner">
+    <div class="max-w-3xl mx-auto flex items-center gap-2">
+      <!-- Botón '🍃 Brisa del Bosque' -->
+      <button id="btn-forest-breeze" class="pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-emerald-200 via-lime-200 to-amber-200 border-b-4 border-emerald-400 shadow-xs flex items-center justify-center gap-2">
+        <span>🍃</span>
+        <span>Brisa del Bosque</span>
+        <span>✨</span>
+      </button>
+
+      <!-- Contador de néctar recolectado -->
+      <div class="shrink-0 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-300 shadow-2xs flex items-center gap-1.5" title="Gotitas de néctar recolectadas">
+        <span class="text-base">🍯</span>
+        <span id="nectar-counter" class="font-title text-sm sm:text-base font-bold text-amber-950">0</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * JARDÍN ENCANTADO: MARIPOSAS Y LUCIÉRNAGAS - LUMEN KIDS
+     * Aplicación web interactiva infantil y sensorial en un único archivo HTML5 autónomo.
+     * - Visibilidad garantizada desde el instante 0: resizeCanvas() con fallback inmediato
+     *   (window.innerWidth y window.innerHeight * 0.72) y renderizado síncrono inicial antes
+     *   de iniciar requestAnimationFrame.
+     * - Atmósfera botánica realista en Canvas 2D:
+     *   * Degradados de profundidad natural y follaje lejano suave en segundo plano.
+     *   * Bokeh de luz solar filtrada entre árboles y rayos diagonales translúcidos animados.
+     *   * Pradera verde en capas con briznas de hierba mecidas suavemente por el viento.
+     *   * 7 Flores botánicas articuladas (Margarita, Amapola, Campanilla Azul, Cosmos Rosa,
+     *     Diente de León esponjoso, Girasol Silvestre y Flor de Lavanda) cuyos tallos se inclinan
+     *     elásticamente con la brisa o cuando una mariposa se posa encima.
+     * - 8 Mariposas realistas con especies reconocibles (Morfo Azul iridiscente, Monarca naranja
+     *   con nervaduras negras, Cola de Golondrina amarilla, Mariposa Aurora blanca/coral y
+     *   Macaón violeta), con perspectiva 3D realista en las alas (apertura angular sinusoidal,
+     *   nervaduras, manchas de color, antenas finas, sombra proyectada sobre el césped, planeo
+     *   orgánico y aterrizaje delicado sobre el dedo o flor tocada).
+     * - 18 Luciérnagas bioluminiscentes con halo radial cálido y estela suave.
+     * - Motor de audio 100% Web Audio API nativa pura (sin Tone.js ni librerías externas).
+     */
+
+    // 1. ESCALA PENTATÓNICA MAYOR (C5..E6) PARA ARPA / CELESTA CRISTALINA
+    const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+    // 2. CONFIGURACIÓN DE LOS 3 MOMENTOS DEL DÍA
+    const DAY_TIMES = {
+      morning: {
+        name: 'Mañana',
+        skyTop: '#fefce8',
+        skyMid: '#dcfce7',
+        skyBot: '#a7f3d0',
+        hillBack: 'rgba(110, 231, 183, 0.45)',
+        hillMid: 'rgba(52, 211, 153, 0.52)',
+        meadowTop: '#86efac',
+        meadowBot: '#22c55e',
+        grassBlade: '#15803d',
+        rayColor: 'rgba(254, 249, 195, 0.34)',
+        bokehColor: 'rgba(255, 255, 255, 0.38)',
+        fireflyGlowAlpha: 0.48,
+        isNight: false
+      },
+      sunset: {
+        name: 'Atardecer',
+        skyTop: '#fef3c7',
+        skyMid: '#fed7aa',
+        skyBot: '#fbcfe8',
+        hillBack: 'rgba(251, 146, 60, 0.30)',
+        hillMid: 'rgba(244, 114, 182, 0.28)',
+        meadowTop: '#bef264',
+        meadowBot: '#4d7c0f',
+        grassBlade: '#365314',
+        rayColor: 'rgba(253, 224, 71, 0.32)',
+        bokehColor: 'rgba(254, 240, 138, 0.42)',
+        fireflyGlowAlpha: 0.75,
+        isNight: false
+      },
+      night: {
+        name: 'Noche',
+        skyTop: '#090d24',
+        skyMid: '#172047',
+        skyBot: '#133b3a',
+        hillBack: 'rgba(15, 23, 42, 0.65)',
+        hillMid: 'rgba(6, 78, 59, 0.55)',
+        meadowTop: '#065f46',
+        meadowBot: '#022c22',
+        grassBlade: '#047857',
+        rayColor: 'rgba(165, 243, 252, 0.14)',
+        bokehColor: 'rgba(125, 211, 252, 0.22)',
+        fireflyGlowAlpha: 1.0,
+        isNight: true
+      }
+    };
+
+    // 3. ESPECIES DE LAS 8 MARIPOSAS REALISTAS
+    const BUTTERFLY_SPECIES = [
+      {
+        id: 'morpho',
+        name: 'Morfo Azul',
+        forePrimary: '#38bdf8',
+        foreEdge: '#0c4a6e',
+        hindPrimary: '#0284c7',
+        spotColor: '#e0f2fe',
+        veinColor: '#0369a1',
+        scale: 1.08
+      },
+      {
+        id: 'monarch',
+        name: 'Monarca',
+        forePrimary: '#fb923c',
+        foreEdge: '#1e293b',
+        hindPrimary: '#f97316',
+        spotColor: '#ffffff',
+        veinColor: '#0f172a',
+        scale: 1.06
+      },
+      {
+        id: 'swallowtail',
+        name: 'Cola de Golondrina',
+        forePrimary: '#fde047',
+        foreEdge: '#1e293b',
+        hindPrimary: '#facc15',
+        spotColor: '#38bdf8',
+        veinColor: '#1e293b',
+        hasTails: true,
+        scale: 1.05
+      },
+      {
+        id: 'aurora',
+        name: 'Aurora Coral',
+        forePrimary: '#ffffff',
+        foreEdge: '#fb7185',
+        hindPrimary: '#fff1f2',
+        spotColor: '#fda4af',
+        veinColor: '#be123c',
+        scale: 0.96
+      },
+      {
+        id: 'macaon',
+        name: 'Macaón Violeta',
+        forePrimary: '#c084fc',
+        foreEdge: '#3b0764',
+        hindPrimary: '#a855f7',
+        spotColor: '#fef08a',
+        veinColor: '#4c1d95',
+        scale: 1.00
+      },
+      {
+        id: 'morpho2',
+        name: 'Morfo Celeste',
+        forePrimary: '#2dd4bf',
+        foreEdge: '#115e59',
+        hindPrimary: '#14b8a6',
+        spotColor: '#ccfbf1',
+        veinColor: '#0f766e',
+        scale: 0.94
+      },
+      {
+        id: 'monarch2',
+        name: 'Monarca Dorada',
+        forePrimary: '#fbbf24',
+        foreEdge: '#451a03',
+        hindPrimary: '#f59e0b',
+        spotColor: '#fef3c7',
+        veinColor: '#78350f',
+        scale: 0.98
+      },
+      {
+        id: 'aurora2',
+        name: 'Mariposa Rosada',
+        forePrimary: '#f9a8d4',
+        foreEdge: '#831843',
+        hindPrimary: '#fbcfe8',
+        spotColor: '#ffffff',
+        veinColor: '#9d174d',
+        scale: 0.92
+      }
+    ];
+
+    // 4. DEFINICIÓN DE LAS 7 FLORES BOTÁNICAS ARTICULADAS EN LA PRADERA
+    const BOTANICAL_FLOWERS_DEF = [
+      { id: 'daisy',     nx: 0.11, heightRatio: 0.25, petalColor: '#ffffff', centerColor: '#facc15', stemColor: '#15803d', type: 'daisy' },
+      { id: 'poppy',     nx: 0.24, heightRatio: 0.31, petalColor: '#fb7185', centerColor: '#1e293b', stemColor: '#166534', type: 'poppy' },
+      { id: 'bluebell',  nx: 0.37, heightRatio: 0.22, petalColor: '#60a5fa', centerColor: '#fef08a', stemColor: '#15803d', type: 'bell' },
+      { id: 'dandelion', nx: 0.50, heightRatio: 0.33, petalColor: '#f8fafc', centerColor: '#eab308', stemColor: '#166534', type: 'dandelion' },
+      { id: 'cosmos',    nx: 0.64, heightRatio: 0.27, petalColor: '#f472b6', centerColor: '#fde047', stemColor: '#15803d', type: 'cosmos' },
+      { id: 'sunflower', nx: 0.77, heightRatio: 0.30, petalColor: '#facc15', centerColor: '#78350f', stemColor: '#166534', type: 'sunflower' },
+      { id: 'lavender',  nx: 0.89, heightRatio: 0.24, petalColor: '#c084fc', centerColor: '#f3e8ff', stemColor: '#15803d', type: 'lavender' }
+    ];
+
+    // Estado global de la aplicación
+    const state = {
+      touchMode: 'perch',       // 'perch' | 'nectar'
+      timeKey: 'morning',       // 'morning' | 'sunset' | 'night'
+      isMuted: false,
+      nectarCollected: 0,
+
+      butterflies: [],
+      fireflies: [],
+      flowers: [],
+      grassBlades: [],
+      bokehOrbs: [],
+      nectarDrops: [],
+      pollenParticles: [],
+      dandelionSeeds: [],
+      callRipples: [],
+
+      // Punto táctil activo
+      pointerActive: false,
+      pointerX: 0,
+      pointerY: 0,
+      callTimer: 0,
+      breezeImpulse: 0,
+      lastPollenDragTime: 0
+    };
+
+    // ==================== MOTOR DE AUDIO 100% WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let windNoiseBuffer = null;
+    let audioUnlocked = false;
+
+    /**
+     * Desbloqueo síncrono inmediato en pointerdown y touchstart mediante pulso silencioso
+     * de 1 muestra + DynamicsCompressorNode (-18dB, knee 12, ratio 6, attack 0.005s, release 0.15s)
+     * + GainNode (0.75).
+     */
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-18, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+
+          // Buffer de ruido blanco suave para el susurro de la brisa en las hojas
+          const sr = audioCtx.sampleRate;
+          const len = Math.floor(sr * 1.4);
+          windNoiseBuffer = audioCtx.createBuffer(1, len, sr);
+          const data = windNoiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuffer;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+          silentSrc.onended = () => {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    /**
+     * 1. Arpa / celesta cristalina en escala pentatónica mayor (C5–E6) al llamar o posarse
+     * una mariposa o recolectar néctar. Todos los nodos se desconectan automáticamente en onended.
+     */
+    function playGardenHarpNote(noteIdx = 0, startDelay = 0, gainScale = 1) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      try {
+        const now = audioCtx.currentTime + startDelay;
+        const freq = PENTATONIC_FREQS[noteIdx % PENTATONIC_FREQS.length];
+        const decay = 0.88;
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.19 * gainScale, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.012 + decay);
+
+        const osc1 = audioCtx.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = audioCtx.createOscillator();
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, now);
+
+        const harmGain = audioCtx.createGain();
+        harmGain.gain.setValueAtTime(0.0001, now);
+        harmGain.gain.linearRampToValueAtTime(0.12, now + 0.008);
+        harmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+
+        osc1.connect(env);
+        osc2.connect(harmGain);
+        harmGain.connect(env);
+        env.connect(masterCompressor);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + 0.02 + decay);
+        osc2.stop(now + 0.38);
+
+        const nodes = [osc1, osc2, harmGain, env];
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          nodes.forEach((n) => {
+            try { n.disconnect(); } catch (e) {}
+          });
+        };
+        osc1.onended = cleanup;
+        setTimeout(cleanup, (startDelay + decay + 0.14) * 1000);
+      } catch (e) {}
+    }
+
+    /**
+     * 2. Susurro sutil de viento entre las hojas + arpegio de arpa al pulsar '🍃 Brisa del Bosque'
+     */
+    function playForestBreezeSound() {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      // Arpegio ascendente suave en arpa pentatónica
+      PENTATONIC_FREQS.forEach((_, idx) => {
+        playGardenHarpNote(idx, idx * 0.075, 0.72);
+      });
+
+      // Susurro de viento filtrado (Bandpass 420Hz -> 780Hz -> 360Hz)
+      if (!windNoiseBuffer) return;
+      try {
+        const now = audioCtx.currentTime;
+        const dur = 1.25;
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = windNoiseBuffer;
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(380, now);
+        bp.frequency.exponentialRampToValueAtTime(760, now + dur * 0.45);
+        bp.frequency.exponentialRampToValueAtTime(320, now + dur);
+        bp.Q.setValueAtTime(2.6, now);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.14, now + 0.25);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        src.connect(bp);
+        bp.connect(env);
+        env.connect(masterCompressor);
+
+        src.start(now);
+        src.stop(now + dur + 0.02);
+
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          try {
+            src.disconnect();
+            bp.disconnect();
+            env.disconnect();
+          } catch (e) {}
+        };
+        src.onended = cleanup;
+        setTimeout(cleanup, (dur + 0.12) * 1000);
+      } catch (e) {}
+    }
+
+    // ==================== CANVAS 2D Y GEOMETRÍA ADAPTATIVA ====================
+    const canvas = document.getElementById('garden-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = Math.max(300, window.innerWidth || 380);
+    let viewH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+    function getMeadowLineY(x) {
+      return viewH * 0.79 + Math.sin(x * 0.012) * 8 + Math.cos(x * 0.025) * 4;
+    }
+
+    /**
+     * Inicializa bokeh luminoso, briznas de hierba, 7 flores botánicas articuladas,
+     * 8 mariposas realistas y 18 luciérnagas bioluminiscentes.
+     */
+    function initGardenEntities() {
+      // 1. Orbes de bokeh solar suave en el fondo
+      state.bokehOrbs = [];
+      for (let i = 0; i < 16; i++) {
+        state.bokehOrbs.push({
+          nx: Math.random(),
+          ny: 0.08 + Math.random() * 0.58,
+          r: 16 + Math.random() * 34,
+          phase: Math.random() * Math.PI * 2,
+          speed: 0.6 + Math.random() * 0.8
+        });
+      }
+
+      // 2. Briznas de hierba en la pradera
+      state.grassBlades = [];
+      for (let i = 0; i < 42; i++) {
+        state.grassBlades.push({
+          nx: (i + 0.5) / 42 + (Math.random() - 0.5) * 0.015,
+          h: 14 + (i % 4) * 5,
+          lean: (Math.random() - 0.5) * 6,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // 3. 7 Flores botánicas articuladas
+      state.flowers = BOTANICAL_FLOWERS_DEF.map((f, idx) => ({
+        ...f,
+        index: idx,
+        baseX: f.nx * viewW,
+        baseY: getMeadowLineY(f.nx * viewW) + 6,
+        headX: f.nx * viewW,
+        headY: getMeadowLineY(f.nx * viewW) - viewH * f.heightRatio,
+        bendAngle: 0,
+        bendVel: 0,
+        swayPhase: idx * 1.15,
+        glowLevel: 0
+      }));
+
+      // 4. 8 Mariposas realistas con perspectiva 3D y vuelo orgánico
+      state.butterflies = BUTTERFLY_SPECIES.map((sp, idx) => {
+        const ang = (idx / BUTTERFLY_SPECIES.length) * Math.PI * 2;
+        const startX = viewW * 0.5 + Math.cos(ang) * (viewW * 0.25);
+        const startY = viewH * 0.34 + Math.sin(ang) * (viewH * 0.16);
+        return {
+          idx,
+          species: sp,
+          x: startX,
+          y: startY,
+          vx: Math.cos(ang + 1.2) * 35,
+          vy: Math.sin(ang + 1.2) * 20,
+          heading: ang + 1.2,
+          wingPhase: idx * 0.9,
+          wingSpeed: 13 + (idx % 3) * 1.8,
+          isPerched: false,
+          perchedFlowerIdx: -1,
+          perchTimer: 0,
+          wanderX: startX,
+          wanderY: startY,
+          wanderTimer: 1 + Math.random() * 2,
+          pollenAccum: 0
+        };
+      });
+
+      // 5. 18 Luciérnagas bioluminiscentes
+      state.fireflies = [];
+      for (let i = 0; i < 18; i++) {
+        state.fireflies.push({
+          idx: i,
+          x: Math.random() * viewW,
+          y: viewH * (0.14 + Math.random() * 0.62),
+          vx: (Math.random() - 0.5) * 26,
+          vy: (Math.random() - 0.5) * 20,
+          r: 2.6 + (i % 3) * 0.8,
+          pulsePhase: Math.random() * Math.PI * 2,
+          pulseSpeed: 2.2 + Math.random() * 2.0,
+          trail: []
+        });
+      }
+    }
+
+    /**
+     * Calcula dimensiones reales del canvas con fallback inmediato si rect.width === 0
+     * o rect.height === 0 (usando window.innerWidth y window.innerHeight * 0.72)
+     * y ajusta devicePixelRatio.
+     */
+    function resizeCanvas() {
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+
+      const fallbackW = Math.max(300, window.innerWidth || 380);
+      const fallbackH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+      viewW = rect.width > 10 ? rect.width : fallbackW;
+      viewH = rect.height > 10 ? rect.height : fallbackH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const targetW = Math.floor(viewW * dpr);
+      const targetH = Math.floor(viewH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Recalcular bases de las 7 flores botánicas
+      state.flowers.forEach((fl) => {
+        fl.baseX = fl.nx * viewW;
+        fl.baseY = getMeadowLineY(fl.baseX) + 6;
+      });
+    }
+
+    // ==================== CREACIÓN DE POLEN, NÉCTAR Y FÍSICA ORGÁNICA ====================
+
+    function spawnPollenSparkles(x, y, count = 8, colorOverride = null) {
+      const cols = ['#fde047', '#fef08a', '#f9a8d4', '#7dd3fc', '#a7f3d0'];
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 16 + Math.random() * 44;
+        state.pollenParticles.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y + (Math.random() - 0.5) * 10,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 14,
+          r: 2.2 + Math.random() * 2.5,
+          alpha: 1,
+          color: colorOverride || cols[i % cols.length]
+        });
+      }
+    }
+
+    function spawnNectarDrop(x, y) {
+      const colors = ['#fde047', '#f472b6', '#38bdf8', '#c084fc'];
+      state.nectarDrops.push({
+        x: Math.max(28, Math.min(viewW - 28, x)),
+        y: Math.max(32, Math.min(viewH * 0.76, y)),
+        r: 7.5,
+        pulsePhase: 0,
+        color: colors[state.nectarDrops.length % colors.length],
+        collected: false
+      });
+
+      if (state.nectarDrops.length > 16) {
+        state.nectarDrops.shift();
+      }
+      playGardenHarpNote(state.nectarDrops.length + 2, 0, 0.85);
+    }
+
+    function triggerForestBreeze() {
+      state.breezeImpulse = 1.0;
+
+      // Levantar semillas esponjosas de diente de león y polen dorado
+      const dandelion = state.flowers.find((f) => f.type === 'dandelion') || state.flowers[3];
+      const originX = dandelion ? dandelion.headX : viewW * 0.5;
+      const originY = dandelion ? dandelion.headY : viewH * 0.55;
+
+      for (let i = 0; i < 16; i++) {
+        state.dandelionSeeds.push({
+          x: originX + (Math.random() - 0.5) * 24,
+          y: originY + (Math.random() - 0.5) * 20,
+          vx: 38 + Math.random() * 55,
+          vy: -28 - Math.random() * 35,
+          rot: Math.random() * Math.PI * 2,
+          alpha: 1
+        });
+      }
+
+      // Despertar a todas las mariposas posadas para que bailen en espiral con la brisa
+      state.butterflies.forEach((b, idx) => {
+        b.isPerched = false;
+        b.perchedFlowerIdx = -1;
+        const swirlAng = (idx / state.butterflies.length) * Math.PI * 2;
+        b.vx += Math.cos(swirlAng) * 95 + 35;
+        b.vy += Math.sin(swirlAng) * 75 - 30;
+        spawnPollenSparkles(b.x, b.y, 4);
+      });
+
+      // Inclinar todas las flores con la ráfaga de viento
+      state.flowers.forEach((fl, i) => {
+        fl.bendVel += 2.8 + (i % 3) * 0.4;
+      });
+
+      playForestBreezeSound();
+    }
+
+    /**
+     * Actualiza el movimiento físico de flores, mariposas con perspectiva 3D y luciérnagas
+     */
+    function stepGardenSimulation(dt, timeSec) {
+      if (state.callTimer > 0) {
+        state.callTimer = Math.max(0, state.callTimer - dt);
+      }
+      if (state.breezeImpulse > 0.01) {
+        state.breezeImpulse *= Math.pow(0.18, dt);
+      } else {
+        state.breezeImpulse = 0;
+      }
+
+      // 1. Física elástica de los tallos de las 7 flores botánicas
+      state.flowers.forEach((fl) => {
+        const naturalWind = Math.sin(timeSec * 1.6 + fl.swayPhase) * 0.08 + state.breezeImpulse * 0.34;
+        const springAcc = (naturalWind - fl.bendAngle) * 28 - fl.bendVel * 5.2;
+        fl.bendVel += springAcc * dt;
+        fl.bendAngle += fl.bendVel * dt;
+
+        const stemLen = viewH * fl.heightRatio;
+        fl.headX = fl.baseX + Math.sin(fl.bendAngle) * stemLen;
+        fl.headY = fl.baseY - Math.cos(fl.bendAngle) * stemLen;
+
+        if (fl.glowLevel > 0.01) fl.glowLevel *= Math.pow(0.12, dt);
+        else fl.glowLevel = 0;
+      });
+
+      // 2. Ondas de llamada y partículas de polen / semillas
+      for (let i = state.callRipples.length - 1; i >= 0; i--) {
+        const rp = state.callRipples[i];
+        rp.r += (rp.maxR - rp.r) * Math.min(1, dt * 6);
+        rp.alpha -= 1.25 * dt;
+        if (rp.alpha <= 0) state.callRipples.splice(i, 1);
+      }
+
+      for (let i = state.pollenParticles.length - 1; i >= 0; i--) {
+        const pt = state.pollenParticles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.alpha -= 1.15 * dt;
+        if (pt.alpha <= 0) state.pollenParticles.splice(i, 1);
+      }
+
+      for (let i = state.dandelionSeeds.length - 1; i >= 0; i--) {
+        const ds = state.dandelionSeeds[i];
+        ds.x += ds.vx * dt;
+        ds.y += (ds.vy + Math.sin(timeSec * 4 + i) * 14) * dt;
+        ds.rot += 1.4 * dt;
+        ds.alpha -= 0.36 * dt;
+        if (ds.alpha <= 0 || ds.x > viewW + 25) state.dandelionSeeds.splice(i, 1);
+      }
+
+      // 3. Actualizar gotas de néctar luminoso
+      state.nectarDrops.forEach((nd) => {
+        nd.pulsePhase += dt * 4.5;
+      });
+
+      // 4. Vuelo orgánico y aterrizaje delicado de las 8 Mariposas realistas
+      const hasCallTarget = state.pointerActive || state.callTimer > 0;
+
+      state.butterflies.forEach((b, idx) => {
+        // Buscar gota de néctar más cercana
+        let nearestNectar = null;
+        let minNectarDist = Infinity;
+        state.nectarDrops.forEach((nd) => {
+          if (nd.collected) return;
+          const d = Math.hypot(nd.x - b.x, nd.y - b.y);
+          if (d < minNectarDist) {
+            minNectarDist = d;
+            nearestNectar = nd;
+          }
+        });
+
+        // Si está posada en una flor y no hay llamada nueva ni néctar, abre y cierra sus alas despacio
+        if (b.isPerched && !hasCallTarget && !nearestNectar) {
+          b.perchTimer -= dt;
+          const fl = state.flowers[b.perchedFlowerIdx];
+          if (fl && b.perchTimer > 0) {
+            b.x = fl.headX;
+            b.y = fl.headY - 6;
+            b.wingPhase += dt * 3.4; // Aleteo pausado y sereno estando posada
+            return;
+          } else {
+            b.isPerched = false;
+            b.perchedFlowerIdx = -1;
+            b.vy = -45;
+          }
+        }
+
+        b.isPerched = false;
+        b.wingPhase += dt * b.wingSpeed;
+
+        // Calcular objetivo de vuelo
+        let goalX = b.wanderX;
+        let goalY = b.wanderY;
+        let speedLimit = 72;
+
+        if (nearestNectar) {
+          goalX = nearestNectar.x;
+          goalY = nearestNectar.y;
+          speedLimit = 115;
+
+          if (minNectarDist < 18) {
+            nearestNectar.collected = true;
+            state.nectarCollected++;
+            const counterEl = document.getElementById('nectar-counter');
+            if (counterEl) counterEl.textContent = String(state.nectarCollected);
+            spawnPollenSparkles(b.x, b.y, 12, nearestNectar.color);
+            playGardenHarpNote(idx + 1, 0, 1);
+          }
+        } else if (hasCallTarget) {
+          // Distribuir suavemente alrededor del punto tocado para que no se encimen
+          const spreadAngle = (idx / state.butterflies.length) * Math.PI * 2 + timeSec * 0.6;
+          const orbitR = state.pointerActive ? 18 + (idx % 3) * 14 : 12 + (idx % 3) * 12;
+          goalX = state.pointerX + Math.cos(spreadAngle) * orbitR;
+          goalY = state.pointerY + Math.sin(spreadAngle) * orbitR;
+          speedLimit = 118;
+
+          // Comprobar si tocó cerca de alguna flor para posarse delicadamente
+          if (!state.pointerActive) {
+            state.flowers.forEach((fl) => {
+              if (Math.hypot(fl.headX - b.x, fl.headY - b.y) < 22 && Math.hypot(fl.headX - state.pointerX, fl.headY - state.pointerY) < 42) {
+                b.isPerched = true;
+                b.perchedFlowerIdx = fl.index;
+                b.perchTimer = 3.5 + Math.random() * 2;
+                fl.bendVel += 1.4;
+                fl.glowLevel = 1;
+                spawnPollenSparkles(fl.headX, fl.headY, 6);
+              }
+            });
+          }
+        } else {
+          // Planeo libre explorando las flores del jardín
+          b.wanderTimer -= dt;
+          if (b.wanderTimer <= 0 || Math.hypot(b.wanderX - b.x, b.wanderY - b.y) < 26) {
+            b.wanderTimer = 2.4 + Math.random() * 2.5;
+            if (Math.random() < 0.45 && state.flowers.length > 0) {
+              const targetFl = state.flowers[Math.floor(Math.random() * state.flowers.length)];
+              b.wanderX = targetFl.headX;
+              b.wanderY = targetFl.headY - 8;
+            } else {
+              b.wanderX = 36 + Math.random() * (viewW - 72);
+              b.wanderY = 38 + Math.random() * (viewH * 0.54);
+            }
+          }
+        }
+
+        // Fuerza de dirección orgánica con micro-turbulencia del aire
+        const dx = goalX - b.x;
+        const dy = goalY - b.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const flutterX = Math.cos(timeSec * 3.8 + idx * 2.1) * 26;
+        const flutterY = Math.sin(timeSec * 4.5 + idx * 1.7) * 22;
+
+        const desiredVx = (dx / dist) * speedLimit + flutterX;
+        const desiredVy = (dy / dist) * speedLimit + flutterY;
+
+        b.vx += (desiredVx - b.vx) * Math.min(1, dt * 3.4);
+        b.vy += (desiredVy - b.vy) * Math.min(1, dt * 3.4);
+
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+
+        // Límites suaves de pantalla
+        b.x = Math.max(24, Math.min(viewW - 24, b.x));
+        b.y = Math.max(26, Math.min(viewH * 0.80, b.y));
+
+        // Orientación suave del cuerpo
+        if (Math.hypot(b.vx, b.vy) > 6) {
+          const targetHeading = Math.atan2(b.vy, b.vx);
+          let diff = targetHeading - b.heading;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          b.heading += diff * Math.min(1, dt * 6);
+        }
+
+        // Estela sutil de polvillo dorado al volar rápido
+        if (hasCallTarget || nearestNectar) {
+          b.pollenAccum += dt * 7;
+          if (b.pollenAccum >= 1) {
+            b.pollenAccum -= 1;
+            spawnPollenSparkles(b.x, b.y, 1, b.species.spotColor);
+          }
+        }
+      });
+
+      // Limpiar gotas de néctar ya recolectadas
+      state.nectarDrops = state.nectarDrops.filter((nd) => !nd.collected);
+
+      // 5. Movimiento suave de las 18 Luciérnagas bioluminiscentes
+      state.fireflies.forEach((ff, idx) => {
+        ff.pulsePhase += ff.pulseSpeed * dt;
+
+        let targetX = ff.x + Math.cos(timeSec * 0.9 + idx) * 35;
+        let targetY = ff.y + Math.sin(timeSec * 1.1 + idx * 1.3) * 28;
+
+        if (hasCallTarget) {
+          const ringAng = (idx / state.fireflies.length) * Math.PI * 2 + timeSec * 1.4;
+          targetX = state.pointerX + Math.cos(ringAng) * 44;
+          targetY = state.pointerY + Math.sin(ringAng) * 44;
+        }
+
+        ff.vx += (targetX - ff.x) * 1.6 * dt;
+        ff.vy += (targetY - ff.y) * 1.6 * dt;
+        ff.vx *= Math.pow(0.25, dt);
+        ff.vy *= Math.pow(0.25, dt);
+
+        ff.x = Math.max(16, Math.min(viewW - 16, ff.x + ff.vx * dt));
+        ff.y = Math.max(20, Math.min(viewH * 0.80, ff.y + ff.vy * dt));
+
+        ff.trail.push({ x: ff.x, y: ff.y });
+        if (ff.trail.length > 7) ff.trail.shift();
+      });
+    }
+
+    // ==================== RENDERIZADO BOTÁNICO REALISTA EN CANVAS 2D ====================
+
+    /**
+     * 1. Cielo, bokeh de luz solar filtrada, rayos diagonales y colinas suaves de fondo
+     */
+    function drawAtmosphericBackdrop(timeSec) {
+      const theme = DAY_TIMES[state.timeKey];
+
+      // Cielo con degradado atmosférico
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH * 0.82);
+      skyGrad.addColorStop(0, theme.skyTop);
+      skyGrad.addColorStop(0.55, theme.skyMid);
+      skyGrad.addColorStop(1, theme.skyBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Bokeh luminoso suave en segundo plano (desenfoque de luz filtrada entre árboles)
+      state.bokehOrbs.forEach((orb) => {
+        const bx = orb.nx * viewW + Math.sin(timeSec * orb.speed + orb.phase) * 10;
+        const by = orb.ny * viewH;
+        const pulse = 0.65 + (Math.sin(timeSec * 1.4 + orb.phase) * 0.5 + 0.5) * 0.35;
+
+        const radGrad = ctx.createRadialGradient(bx, by, 2, bx, by, orb.r);
+        radGrad.addColorStop(0, theme.bokehColor);
+        radGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = radGrad;
+        ctx.beginPath();
+        ctx.arc(bx, by, orb.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Rayos de luz solar diagonales translúcidos
+      ctx.save();
+      for (let i = 0; i < 4; i++) {
+        const sway = Math.sin(timeSec * 0.55 + i * 1.8) * 24;
+        const topX = viewW * (0.12 + i * 0.25) + sway;
+        const botX = topX + 75 + sway * 1.3;
+        const rayGrad = ctx.createLinearGradient(topX, 0, botX, viewH * 0.80);
+        rayGrad.addColorStop(0, theme.rayColor);
+        rayGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(topX - 26, 0);
+        ctx.lineTo(topX + 26, 0);
+        ctx.lineTo(botX + 74, viewH * 0.82);
+        ctx.lineTo(botX - 74, viewH * 0.82);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Colinas suaves de follaje en profundidad
+      ctx.fillStyle = theme.hillBack;
+      ctx.beginPath();
+      ctx.moveTo(0, viewH);
+      ctx.lineTo(0, viewH * 0.68);
+      ctx.quadraticCurveTo(viewW * 0.28, viewH * 0.56, viewW * 0.58, viewH * 0.69);
+      ctx.quadraticCurveTo(viewW * 0.82, viewH * 0.76, viewW, viewH * 0.64);
+      ctx.lineTo(viewW, viewH);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = theme.hillMid;
+      ctx.beginPath();
+      ctx.moveTo(0, viewH);
+      ctx.lineTo(0, viewH * 0.74);
+      ctx.quadraticCurveTo(viewW * 0.42, viewH * 0.64, viewW * 0.74, viewH * 0.75);
+      ctx.quadraticCurveTo(viewW * 0.90, viewH * 0.79, viewW, viewH * 0.71);
+      ctx.lineTo(viewW, viewH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pradera delantera con degradado botánico
+      const meadowGrad = ctx.createLinearGradient(0, viewH * 0.76, 0, viewH);
+      meadowGrad.addColorStop(0, theme.meadowTop);
+      meadowGrad.addColorStop(1, theme.meadowBot);
+
+      ctx.fillStyle = meadowGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, viewH);
+      for (let x = 0; x <= viewW; x += 16) {
+        ctx.lineTo(x, getMeadowLineY(x));
+      }
+      ctx.lineTo(viewW, viewH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Briznas de hierba mecidas por el viento
+      ctx.strokeStyle = theme.grassBlade;
+      ctx.lineWidth = 2;
+      ctx.lineCap = 'round';
+      state.grassBlades.forEach((gb) => {
+        const gx = gb.nx * viewW;
+        const gy = getMeadowLineY(gx) + 4;
+        const wind = Math.sin(timeSec * 2.2 + gb.phase) * 3.5 + state.breezeImpulse * 9;
+        ctx.beginPath();
+        ctx.moveTo(gx, gy);
+        ctx.quadraticCurveTo(gx + gb.lean * 0.5, gy - gb.h * 0.55, gx + gb.lean + wind, gy - gb.h);
+        ctx.stroke();
+      });
+    }
+
+    /**
+     * 2. Dibuja cada una de las 7 Flores Botánicas Articuladas con tallo curvo y hojas
+     */
+    function drawBotanicalFlower(fl, timeSec) {
+      const { baseX, baseY, headX, headY, petalColor, centerColor, stemColor, type, glowLevel } = fl;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Tallo curvo articulado
+      const ctrlX = baseX + (headX - baseX) * 0.35;
+      const ctrlY = (baseY + headY) * 0.5;
+      ctx.strokeStyle = stemColor;
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      ctx.quadraticCurveTo(ctrlX, ctrlY, headX, headY);
+      ctx.stroke();
+
+      // Dos hojitas botánicas a media altura del tallo
+      const leafX = (baseX + headX) * 0.5;
+      const leafY = (baseY + headY) * 0.52;
+      [-1, 1].forEach((side) => {
+        ctx.fillStyle = '#22c55e';
+        ctx.strokeStyle = stemColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.ellipse(leafX + side * 9, leafY + side * 3, 9, 4.5, side * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // Resplandor cálido si una mariposa se posó en esta flor
+      if (glowLevel > 0.05) {
+        ctx.shadowColor = '#fde047';
+        ctx.shadowBlur = 18 * glowLevel;
+      }
+
+      ctx.translate(headX, headY);
+      ctx.rotate(fl.bendAngle * 0.7);
+
+      if (type === 'daisy' || type === 'cosmos' || type === 'sunflower') {
+        const petalCount = type === 'sunflower' ? 12 : 8;
+        const pLen = type === 'sunflower' ? 16 : 14;
+        const pWid = type === 'sunflower' ? 5.2 : 5.6;
+
+        for (let i = 0; i < petalCount; i++) {
+          const ang = (i / petalCount) * Math.PI * 2 + timeSec * 0.08;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.fillStyle = petalColor;
+          ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.ellipse(0, -pLen * 0.72, pWid, pLen * 0.65, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Centro de polen texturizado
+        ctx.fillStyle = centerColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, type === 'sunflower' ? 8.5 : 6.8, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'poppy') {
+        // 4 Pétalos sedosos redondeados de amapola
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + 0.4;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.fillStyle = petalColor;
+          ctx.beginPath();
+          ctx.arc(0, -8, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.fillStyle = centerColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (type === 'bell') {
+        // Campanilla azul colgante delicada
+        ctx.fillStyle = petalColor;
+        ctx.strokeStyle = '#1d4ed8';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-11, 6);
+        ctx.quadraticCurveTo(-9, -12, 0, -13);
+        ctx.quadraticCurveTo(9, -12, 11, 6);
+        ctx.quadraticCurveTo(4, 2, 0, 7);
+        ctx.quadraticCurveTo(-4, 2, -11, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (type === 'dandelion') {
+        // Esfera esponjosa translúcida de diente de león con filamentos radiales
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang) * 15, Math.sin(ang) * 15);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = centerColor;
+        ctx.beginPath();
+        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // Espiga floral de lavanda
+        for (let row = 0; row < 4; row++) {
+          const ry = 6 - row * 6.5;
+          const rw = 7.5 - row * 1.1;
+          ctx.fillStyle = petalColor;
+          ctx.beginPath();
+          ctx.ellipse(-rw * 0.55, ry, 4.8, 3.4, -0.3, 0, Math.PI * 2);
+          ctx.ellipse(rw * 0.55, ry, 4.8, 3.4, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 3. Dibuja una Mariposa Realista con perspectiva 3D en sus 4 alas, nervaduras,
+     * manchas iridiscentes, antenas finas y sombra proyectada debajo.
+     */
+    function drawRealisticButterfly(b) {
+      const sp = b.species;
+      // Apertura angular 3D de las alas (0.22 a 1.0) simulando batido real en perspectiva
+      const wingOpen = 0.24 + (Math.sin(b.wingPhase) * 0.5 + 0.5) * 0.76;
+      const bodyBob = Math.cos(b.wingPhase) * 2.2;
+      const s = sp.scale;
+
+      // Sombra proyectada debajo sobre las flores/pradera para sensación de altura
+      const shadowY = Math.min(viewH - 12, b.y + 34);
+      const shadowScale = Math.max(0.45, 1 - (shadowY - b.y) / 140);
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.14)';
+      ctx.beginPath();
+      ctx.ellipse(b.x + 6, shadowY, 15 * shadowScale * wingOpen, 5 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(b.x, b.y + bodyBob);
+      // Inclinación sutil según dirección de vuelo
+      const tilt = b.isPerched ? 0 : Math.max(-0.45, Math.min(0.45, b.vx * 0.0045));
+      ctx.rotate(tilt);
+      ctx.scale(s, s);
+
+      // Dibujar par de alas (izquierda = -1, derecha = +1) con perspectiva 3D
+      [-1, 1].forEach((side) => {
+        ctx.save();
+        ctx.scale(side * wingOpen, 1);
+
+        // Ala anterior (superior más grande)
+        ctx.fillStyle = sp.forePrimary;
+        ctx.strokeStyle = sp.foreEdge;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -3);
+        ctx.bezierCurveTo(14, -22, 28, -18, 25, -2);
+        ctx.bezierCurveTo(23, 5, 10, 6, 0, 2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Ala posterior (inferior redondeada)
+        ctx.fillStyle = sp.hindPrimary;
+        ctx.strokeStyle = sp.foreEdge;
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(0, 1);
+        ctx.bezierCurveTo(15, 2, 21, 14, 12, 20);
+        ctx.bezierCurveTo(5, 23, 1, 14, 0, 8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Nervaduras finas del ala
+        ctx.strokeStyle = sp.veinColor;
+        ctx.lineWidth = 1.0;
+        ctx.globalAlpha = 0.55;
+        ctx.beginPath();
+        ctx.moveTo(1, -1);
+        ctx.lineTo(19, -11);
+        ctx.moveTo(1, 0);
+        ctx.lineTo(20, -3);
+        ctx.moveTo(1, 3);
+        ctx.lineTo(13, 14);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Manchas luminosas características en las puntas de las alas
+        ctx.fillStyle = sp.spotColor;
+        ctx.beginPath();
+        ctx.arc(17, -10, 2.6, 0, Math.PI * 2);
+        ctx.arc(19, -4, 1.9, 0, Math.PI * 2);
+        ctx.arc(11, 13, 2.0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      });
+
+      // Antenas finas curvas en la cabecita
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1.4;
+      ctx.lineCap = 'round';
+      [-1, 1].forEach((side) => {
+        ctx.beginPath();
+        ctx.moveTo(side * 1.2, -8);
+        ctx.quadraticCurveTo(side * 5, -15, side * 8, -16);
+        ctx.stroke();
+
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath();
+        ctx.arc(side * 8, -16, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Tórax y abdomen central estilizado
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.ellipse(0, 1, 2.3, 9.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * 4. Dibuja las 18 Luciérnagas bioluminiscentes con halo radial cálido y estela suave
+     */
+    function drawBioluminescentFireflies(timeSec) {
+      const theme = DAY_TIMES[state.timeKey];
+
+      state.fireflies.forEach((ff) => {
+        const pulse = 0.45 + (Math.sin(ff.pulsePhase) * 0.5 + 0.5) * 0.55;
+        const alpha = pulse * theme.fireflyGlowAlpha;
+
+        // Estela luminosa suave
+        if (ff.trail.length > 1) {
+          for (let i = 0; i < ff.trail.length; i++) {
+            const pt = ff.trail[i];
+            const ratio = (i + 1) / ff.trail.length;
+            ctx.save();
+            ctx.globalAlpha = ratio * alpha * 0.35;
+            ctx.fillStyle = '#fde047';
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, ff.r * ratio, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Halo radial cálido
+        const haloR = ff.r * 5.2;
+        const haloGrad = ctx.createRadialGradient(ff.x, ff.y, 1, ff.x, ff.y, haloR);
+        haloGrad.addColorStop(0, `rgba(254, 240, 138, ${alpha})`);
+        haloGrad.addColorStop(0.5, `rgba(250, 204, 21, ${alpha * 0.45})`);
+        haloGrad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+
+        ctx.save();
+        ctx.fillStyle = haloGrad;
+        ctx.beginPath();
+        ctx.arc(ff.x, ff.y, haloR, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Núcleo blanco brillante
+        ctx.globalAlpha = Math.min(1, alpha + 0.25);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(ff.x, ff.y, ff.r * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    /**
+     * 5. Renderiza toda la escena del jardín encantado
+     */
+    function renderScene(timeSec) {
+      drawAtmosphericBackdrop(timeSec);
+
+      // 7 Flores botánicas articuladas
+      state.flowers.forEach((fl) => {
+        drawBotanicalFlower(fl, timeSec);
+      });
+
+      // Ondas de llamada cálidas al tocar el jardín
+      state.callRipples.forEach((rp) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, rp.alpha);
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Gotitas luminosas de néctar ('✨ Néctar')
+      state.nectarDrops.forEach((nd) => {
+        const pulse = 1 + Math.sin(nd.pulsePhase) * 0.16;
+        const r = nd.r * pulse;
+
+        ctx.save();
+        const glow = ctx.createRadialGradient(nd.x, nd.y, 1, nd.x, nd.y, r * 2.4);
+        glow.addColorStop(0, '#ffffff');
+        glow.addColorStop(0.45, nd.color);
+        glow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, r * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(nd.x, nd.y, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // 18 Luciérnagas bioluminiscentes
+      drawBioluminescentFireflies(timeSec);
+
+      // 8 Mariposas realistas con perspectiva 3D
+      state.butterflies.forEach((b) => {
+        drawRealisticButterfly(b);
+      });
+
+      // Semillas de diente de león flotando con la brisa
+      state.dandelionSeeds.forEach((ds) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ds.alpha);
+        ctx.translate(ds.x, ds.y);
+        ctx.rotate(ds.rot);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(0, 6);
+        ctx.lineTo(0, -4);
+        ctx.moveTo(-5, -7);
+        ctx.lineTo(0, -4);
+        ctx.lineTo(5, -7);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Motas de polen dorado brillante
+      state.pollenParticles.forEach((pt) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.alpha);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // ==================== BUCLE PRINCIPAL DE ANIMACIÓN A 60 FPS ====================
+    let lastTimestamp = 0;
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      const timeSec = timestamp * 0.001;
+
+      stepGardenSimulation(dt, timeSec);
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(timeSec);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== INTERACCIONES TÁCTILES Y CONTROLES DE UI ====================
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockWebAudioSync();
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        state.pointerActive = true;
+        state.pointerX = px;
+        state.pointerY = py;
+        state.callTimer = 2.6;
+
+        state.callRipples.push({ x: px, y: py, r: 6, maxR: 58, alpha: 0.9 });
+        spawnPollenSparkles(px, py, 10);
+
+        if (state.touchMode === 'nectar') {
+          spawnNectarDrop(px, py);
+        } else {
+          // Si tocó cerca de alguna flor, hacer que se incline suave e ilumine
+          state.flowers.forEach((fl) => {
+            if (Math.hypot(fl.headX - px, fl.headY - py) < 48) {
+              fl.bendVel += (px >= fl.headX ? -1.8 : 1.8);
+              fl.glowLevel = 1;
+            }
+          });
+          const noteIdx = Math.floor((px / Math.max(1, viewW)) * PENTATONIC_FREQS.length);
+          playGardenHarpNote(noteIdx, 0, 0.95);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointerActive && e.buttons === 0 && e.pointerType === 'mouse') return;
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        state.pointerX = px;
+        state.pointerY = py;
+        state.callTimer = 2.2;
+
+        const now = performance.now();
+        if (now - state.lastPollenDragTime > 95) {
+          state.lastPollenDragTime = now;
+          spawnPollenSparkles(px, py, 3);
+          if (state.touchMode === 'nectar') {
+            spawnNectarDrop(px, py);
+          }
+        }
+      });
+
+      const endPointer = () => {
+        state.pointerActive = false;
+      };
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      // Selector de Modo Táctil ('🌸 Posar' vs '✨ Néctar')
+      const btnPerch = document.getElementById('btn-mode-perch');
+      const btnNectar = document.getElementById('btn-mode-nectar');
+      const hintIcon = document.getElementById('hint-icon');
+      const hintText = document.getElementById('hint-text');
+
+      btnPerch.addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.touchMode = 'perch';
+        btnPerch.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-white text-slate-950 shadow-2xs flex items-center gap-1';
+        btnNectar.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-bold text-emerald-950/80 hover:text-slate-950 flex items-center gap-1';
+        if (hintIcon) hintIcon.textContent = '🌸';
+        if (hintText) hintText.textContent = 'Tocá una flor o el aire para llamar mariposas';
+        playGardenHarpNote(2, 0, 0.8);
+      });
+
+      btnNectar.addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.touchMode = 'nectar';
+        btnNectar.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-white text-slate-950 shadow-2xs flex items-center gap-1';
+        btnPerch.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-bold text-emerald-950/80 hover:text-slate-950 flex items-center gap-1';
+        if (hintIcon) hintIcon.textContent = '✨';
+        if (hintText) hintText.textContent = 'Tocá para dejar gotitas de néctar luminoso';
+        playGardenHarpNote(4, 0, 0.8);
+      });
+
+      // Selector de 3 Momentos del Día ('☀️ Mañana', '🌅 Atardecer', '🌙 Noche')
+      const timeTabs = document.querySelectorAll('.time-tab');
+      timeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.timeKey = tab.getAttribute('data-time');
+
+          timeTabs.forEach((t) => {
+            if (t.getAttribute('data-time') === state.timeKey) {
+              t.className = 'time-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-emerald-400 text-slate-950 shadow-2xs truncate';
+            } else {
+              t.className = 'time-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate';
+            }
+          });
+
+          playGardenHarpNote(5, 0, 0.85);
+        });
+      });
+
+      // Botón '🍃 Brisa del Bosque'
+      document.getElementById('btn-forest-breeze').addEventListener('click', () => {
+        unlockWebAudioSync();
+        triggerForestBreeze();
+      });
+
+      // Toggle de Sonido
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', resizeCanvas);
+    }
+
+    // ==================== ARRANQUE INMEDIATO ====================
+    function bootApp() {
+      resizeCanvas();
+      initGardenEntities();
+      resizeCanvas();
+      setupInteractions();
+
+      // Renderizado síncrono inicial antes de iniciar requestAnimationFrame
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(0);
+
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        requestAnimationFrame(renderLoop);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

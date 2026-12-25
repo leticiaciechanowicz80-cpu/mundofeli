@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🚂 Tren Musical de Bloques</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil tierna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #bae6fd;
+      touch-action: none;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between select-none bg-gradient-to-b from-[#bae6fd] via-[#e0f2fe] to-[#dcfce7]">
+
+  <!-- ==================== 1. CABECERA COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/92 backdrop-blur-md border-b border-sky-200/80 shadow-2xs">
+    <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Canciones de Ejemplo, Vaciar y Silencio -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg sm:text-xl shrink-0">🚂</span>
+          <h1 class="font-title text-sm sm:text-lg font-bold text-rose-600 tracking-tight truncate">
+            Tren Musical de Bloques
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- Botón Vaciar Vagones -->
+          <button id="btn-clear" title="Vaciar vagones" class="pill-btn px-2 py-1 rounded-full text-[11px] sm:text-xs font-extrabold bg-rose-100 hover:bg-rose-200 text-rose-900 border border-rose-300 shadow-2xs flex items-center gap-1">
+            <span>🗑️</span><span>Vaciar</span>
+          </button>
+
+          <!-- Botón Silenciar / Activar Audio -->
+          <button id="btn-mute" aria-label="Silenciar o activar sonido" title="Sonido" class="pill-btn w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 flex items-center justify-center text-sm shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: Selector de 3 Timbres Dulces -->
+      <nav aria-label="Timbre del tren" class="grid grid-cols-3 gap-1.5">
+        <button data-timbre="xylophone" class="timbre-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs truncate">
+          <span>🎹</span><span>Xilófono Alegre</span>
+        </button>
+        <button data-timbre="musicbox" class="timbre-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🎠</span><span>Cajita Musical</span>
+        </button>
+        <button data-timbre="flute" class="timbre-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🪈</span><span>Flautita Dulce</span>
+        </button>
+      </nav>
+
+      <!-- Fila 3: Canciones de Ejemplo Listas para Cargar -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <span class="text-[11px] font-black text-slate-500 shrink-0">Melodías:</span>
+        <button data-song="twinkle" class="song-preset pill-btn shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-sky-100 hover:bg-sky-200 text-sky-950 border border-sky-300">
+          ⭐ Estrellita
+        </button>
+        <button data-song="birthday" class="song-preset pill-btn shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-pink-100 hover:bg-pink-200 text-pink-950 border border-pink-300">
+          🎂 Cumpleaños Feliz
+        </button>
+        <button data-song="joy" class="song-preset pill-btn shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-emerald-100 hover:bg-emerald-200 text-emerald-950 border border-emerald-300">
+          🎵 Alegría
+        </button>
+        <button data-song="bell" class="song-preset pill-btn shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300">
+          🔔 Campanita
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO PANORÁMICO DEL TREN (CANVAS 2D) ==================== -->
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-4xl mx-auto relative overflow-hidden" style="min-height: 220px;">
+    <canvas id="train-canvas" class="block w-full h-full cursor-pointer"></canvas>
+
+    <!-- Contador de vagones en esquina superior izquierda -->
+    <div class="absolute top-2 left-2.5 z-10 px-2.5 py-1 rounded-full bg-white/88 backdrop-blur-xs border border-sky-200 shadow-2xs flex items-center gap-1.5 pointer-events-none">
+      <span class="text-xs">🚃</span>
+      <span id="wagons-counter" class="text-[11px] font-black text-slate-700">Vagones: 4 / 12</span>
+    </div>
+
+    <!-- Ayuda sutil en esquina superior derecha -->
+    <div class="hidden sm:flex absolute top-2 right-2.5 z-10 px-2.5 py-1 rounded-full bg-white/88 backdrop-blur-xs border border-sky-200 shadow-2xs items-center gap-1.5 pointer-events-none">
+      <span class="text-[11px] font-extrabold text-slate-600">Tocá un vagón para oírlo o quitarlo</span>
+    </div>
+  </main>
+
+  <!-- ==================== 3. PANEL INFERIOR TÁCTIL ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3 sm:pb-3.5 bg-white/95 backdrop-blur-md border-t border-sky-200/80 shadow-inner">
+    <div class="max-w-4xl mx-auto flex flex-col gap-2">
+      <!-- Controles de Reproducción y Velocidad -->
+      <div class="flex items-center justify-between gap-2">
+        <button id="btn-play-toggle" class="pill-btn flex-1 py-2 px-3 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-emerald-300 via-teal-300 to-sky-300 border-b-4 border-emerald-500 shadow-xs flex items-center justify-center gap-1.5">
+          <span id="play-icon">▶️</span>
+          <span id="play-label">¡En marcha!</span>
+        </button>
+
+        <!-- Selector de 3 Velocidades -->
+        <div class="inline-flex rounded-2xl bg-slate-100 p-1 border border-slate-200 shrink-0">
+          <button data-speed="slow" class="speed-tab pill-btn px-2 py-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 hover:bg-white/70">
+            🐢 Lento
+          </button>
+          <button data-speed="normal" class="speed-tab pill-btn px-2 py-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-white text-slate-950 shadow-2xs">
+            🚂 Normal
+          </button>
+          <button data-speed="fast" class="speed-tab pill-btn px-2 py-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 hover:bg-white/70">
+            ⚡ Rápido
+          </button>
+        </div>
+      </div>
+
+      <!-- 8 Bloques Musicales Grandes y Redondeados de Colores Pastel -->
+      <div id="blocks-palette" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5">
+        <button data-note="0" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#fb7185] border-b-4 border-[#be123c] text-white shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🍎</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">DO</span>
+        </button>
+        <button data-note="1" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#fb923c] border-b-4 border-[#c2410c] text-white shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🍊</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">RE</span>
+        </button>
+        <button data-note="2" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#facc15] border-b-4 border-[#a16207] text-slate-950 shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">⭐</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">MI</span>
+        </button>
+        <button data-note="3" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#4ade80] border-b-4 border-[#15803d] text-slate-950 shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🍀</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">FA</span>
+        </button>
+        <button data-note="4" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#38bdf8] border-b-4 border-[#0369a1] text-white shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🐳</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">SOL</span>
+        </button>
+        <button data-note="5" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#818cf8] border-b-4 border-[#3730a3] text-white shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🍇</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">LA</span>
+        </button>
+        <button data-note="6" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#c084fc] border-b-4 border-[#6b21a8] text-white shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🦄</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">SI</span>
+        </button>
+        <button data-note="7" class="note-block pill-btn py-1.5 px-1 rounded-2xl bg-[#f472b6] border-b-4 border-[#9d174d] text-white shadow-2xs flex flex-col items-center justify-center leading-tight">
+          <span class="text-xs sm:text-sm">🌸</span>
+          <span class="font-title text-xs sm:text-sm font-bold tracking-wide">DO'</span>
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * TREN MUSICAL DE BLOQUES
+     * Aplicación web interactiva infantil en un único archivo HTML5 autónomo.
+     * - Canvas 2D ilustrado a 60 FPS con renderizado síncrono inicial y fallback inmediato en resizeCanvas().
+     * - Locomotora kawaii animada con ruedas giratorias, biela, chimenea, vapor con notas musicales
+     *   y hasta 12 vagones musicales enganchados con scroll/arrastre horizontal suave.
+     * - Al tocar un vagón enganchado suena su nota y muestra botón '✕' para quitarlo; al tocarlo
+     *   de nuevo o tocar su '✕' se desengancha suavemente.
+     * - Motor de audio 100% Web Audio API nativa pura (sin Tone.js ni librerías externas).
+     */
+
+    // 1. DEFINICIÓN DE LAS 8 NOTAS MUSICALES DE LA ESCALA MAYOR (C5–C6)
+    const NOTES_PALETTE = [
+      { label: 'DO',  icon: '🍎', freq: 523.25,  fill: '#fb7185', light: '#ffe4e6', dark: '#be123c' },
+      { label: 'RE',  icon: '🍊', freq: 587.33,  fill: '#fb923c', light: '#ffedd5', dark: '#c2410c' },
+      { label: 'MI',  icon: '⭐', freq: 659.25,  fill: '#facc15', light: '#fef9c3', dark: '#a16207' },
+      { label: 'FA',  icon: '🍀', freq: 698.46,  fill: '#4ade80', light: '#dcfce7', dark: '#15803d' },
+      { label: 'SOL', icon: '🐳', freq: 783.99,  fill: '#38bdf8', light: '#e0f2fe', dark: '#0369a1' },
+      { label: 'LA',  icon: '🍇', freq: 880.00,  fill: '#818cf8', light: '#e0e7ff', dark: '#3730a3' },
+      { label: 'SI',  icon: '🦄', freq: 987.77,  fill: '#c084fc', light: '#f3e8ff', dark: '#6b21a8' },
+      { label: "DO'", icon: '🌸', freq: 1046.50, fill: '#f472b6', light: '#fce7f3', dark: '#9d174d' }
+    ];
+
+    // 2. CANCIONES DE EJEMPLO LISTAS PARA CARGAR EN EL TREN (máx. 12 vagones)
+    const SONG_PRESETS = {
+      twinkle: {
+        title: 'Estrellita',
+        notes: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1]
+      },
+      birthday: {
+        title: 'Cumpleaños Feliz',
+        notes: [0, 0, 1, 0, 3, 2, 0, 0, 1, 0, 4, 3]
+      },
+      joy: {
+        title: 'Alegría',
+        notes: [2, 2, 3, 4, 4, 3, 2, 1, 0, 0, 1, 2]
+      },
+      bell: {
+        title: 'Campanita',
+        notes: [0, 1, 2, 0, 0, 1, 2, 0, 2, 3, 4]
+      }
+    };
+
+    const SPEED_INTERVALS = {
+      slow: 0.62,
+      normal: 0.42,
+      fast: 0.26
+    };
+
+    const MAX_WAGONS = 12;
+    let nextWagonUid = 1;
+
+    // Estado global de la aplicación
+    const state = {
+      timbre: 'xylophone',   // 'xylophone' | 'musicbox' | 'flute'
+      speedKey: 'normal',    // 'slow' | 'normal' | 'fast'
+      isPlaying: false,
+      isMuted: false,
+
+      wagons: [],            // Array de vagones enganchados (0..12)
+      activePlayIndex: -1,   // Índice del vagón que está sonando en marcha
+      selectedWagonId: null, // Vagón tocado manualmente (muestra botón '✕' para quitar)
+      stepTimer: 0,
+
+      // Desplazamiento horizontal manual del tren y desplazamiento continuo del paisaje
+      scrollX: 0,
+      targetScrollX: 0,
+      worldScrollX: 0,
+      wheelAngle: 0,
+
+      // Elementos decorativos del escenario
+      clouds: [],
+      trees: [],
+      steamPuffs: [],
+      sparkles: []
+    };
+
+    // ==================== MOTOR DE AUDIO 100% WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let audioUnlocked = false;
+
+    /**
+     * Desbloqueo síncrono inmediato en pointerdown y touchstart mediante buffer silencioso
+     * de 1 muestra + DynamicsCompressorNode (-18, knee 12, ratio 6, attack 0.005, release 0.15)
+     * + GainNode (0.75).
+     */
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-18, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuffer;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+          silentSrc.onended = () => {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    /**
+     * Sintetiza una nota limpia según el timbre elegido ('xylophone', 'musicbox', 'flute')
+     * y desconecta todos los nodos en onended.
+     */
+    function playMusicalBlockNote(freq, startDelay = 0, gainScale = 1) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      try {
+        const now = audioCtx.currentTime + startDelay;
+        const mode = state.timbre;
+
+        if (mode === 'xylophone') {
+          // 1. XILÓFONO ALEGRE: Fundamental senoidal + parcial brillante 3x breve + golpe de baqueta
+          const decay = 0.58;
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.26 * gainScale, now + 0.008);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.008 + decay);
+
+          const osc1 = audioCtx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq, now);
+
+          const osc3 = audioCtx.createOscillator();
+          osc3.type = 'sine';
+          osc3.frequency.setValueAtTime(freq * 3, now);
+
+          const harmGain = audioCtx.createGain();
+          harmGain.gain.setValueAtTime(0.0001, now);
+          harmGain.gain.linearRampToValueAtTime(0.18, now + 0.005);
+          harmGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
+
+          osc1.connect(env);
+          osc3.connect(harmGain);
+          harmGain.connect(env);
+          env.connect(masterCompressor);
+
+          osc1.start(now);
+          osc3.start(now);
+          osc1.stop(now + 0.02 + decay);
+          osc3.stop(now + 0.16);
+
+          const allNodes = [osc1, osc3, harmGain, env];
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            allNodes.forEach((n) => {
+              try { n.disconnect(); } catch (e) {}
+            });
+          };
+          osc1.onended = cleanup;
+          setTimeout(cleanup, (startDelay + decay + 0.14) * 1000);
+
+        } else if (mode === 'musicbox') {
+          // 2. CAJITA MUSICAL: Campanita cristalina aguda (2x + 4x) con decaimiento largo
+          const decay = 1.05;
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.20 * gainScale, now + 0.008);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.008 + decay);
+
+          const osc1 = audioCtx.createOscillator();
+          osc1.type = 'sine';
+          osc1.frequency.setValueAtTime(freq * 2, now);
+
+          const osc2 = audioCtx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(freq * 4, now);
+
+          const harmGain = audioCtx.createGain();
+          harmGain.gain.setValueAtTime(0.22, now);
+
+          osc1.connect(env);
+          osc2.connect(harmGain);
+          harmGain.connect(env);
+          env.connect(masterCompressor);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.02 + decay);
+          osc2.stop(now + 0.02 + decay * 0.55);
+
+          const allNodes = [osc1, osc2, harmGain, env];
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            allNodes.forEach((n) => {
+              try { n.disconnect(); } catch (e) {}
+            });
+          };
+          osc1.onended = cleanup;
+          setTimeout(cleanup, (startDelay + decay + 0.14) * 1000);
+
+        } else {
+          // 3. FLAUTITA DULCE: Onda triangular filtrada pasa-bajos con envolvente suave
+          const dur = 0.42;
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(2100, now);
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.24 * gainScale, now + 0.032);
+          env.gain.setValueAtTime(0.21 * gainScale, now + dur * 0.65);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+
+          osc.connect(lp);
+          lp.connect(env);
+          env.connect(masterCompressor);
+
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+
+          const allNodes = [osc, lp, env];
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            allNodes.forEach((n) => {
+              try { n.disconnect(); } catch (e) {}
+            });
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (startDelay + dur + 0.14) * 1000);
+        }
+      } catch (e) {}
+    }
+
+    /**
+     * Silbato doble agradable de tren infantil ("¡Chú-chú!") al poner el tren en marcha
+     */
+    function playTrainWhistle() {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      const blasts = [
+        { delay: 0.00, dur: 0.22 },
+        { delay: 0.30, dur: 0.34 }
+      ];
+
+      blasts.forEach((b) => {
+        try {
+          const now = audioCtx.currentTime + b.delay;
+
+          const lp = audioCtx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(1650, now);
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.17, now + 0.035);
+          env.gain.setValueAtTime(0.15, now + b.dur - 0.06);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + b.dur);
+
+          // Dos notas dulces en quinta justa (F5 + C6) tipo silbato de madera
+          const osc1 = audioCtx.createOscillator();
+          osc1.type = 'triangle';
+          osc1.frequency.setValueAtTime(685, now);
+          osc1.frequency.linearRampToValueAtTime(698.46, now + 0.06);
+
+          const osc2 = audioCtx.createOscillator();
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(1025, now);
+          osc2.frequency.linearRampToValueAtTime(1046.50, now + 0.06);
+
+          const g2 = audioCtx.createGain();
+          g2.gain.setValueAtTime(0.55, now);
+
+          osc1.connect(lp);
+          osc2.connect(g2);
+          g2.connect(lp);
+          lp.connect(env);
+          env.connect(masterCompressor);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + b.dur + 0.02);
+          osc2.stop(now + b.dur + 0.02);
+
+          const nodes = [osc1, osc2, g2, lp, env];
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            nodes.forEach((n) => {
+              try { n.disconnect(); } catch (e) {}
+            });
+          };
+          osc1.onended = cleanup;
+          setTimeout(cleanup, (b.delay + b.dur + 0.14) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    // ==================== CANVAS 2D Y GEOMETRÍA ADAPTATIVA ====================
+    const canvas = document.getElementById('train-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = Math.max(300, window.innerWidth || 380);
+    let viewH = Math.max(220, (window.innerHeight || 640) - 240);
+
+    // Geometría dinámica del ferrocarril en pantalla
+    let railGeo = {
+      trackY: 220,
+      locoX: 36,
+      locoW: 112,
+      locoH: 88,
+      wagonW: 72,
+      wagonH: 62,
+      wagonGap: 14,
+      wheelR: 13
+    };
+
+    /**
+     * Crea un vagón musical con animación elástica de aparición
+     */
+    function createWagonObject(noteIdx) {
+      const cfg = NOTES_PALETTE[noteIdx];
+      return {
+        uid: nextWagonUid++,
+        noteIdx,
+        ...cfg,
+        spawnScale: 0.15,
+        jumpOffset: 0,
+        jumpVel: 0,
+        glowAnim: 0,
+        // Rectángulo calculado en cada frame para hit-testing táctil
+        hitRect: { x: 0, y: 0, w: 72, h: 62 },
+        removeBtnRect: { x: 0, y: 0, r: 14 }
+      };
+    }
+
+    function updateWagonsCounterUI() {
+      const el = document.getElementById('wagons-counter');
+      if (el) {
+        el.textContent = `Vagones: ${state.wagons.length} / ${MAX_WAGONS}`;
+      }
+    }
+
+    /**
+     * Inicializa el paisaje (nubes, arbolitos) y 4 vagones iniciales de bienvenida (DO-MI-SOL-DO')
+     */
+    function initSceneAndDefaultTrain() {
+      state.clouds = [
+        { nx: 0.16, ny: 0.17, scale: 0.92, speed: 9 },
+        { nx: 0.48, ny: 0.12, scale: 0.78, speed: 6 },
+        { nx: 0.80, ny: 0.21, scale: 0.98, speed: 8 }
+      ];
+
+      state.trees = [];
+      for (let i = 0; i < 8; i++) {
+        state.trees.push({
+          worldX: i * 165 + 40,
+          scale: 0.78 + (i % 3) * 0.18,
+          isPine: i % 2 === 0
+        });
+      }
+
+      // 4 vagones iniciales armoniosos para que el niño vea el tren armado desde el segundo 0
+      state.wagons = [0, 2, 4, 7].map((nIdx) => createWagonObject(nIdx));
+      updateWagonsCounterUI();
+    }
+
+    /**
+     * Calcula dimensiones reales del canvas con fallback inmediato si getBoundingClientRect()
+     * reporta 0 durante el montaje inicial.
+     */
+    function resizeCanvas() {
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+
+      const fallbackW = Math.max(300, window.innerWidth || document.documentElement.clientWidth || 380);
+      const fallbackH = Math.max(220, (window.innerHeight || document.documentElement.clientHeight || 640) - 240);
+
+      viewW = rect.width > 10 ? rect.width : fallbackW;
+      viewH = rect.height > 10 ? rect.height : fallbackH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const targetW = Math.floor(viewW * dpr);
+      const targetH = Math.floor(viewH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const trackY = viewH * 0.80;
+      const scaleFactor = Math.max(0.76, Math.min(1.15, viewH / 290));
+
+      const locoW = Math.round(108 * scaleFactor);
+      const locoH = Math.round(86 * scaleFactor);
+      const wagonW = Math.round(68 * scaleFactor);
+      const wagonH = Math.round(58 * scaleFactor);
+      const wagonGap = Math.round(13 * scaleFactor);
+      const wheelR = Math.round(12 * scaleFactor);
+
+      railGeo = {
+        trackY,
+        locoX: Math.max(24, viewW * 0.06),
+        locoW,
+        locoH,
+        wagonW,
+        wagonH,
+        wagonGap,
+        wheelR
+      };
+    }
+
+    function getMaxTrainScroll() {
+      const { locoX, locoW, wagonW, wagonGap } = railGeo;
+      const totalTrainW =
+        locoX + locoW + wagonGap + state.wagons.length * (wagonW + wagonGap) + 32;
+      return Math.max(0, totalTrainW - viewW);
+    }
+
+    // ==================== ACCIONES SOBRE VAGONES Y REPRODUCCIÓN ====================
+
+    /**
+     * Engancha un nuevo vagón musical al final del tren con rebote elástico y auto-scroll
+     */
+    function addWagonToTrain(noteIdx) {
+      const cfg = NOTES_PALETTE[noteIdx];
+      if (!cfg) return;
+
+      playMusicalBlockNote(cfg.freq, 0, 1);
+
+      if (state.wagons.length >= MAX_WAGONS) {
+        // Si ya llegó a 12 vagones, hacer saltar el último vagón como aviso amigable
+        const lastW = state.wagons[state.wagons.length - 1];
+        if (lastW) {
+          lastW.jumpVel = -190;
+          lastW.glowAnim = 1;
+        }
+        return;
+      }
+
+      const newWagon = createWagonObject(noteIdx);
+      newWagon.jumpVel = -170;
+      newWagon.glowAnim = 1;
+      state.wagons.push(newWagon);
+      state.selectedWagonId = null;
+      updateWagonsCounterUI();
+
+      // Desplazar suavemente la cámara para que el nuevo vagón siempre quede visible
+      setTimeout(() => {
+        state.targetScrollX = getMaxTrainScroll();
+      }, 10);
+    }
+
+    function removeWagonById(uid) {
+      const idx = state.wagons.findIndex((w) => w.uid === uid);
+      if (idx === -1) return;
+      state.wagons.splice(idx, 1);
+      if (state.selectedWagonId === uid) {
+        state.selectedWagonId = null;
+      }
+      if (state.activePlayIndex >= state.wagons.length) {
+        state.activePlayIndex = -1;
+      }
+      updateWagonsCounterUI();
+      state.targetScrollX = Math.min(state.targetScrollX, getMaxTrainScroll());
+    }
+
+    function loadPresetSong(songKey) {
+      const preset = SONG_PRESETS[songKey];
+      if (!preset) return;
+      stopTrainPlayback();
+      state.wagons = preset.notes.slice(0, MAX_WAGONS).map((nIdx) => createWagonObject(nIdx));
+      state.selectedWagonId = null;
+      state.targetScrollX = 0;
+      updateWagonsCounterUI();
+
+      // Tocar la primera nota como confirmación
+      if (state.wagons.length > 0) {
+        triggerWagonStep(0);
+      }
+    }
+
+    function spawnSteamPuff(x, y, withNote = false) {
+      const symbols = ['♪', '♫', '★'];
+      state.steamPuffs.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y,
+        vx: -14 - Math.random() * 16,
+        vy: -24 - Math.random() * 18,
+        r: 8 + Math.random() * 6,
+        alpha: 0.95,
+        symbol: withNote ? symbols[Math.floor(Math.random() * symbols.length)] : null
+      });
+    }
+
+    function spawnWagonSparkles(cx, cy, color) {
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + Math.random() * 0.4;
+        const spd = 34 + Math.random() * 44;
+        state.sparkles.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 16,
+          size: 5 + Math.random() * 4,
+          alpha: 1,
+          color: i % 2 === 0 ? color : '#fde047'
+        });
+      }
+    }
+
+    /**
+     * Activa visual y sonoramente el vagón en el índice dado
+     */
+    function triggerWagonStep(idx) {
+      const wagon = state.wagons[idx];
+      if (!wagon) return;
+
+      state.activePlayIndex = idx;
+      wagon.jumpVel = -220;
+      wagon.glowAnim = 1;
+
+      playMusicalBlockNote(wagon.freq, 0, 1);
+
+      const cx = wagon.hitRect.x + wagon.hitRect.w * 0.5;
+      const cy = wagon.hitRect.y + wagon.hitRect.h * 0.35;
+      spawnWagonSparkles(cx, cy, wagon.fill);
+
+      // Mantener el vagón activo dentro de la pantalla automáticamente
+      const { locoX, locoW, wagonW, wagonGap } = railGeo;
+      const wagonWorldLeft = locoX + locoW + wagonGap + idx * (wagonW + wagonGap);
+      const wagonWorldRight = wagonWorldLeft + wagonW;
+
+      if (wagonWorldRight - state.targetScrollX > viewW - 24) {
+        state.targetScrollX = Math.min(getMaxTrainScroll(), wagonWorldRight - viewW + 48);
+      } else if (wagonWorldLeft - state.targetScrollX < 24) {
+        state.targetScrollX = Math.max(0, wagonWorldLeft - 36);
+      }
+    }
+
+    function startTrainPlayback() {
+      if (state.wagons.length === 0) {
+        // Si está vacío, cargar Estrellita automáticamente para que el niño pueda jugar enseguida
+        loadPresetSong('twinkle');
+      }
+
+      state.isPlaying = true;
+      state.selectedWagonId = null;
+      state.activePlayIndex = 0;
+      state.stepTimer = 0;
+
+      const btnPlay = document.getElementById('btn-play-toggle');
+      document.getElementById('play-icon').textContent = '⏹️';
+      document.getElementById('play-label').textContent = 'Parar';
+      btnPlay.className = 'pill-btn flex-1 py-2 px-3 rounded-2xl font-title text-sm sm:text-base font-bold text-white bg-gradient-to-r from-rose-500 via-pink-500 to-amber-500 border-b-4 border-rose-700 shadow-xs flex items-center justify-center gap-1.5';
+
+      playTrainWhistle();
+      triggerWagonStep(0);
+    }
+
+    function stopTrainPlayback() {
+      state.isPlaying = false;
+      state.activePlayIndex = -1;
+      state.stepTimer = 0;
+
+      const btnPlay = document.getElementById('btn-play-toggle');
+      document.getElementById('play-icon').textContent = '▶️';
+      document.getElementById('play-label').textContent = '¡En marcha!';
+      btnPlay.className = 'pill-btn flex-1 py-2 px-3 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-emerald-300 via-teal-300 to-sky-300 border-b-4 border-emerald-500 shadow-xs flex items-center justify-center gap-1.5';
+    }
+
+    // ==================== ACTUALIZACIÓN FÍSICA Y RENDERIZADO CANVAS 2D ====================
+    let steamSpawnAcc = 0;
+
+    function stepAnimation(dt) {
+      // 1. Suavizar scroll horizontal del tren
+      const maxScroll = getMaxTrainScroll();
+      state.targetScrollX = Math.max(0, Math.min(maxScroll, state.targetScrollX));
+      state.scrollX += (state.targetScrollX - state.scrollX) * Math.min(1, dt * 10);
+
+      // 2. Movimiento de paisaje, ruedas y secuenciador cuando el tren está en marcha
+      const speedMult =
+        state.speedKey === 'slow' ? 0.72 :
+        state.speedKey === 'fast' ? 1.55 : 1.0;
+
+      if (state.isPlaying && state.wagons.length > 0) {
+        const movePx = 115 * speedMult * dt;
+        state.worldScrollX += movePx;
+        state.wheelAngle += movePx / Math.max(8, railGeo.wheelR);
+
+        state.stepTimer += dt;
+        const interval = SPEED_INTERVALS[state.speedKey];
+        if (state.stepTimer >= interval) {
+          state.stepTimer -= interval;
+          const nextIdx = state.activePlayIndex + 1;
+          if (nextIdx < state.wagons.length) {
+            triggerWagonStep(nextIdx);
+          } else {
+            // Al terminar todos los vagones, detener suavemente con un último vaporcito
+            stopTrainPlayback();
+            state.targetScrollX = 0;
+          }
+        }
+      }
+
+      // 3. Vapor de la chimenea de la locomotora
+      steamSpawnAcc += dt;
+      const steamPeriod = state.isPlaying ? 0.24 : 0.78;
+      if (steamSpawnAcc >= steamPeriod) {
+        steamSpawnAcc = 0;
+        const chimneyX = railGeo.locoX - state.scrollX + railGeo.locoW * 0.76;
+        const chimneyY = railGeo.trackY - railGeo.wheelR * 1.4 - railGeo.locoH - 6;
+        spawnSteamPuff(chimneyX, chimneyY, state.isPlaying || Math.random() > 0.55);
+      }
+
+      // 4. Física de salto elástico y aparición de cada vagón
+      state.wagons.forEach((w) => {
+        w.spawnScale += (1 - w.spawnScale) * Math.min(1, dt * 14);
+
+        if (w.jumpOffset < 0 || w.jumpVel !== 0) {
+          w.jumpVel += 760 * dt; // gravedad del salto
+          w.jumpOffset += w.jumpVel * dt;
+          if (w.jumpOffset >= 0) {
+            w.jumpOffset = 0;
+            w.jumpVel = 0;
+          }
+        }
+
+        if (w.glowAnim > 0.01) {
+          w.glowAnim *= Math.pow(0.02, dt);
+        } else {
+          w.glowAnim = 0;
+        }
+      });
+
+      // 5. Nubes flotantes
+      state.clouds.forEach((cl) => {
+        cl.nx += (cl.speed * dt) / viewW;
+        if (cl.nx > 1.15) cl.nx = -0.15;
+      });
+
+      // 6. Vapor musical flotando
+      for (let i = state.steamPuffs.length - 1; i >= 0; i--) {
+        const st = state.steamPuffs[i];
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        st.r += 7 * dt;
+        st.alpha -= 0.72 * dt;
+        if (st.alpha <= 0) {
+          state.steamPuffs.splice(i, 1);
+        }
+      }
+
+      // 7. Destellos de los vagones
+      for (let i = state.sparkles.length - 1; i >= 0; i--) {
+        const sp = state.sparkles[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.alpha -= 1.5 * dt;
+        if (sp.alpha <= 0) {
+          state.sparkles.splice(i, 1);
+        }
+      }
+    }
+
+    // ==================== DIBUJO ILUSTRADO EN CANVAS 2D ====================
+
+    function drawStar(x, y, r, fill) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const px = Math.cos(angle) * rad;
+        const py = Math.sin(angle) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawPuffyCloud(x, y, r) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.90)';
+      ctx.beginPath();
+      ctx.arc(-r * 0.65, r * 0.14, r * 0.55, 0, Math.PI * 2);
+      ctx.arc(0, -r * 0.1, r * 0.72, 0, Math.PI * 2);
+      ctx.arc(r * 0.65, r * 0.14, r * 0.55, 0, Math.PI * 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /**
+     * Dibuja el cielo celeste pastel, sol sonriente, nubes, colinas verdes menta,
+     * arbolitos y vía de tren con durmientes de madera.
+     */
+    function drawScenicBackground(timeSec) {
+      const { trackY } = railGeo;
+
+      // 1. Cielo celeste pastel
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, trackY);
+      skyGrad.addColorStop(0, '#bae6fd');
+      skyGrad.addColorStop(0.65, '#e0f2fe');
+      skyGrad.addColorStop(1, '#f0fdf4');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // 2. Sol sonriente en la esquina superior derecha
+      const sunX = viewW - 52;
+      const sunY = 46;
+      const sunR = 24;
+
+      const sunGlow = ctx.createRadialGradient(sunX, sunY, 6, sunX, sunY, sunR * 2.2);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      sunGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = sunGlow;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Carita feliz en el sol
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.arc(sunX - 6, sunY - 3, 2.2, 0, Math.PI * 2);
+      ctx.arc(sunX + 6, sunY - 3, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(sunX, sunY + 2, 6, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+
+      // 3. Nubes esponjosas
+      state.clouds.forEach((cl) => {
+        drawPuffyCloud(cl.nx * viewW, cl.ny * viewH, 24 * cl.scale);
+      });
+
+      // 4. Colinas verdes menta con paralaje suave
+      const hillShift = (state.worldScrollX * 0.25) % viewW;
+      ctx.fillStyle = '#a7f3d0';
+      ctx.beginPath();
+      ctx.moveTo(0, trackY);
+      for (let x = -viewW; x <= viewW * 2; x += 40) {
+        const y = trackY - 38 - Math.sin((x + hillShift) * 0.009) * 24;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(viewW * 2, trackY);
+      ctx.closePath();
+      ctx.fill();
+
+      // 5. Arbolitos redondeados en el horizonte
+      const treeSpan = 8 * 165;
+      state.trees.forEach((tr) => {
+        let tx = ((tr.worldX - state.worldScrollX * 0.65) % treeSpan + treeSpan) % treeSpan - 60;
+        const ty = trackY - 8;
+        const s = tr.scale;
+
+        // Tronco
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(tx - 4 * s, ty - 18 * s, 8 * s, 18 * s);
+
+        // Copa verde menta/esmeralda
+        ctx.fillStyle = tr.isPine ? '#34d399' : '#4ade80';
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(tx, ty - 26 * s, 16 * s, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
+
+      // 6. Pradera inferior debajo de la vía
+      const groundGrad = ctx.createLinearGradient(0, trackY, 0, viewH);
+      groundGrad.addColorStop(0, '#86efac');
+      groundGrad.addColorStop(1, '#4ade80');
+      ctx.fillStyle = groundGrad;
+      ctx.fillRect(0, trackY, viewW, viewH - trackY);
+
+      // 7. Vía panorámica con durmientes de madera y riel metálico
+      const sleeperSpacing = 28;
+      const sleeperOffset = state.worldScrollX % sleeperSpacing;
+      ctx.fillStyle = '#92400e';
+      for (let sx = -sleeperSpacing - sleeperOffset; sx < viewW + sleeperSpacing; sx += sleeperSpacing) {
+        ctx.beginPath();
+        ctx.roundRect(sx, trackY + 2, 16, 8, 3);
+        ctx.fill();
+      }
+
+      // Riel superior brillante
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(0, trackY - 2, viewW, 5);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(0, trackY - 2, viewW, 2);
+    }
+
+    /**
+     * Dibuja una rueda ferroviaria con radios giratorios
+     */
+    function drawTrainWheel(cx, cy, r, fill, rimColor) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(state.wheelAngle);
+
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = rimColor;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Radios interiores
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.8;
+      for (let i = 0; i < 4; i++) {
+        const ang = (i * Math.PI) / 4;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(ang) * -r * 0.72, Math.sin(ang) * -r * 0.72);
+        ctx.lineTo(Math.cos(ang) * r * 0.72, Math.sin(ang) * r * 0.72);
+        ctx.stroke();
+      }
+
+      // Eje central dorado
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /**
+     * Dibuja la locomotora kawaii colorida a la izquierda del tren
+     */
+    function drawKawaiiLocomotive(timeSec) {
+      const { trackY, locoX, locoW, locoH, wheelR } = railGeo;
+      const baseX = locoX - state.scrollX;
+      const wheelY = trackY - wheelR - 1;
+      const bobY = state.isPlaying ? Math.sin(timeSec * 18) * 1.8 : 0;
+      const bodyBottomY = wheelY - wheelR * 0.35 + bobY;
+
+      ctx.save();
+
+      // 1. Chimenea con borde dorado
+      const chimX = baseX + locoW * 0.72;
+      const chimW = locoW * 0.16;
+      const chimH = locoH * 0.32;
+      const chimTopY = bodyBottomY - locoH * 0.62 - chimH;
+
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#92400e';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(chimX, chimTopY, chimW, chimH, [6, 6, 2, 2]);
+      ctx.fill();
+      ctx.stroke();
+
+      // 2. Cabina trasera azul cielo pastel
+      const cabW = locoW * 0.44;
+      const cabH = locoH * 0.88;
+      const cabTopY = bodyBottomY - cabH;
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(baseX, cabTopY, cabW, cabH, [14, 14, 6, 6]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Techo rosado redondeado de la cabina
+      ctx.fillStyle = '#f472b6';
+      ctx.strokeStyle = '#9d174d';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.roundRect(baseX - 4, cabTopY - 7, cabW + 8, 12, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ventanita de la cabina con carita feliz del maquinista
+      const winX = baseX + cabW * 0.18;
+      const winY = cabTopY + cabH * 0.18;
+      const winW = cabW * 0.64;
+      const winH = cabH * 0.40;
+      ctx.fillStyle = '#fef9c3';
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(winX, winY, winW, winH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // Ojitos y sonrisa en la ventanita
+      const faceCx = winX + winW * 0.5;
+      const faceCy = winY + winH * 0.52;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(faceCx - 5, faceCy - 2, 2.1, 0, Math.PI * 2);
+      ctx.arc(faceCx + 5, faceCy - 2, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(faceCx, faceCy + 1.5, 4.5, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+
+      // 3. Caldera delantera rojo coral pastel
+      const boilerX = baseX + cabW - 2;
+      const boilerW = locoW * 0.56;
+      const boilerH = locoH * 0.62;
+      const boilerTopY = bodyBottomY - boilerH;
+
+      const boilerGrad = ctx.createLinearGradient(0, boilerTopY, 0, bodyBottomY);
+      boilerGrad.addColorStop(0, '#fda4af');
+      boilerGrad.addColorStop(0.45, '#fb7185');
+      boilerGrad.addColorStop(1, '#e11d48');
+
+      ctx.fillStyle = boilerGrad;
+      ctx.strokeStyle = '#9f1239';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(boilerX, boilerTopY, boilerW, boilerH, [8, 18, 14, 6]);
+      ctx.fill();
+      ctx.stroke();
+
+      // Frente sonriente de la locomotora en la nariz de la caldera
+      const noseX = boilerX + boilerW * 0.72;
+      const noseY = boilerTopY + boilerH * 0.52;
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(noseX - 4, noseY - 4, 2.2, 0, Math.PI * 2);
+      ctx.arc(noseX + 5, noseY - 4, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(noseX + 0.5, noseY + 1, 4.5, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+
+      // Paragolpes delantero dorado
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#a16207';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(baseX + locoW - 6, bodyBottomY - 12, 12, 12, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4. Ruedas de la locomotora
+      drawTrainWheel(baseX + locoW * 0.24, wheelY, wheelR * 1.12, '#f43f5e', '#881337');
+      drawTrainWheel(baseX + locoW * 0.74, wheelY, wheelR * 1.02, '#fb923c', '#9a3412');
+
+      ctx.restore();
+    }
+
+    /**
+     * Dibuja todos los vagones musicales enganchados a la locomotora
+     */
+    function drawMusicalWagons(timeSec) {
+      const { trackY, locoX, locoW, wagonW, wagonH, wagonGap, wheelR } = railGeo;
+      const wheelY = trackY - wheelR - 1;
+      const baseBodyBottomY = wheelY - wheelR * 0.35;
+
+      state.wagons.forEach((wagon, idx) => {
+        const wx = locoX + locoW + wagonGap + idx * (wagonW + wagonGap) - state.scrollX;
+        const wy = baseBodyBottomY - wagonH + wagon.jumpOffset;
+        const isPlayingThis = state.isPlaying && state.activePlayIndex === idx;
+        const isSelected = state.selectedWagonId === wagon.uid;
+
+        // Guardar hitRect para interacción táctil
+        wagon.hitRect = { x: wx, y: wy, w: wagonW, h: wagonH };
+
+        // Barra de enganche con el vehículo anterior
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(wx - wagonGap + 2, baseBodyBottomY - 12);
+        ctx.lineTo(wx + 2, baseBodyBottomY - 12);
+        ctx.stroke();
+
+        ctx.save();
+        const cx = wx + wagonW * 0.5;
+        const cy = wy + wagonH * 0.5;
+        ctx.translate(cx, cy);
+        ctx.scale(wagon.spawnScale, wagon.spawnScale);
+        ctx.translate(-cx, -cy);
+
+        // Halo luminoso cuando suena o está seleccionado
+        if (isPlayingThis || wagon.glowAnim > 0.1 || isSelected) {
+          ctx.shadowColor = isPlayingThis ? '#fde047' : wagon.fill;
+          ctx.shadowBlur = 18;
+        }
+
+        // Cuerpo colorido del vagón bloque musical
+        const boxGrad = ctx.createLinearGradient(wx, wy, wx, wy + wagonH);
+        boxGrad.addColorStop(0, wagon.light);
+        boxGrad.addColorStop(0.28, wagon.fill);
+        boxGrad.addColorStop(1, wagon.dark);
+
+        ctx.fillStyle = boxGrad;
+        ctx.strokeStyle = isPlayingThis || isSelected ? '#ffffff' : wagon.dark;
+        ctx.lineWidth = isPlayingThis || isSelected ? 3.2 : 2.4;
+        ctx.beginPath();
+        ctx.roundRect(wx, wy, wagonW, wagonH, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Reflejo blanco superior en el bloque
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+        ctx.beginPath();
+        ctx.roundRect(wx + 6, wy + 5, wagonW - 12, 8, 4);
+        ctx.fill();
+
+        // Icono temático arriba y nombre de la nota en el centro
+        const iconSize = Math.max(12, Math.round(wagonH * 0.25));
+        ctx.font = `${iconSize}px sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(wagon.icon, cx, wy + wagonH * 0.34);
+
+        const noteSize = Math.max(13, Math.round(wagonH * 0.30));
+        ctx.font = `900 ${noteSize}px 'Fredoka', 'Nunito', sans-serif`;
+        ctx.strokeStyle = wagon.dark;
+        ctx.lineWidth = 3;
+        ctx.strokeText(wagon.label, cx, wy + wagonH * 0.68);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(wagon.label, cx, wy + wagonH * 0.68);
+
+        // Ruedas del vagón
+        drawTrainWheel(wx + wagonW * 0.26, wheelY, wheelR * 0.9, '#38bdf8', '#0369a1');
+        drawTrainWheel(wx + wagonW * 0.74, wheelY, wheelR * 0.9, '#38bdf8', '#0369a1');
+
+        // Botón rojo '✕' flotante en la esquina superior derecha si el vagón fue tocado para quitarlo
+        if (isSelected && !state.isPlaying) {
+          const bx = wx + wagonW - 4;
+          const by = wy - 4;
+          const br = 12;
+          wagon.removeBtnRect = { x: bx, y: by, r: br + 4 };
+
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = '#ef4444';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = "900 12px 'Nunito', sans-serif";
+          ctx.fillText('✕', bx, by + 0.5);
+        } else {
+          wagon.removeBtnRect = { x: -999, y: -999, r: 0 };
+        }
+
+        ctx.restore();
+      });
+    }
+
+    /**
+     * Dibuja nubecitas de vapor con notas musicales flotantes y destellos
+     */
+    function drawSteamAndSparkles() {
+      state.steamPuffs.forEach((st) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, st.alpha);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (st.symbol) {
+          ctx.font = "900 14px 'Fredoka', sans-serif";
+          ctx.fillStyle = '#ec4899';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(st.symbol, st.x, st.y);
+        }
+        ctx.restore();
+      });
+
+      state.sparkles.forEach((sp) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.alpha);
+        drawStar(sp.x, sp.y, sp.size, sp.color);
+        ctx.restore();
+      });
+    }
+
+    // ==================== BUCLE PRINCIPAL DE ANIMACIÓN A 60 FPS ====================
+    let lastTimestamp = 0;
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      const timeSec = timestamp * 0.001;
+
+      stepAnimation(dt);
+
+      ctx.clearRect(0, 0, viewW, viewH);
+      drawScenicBackground(timeSec);
+      drawKawaiiLocomotive(timeSec);
+      drawMusicalWagons(timeSec);
+      drawSteamAndSparkles();
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== INTERACCIONES TÁCTILES Y CONTROLES DE UI ====================
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      let pointerDownX = 0;
+      let pointerDownY = 0;
+      let startScrollX = 0;
+      let isDraggingTrain = false;
+      let movedSignificantly = false;
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockWebAudioSync();
+
+        isDraggingTrain = true;
+        movedSignificantly = false;
+        pointerDownX = e.clientX;
+        pointerDownY = e.clientY;
+        startScrollX = state.targetScrollX;
+        canvas.setPointerCapture(e.pointerId);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!isDraggingTrain) return;
+        const dx = e.clientX - pointerDownX;
+        if (Math.abs(dx) > 8) {
+          movedSignificantly = true;
+        }
+        if (movedSignificantly) {
+          state.targetScrollX = Math.max(0, Math.min(getMaxTrainScroll(), startScrollX - dx));
+        }
+      });
+
+      const handlePointerUp = (e) => {
+        if (!isDraggingTrain) return;
+        isDraggingTrain = false;
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+
+        // Si fue un toque limpio (sin arrastrar), detectar qué vagón o locomotora tocó
+        if (!movedSignificantly) {
+          const rect = canvas.getBoundingClientRect();
+          const px = e.clientX - rect.left;
+          const py = e.clientY - rect.top;
+
+          // 1. Revisar si tocó el botón '✕' de un vagón seleccionado para quitarlo
+          for (let i = state.wagons.length - 1; i >= 0; i--) {
+            const w = state.wagons[i];
+            if (Math.hypot(px - w.removeBtnRect.x, py - w.removeBtnRect.y) <= w.removeBtnRect.r + 4) {
+              removeWagonById(w.uid);
+              return;
+            }
+          }
+
+          // 2. Revisar si tocó directamente un vagón del tren
+          for (let i = state.wagons.length - 1; i >= 0; i--) {
+            const w = state.wagons[i];
+            const r = w.hitRect;
+            if (px >= r.x - 4 && px <= r.x + r.w + 4 && py >= r.y - 8 && py <= r.y + r.h + 14) {
+              playMusicalBlockNote(w.freq, 0, 1);
+              w.jumpVel = -180;
+              w.glowAnim = 1;
+              spawnWagonSparkles(r.x + r.w * 0.5, r.y + r.h * 0.35, w.fill);
+
+              // Alternar selección para mostrar '✕' y permitir quitarlo fácilmente
+              if (!state.isPlaying) {
+                state.selectedWagonId = state.selectedWagonId === w.uid ? null : w.uid;
+              }
+              return;
+            }
+          }
+
+          // 3. Revisar si tocó la locomotora para hacer sonar su silbato doble
+          const locoLeft = railGeo.locoX - state.scrollX;
+          if (px >= locoLeft && px <= locoLeft + railGeo.locoW && py >= railGeo.trackY - railGeo.locoH - 35) {
+            playTrainWhistle();
+            const chimX = locoLeft + railGeo.locoW * 0.76;
+            const chimY = railGeo.trackY - railGeo.wheelR * 1.4 - railGeo.locoH - 6;
+            spawnSteamPuff(chimX, chimY, true);
+            spawnSteamPuff(chimX - 10, chimY - 10, true);
+            return;
+          }
+
+          state.selectedWagonId = null;
+        }
+      };
+
+      canvas.addEventListener('pointerup', handlePointerUp);
+      canvas.addEventListener('pointercancel', handlePointerUp);
+
+      // Botones de los 8 bloques musicales pastel (DO..DO')
+      document.querySelectorAll('.note-block').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          unlockWebAudioSync();
+          const noteIdx = parseInt(btn.getAttribute('data-note'), 10);
+          addWagonToTrain(noteIdx);
+        });
+      });
+
+      // Botón "¡En marcha!" / "Parar"
+      document.getElementById('btn-play-toggle').addEventListener('click', () => {
+        unlockWebAudioSync();
+        if (state.isPlaying) {
+          stopTrainPlayback();
+        } else {
+          startTrainPlayback();
+        }
+      });
+
+      // Selector de 3 Velocidades
+      const speedTabs = document.querySelectorAll('.speed-tab');
+      speedTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.speedKey = tab.getAttribute('data-speed');
+
+          speedTabs.forEach((t) => {
+            if (t.getAttribute('data-speed') === state.speedKey) {
+              t.className = 'speed-tab pill-btn px-2 py-1 rounded-xl text-[11px] sm:text-xs font-extrabold bg-white text-slate-950 shadow-2xs';
+            } else {
+              t.className = 'speed-tab pill-btn px-2 py-1 rounded-xl text-[11px] sm:text-xs font-bold text-slate-700 hover:bg-white/70';
+            }
+          });
+        });
+      });
+
+      // Selector de 3 Timbres
+      const timbreTabs = document.querySelectorAll('.timbre-tab');
+      timbreTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.timbre = tab.getAttribute('data-timbre');
+
+          timbreTabs.forEach((t) => {
+            if (t.getAttribute('data-timbre') === state.timbre) {
+              t.className = 'timbre-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs truncate';
+            } else {
+              t.className = 'timbre-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate';
+            }
+          });
+
+          playMusicalBlockNote(NOTES_PALETTE[0].freq, 0, 0.9);
+        });
+      });
+
+      // Canciones de ejemplo
+      document.querySelectorAll('.song-preset').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          unlockWebAudioSync();
+          const songKey = btn.getAttribute('data-song');
+          loadPresetSong(songKey);
+        });
+      });
+
+      // Botón Vaciar vagones
+      document.getElementById('btn-clear').addEventListener('click', () => {
+        unlockWebAudioSync();
+        stopTrainPlayback();
+        state.wagons = [];
+        state.selectedWagonId = null;
+        state.targetScrollX = 0;
+        updateWagonsCounterUI();
+      });
+
+      // Botón Silenciar / Activar Audio
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', resizeCanvas);
+    }
+
+    // ==================== ARRANQUE INMEDIATO ====================
+    function bootApp() {
+      resizeCanvas();
+      initSceneAndDefaultTrain();
+      resizeCanvas();
+      setupInteractions();
+
+      // Renderizado síncrono inicial inmediato para garantizar visibilidad desde el instante 0
+      ctx.clearRect(0, 0, viewW, viewH);
+      drawScenicBackground(0);
+      drawKawaiiLocomotive(0);
+      drawMusicalWagons(0);
+
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        requestAnimationFrame(renderLoop);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>My Fridge &amp; My Toy Shelf • Mundo Feli</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', system-ui, sans-serif;
+      touch-action: manipulation;
+    }
+
+    .font-title { font-family: 'Fredoka', cursive, sans-serif; }
+
+    /* FONDOS ILUSTRADOS DE COCINA Y CUARTO DE JUEGOS */
+    .bg-kitchen {
+      background: linear-gradient(180deg, #e9d5ff 0%, #f5e8ff 44%, #fed7aa 44%, #fdba74 74%, #d97706 74%, #9a3412 100%);
+    }
+    .kitchen-tiles {
+      background-image:
+        linear-gradient(rgba(255,255,255,0.55) 2px, transparent 2px),
+        linear-gradient(90deg, rgba(255,255,255,0.55) 2px, transparent 2px);
+      background-size: 32px 32px;
+    }
+    .bg-playroom {
+      background:
+        repeating-linear-gradient(90deg, rgba(255,255,255,0.32) 0 22px, transparent 22px 44px),
+        linear-gradient(180deg, #e0f2fe 0%, #fce7f3 66%, #fed7aa 66%, #fdba74 100%);
+    }
+
+    .toy-btn {
+      transition: transform 0.13s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+    }
+    .toy-btn:active { transform: translateY(2px) scale(0.93); }
+
+    @keyframes popIntoShelf {
+      0% { transform: scale(0.3) translateY(-18px); opacity: 0; }
+      65% { transform: scale(1.12) translateY(2px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .shelf-item-pop { animation: popIntoShelf 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+
+    @keyframes gentleWobble {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px) rotate(-3deg); }
+      50% { transform: translateX(5px) rotate(3deg); }
+      75% { transform: translateX(-3px); }
+    }
+    .wrong-wobble { animation: gentleWobble 0.32s ease-in-out; }
+
+    /* ================= HELADERA RETRO 3D CON PROFUNDIDAD ================= */
+    .fridge-scene-wrap {
+      perspective: 1100px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      max-height: 430px;
+    }
+
+    /* Cuerpo principal verde menta 3D */
+    .fridge-body {
+      flex: 2.3;
+      background: linear-gradient(145deg, #a7f3d0 0%, #34d399 28%, #10b981 72%, #047857 100%);
+      border-radius: 2.6rem 2rem 1.7rem 1.7rem;
+      border: 4px solid #6ee7b7;
+      box-shadow:
+        0 14px 0 #065f46,
+        0 24px 36px rgba(15, 23, 42, 0.38),
+        inset 0 8px 14px rgba(255, 255, 255, 0.8),
+        inset -6px -6px 14px rgba(4, 120, 87, 0.5);
+      padding: 11px 9px 9px 11px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Burlete / marco blanco */
+    .fridge-gasket {
+      flex: 1;
+      background: linear-gradient(180deg, #ffffff 0%, #e0f2fe 100%);
+      border-radius: 2rem 1.6rem 1.2rem 1.2rem;
+      padding: 5px;
+      box-shadow:
+        inset 0 4px 8px rgba(15, 23, 42, 0.25),
+        0 2px 0 rgba(255, 255, 255, 0.7);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Interior hundido con paredes laterales sombreadas */
+    .fridge-cavity {
+      flex: 1;
+      border-radius: 1.6rem 1.2rem 0.9rem 0.9rem;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 8px 6px 8px;
+      background:
+        linear-gradient(90deg, rgba(30, 58, 138, 0.36) 0%, rgba(219, 234, 254, 0) 16%, rgba(219, 234, 254, 0) 84%, rgba(30, 58, 138, 0.38) 100%),
+        linear-gradient(180deg, #60a5fa 0%, #bfdbfe 24%, #eff6ff 56%, #93c5fd 88%, #60a5fa 100%);
+      box-shadow:
+        inset 20px 0 26px -8px rgba(15, 23, 42, 0.35),
+        inset -20px 0 26px -8px rgba(15, 23, 42, 0.38),
+        inset 0 26px 30px -10px rgba(15, 23, 42, 0.32),
+        inset 0 -22px 24px -10px rgba(15, 23, 42, 0.34);
+    }
+
+    /* Lámpara cálida y haz de luz */
+    .fridge-lamp {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 78px;
+      height: 14px;
+      border-radius: 0 0 999px 999px;
+      background: radial-gradient(ellipse at 50% 35%, #ffffff 0%, #fef08a 45%, #f59e0b 100%);
+      border: 2px solid #fffbeb;
+      border-top: none;
+      box-shadow:
+        0 0 22px 10px rgba(254, 240, 138, 0.9),
+        0 18px 34px 14px rgba(254, 249, 195, 0.65);
+      z-index: 3;
+    }
+
+    .fridge-lamp-beam {
+      position: absolute;
+      top: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88%;
+      height: 45%;
+      background: radial-gradient(ellipse at 50% 0%, rgba(254, 249, 195, 0.72) 0%, rgba(254, 249, 195, 0.12) 58%, transparent 80%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* Estante de vidrio grueso 3D */
+    .glass-shelf-row {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      position: relative;
+      z-index: 2;
+    }
+
+    .glass-shelf-plate {
+      height: 10px;
+      width: 100%;
+      border-radius: 4px 4px 6px 6px;
+      background: linear-gradient(180deg, #ffffff 0%, #bae6fd 35%, #60a5fa 78%, #2563eb 100%);
+      border-top: 2px solid #ffffff;
+      box-shadow:
+        0 7px 10px -2px rgba(15, 23, 42, 0.32),
+        0 2px 3px rgba(30, 58, 138, 0.38);
+    }
+
+    /* Canasto / cajón para frutas en la base interior */
+    .fruit-basket-row {
+      flex: 1.05;
+      margin-top: 4px;
+      border-radius: 10px 10px 14px 14px;
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.38) 0%, rgba(96, 165, 250, 0.55) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      border-bottom: 4px solid #1d4ed8;
+      box-shadow:
+        inset 0 8px 14px -6px rgba(15, 23, 42, 0.25),
+        0 4px 8px rgba(15, 23, 42, 0.2);
+      overflow: hidden;
+    }
+    .fruit-basket-front {
+      position: absolute;
+      inset-x: 0;
+      bottom: 0;
+      height: 30%;
+      background: linear-gradient(180deg, rgba(255,255,255,0.5) 0%, rgba(147,197,253,0.72) 60%, rgba(59,130,246,0.78) 100%);
+      border-top: 2px solid rgba(255,255,255,0.9);
+      pointer-events: none;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fruit-basket-grip {
+      width: 44px;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 2px 3px rgba(15, 23, 42, 0.25);
+    }
+
+    /* Cajón inferior exterior */
+    .fridge-bottom-drawer {
+      height: 26px;
+      margin-top: 5px;
+      border-radius: 10px 10px 16px 16px;
+      background: linear-gradient(180deg, #34d399 0%, #10b981 55%, #059669 100%);
+      border-top: 3px solid #047857;
+      box-shadow: inset 0 3px 6px rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .chrome-handle-h {
+      width: 68px;
+      height: 9px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #f8fafc 0%, #cbd5e1 45%, #64748b 85%, #e2e8f0 100%);
+      border: 1.5px solid #475569;
+      box-shadow: 0 3px 5px rgba(15, 23, 42, 0.4);
+    }
+
+    /* Bisagras metálicas */
+    .fridge-hinge {
+      width: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 66px 0;
+      z-index: 4;
+      margin: 0 -2px;
+    }
+    .hinge-pin {
+      height: 22px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #475569 0%, #f1f5f9 50%, #334155 100%);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Puerta abierta en perspectiva */
+    .fridge-door {
+      flex: 1.05;
+      max-width: 124px;
+      background: linear-gradient(160deg, #6ee7b7 0%, #10b981 65%, #047857 100%);
+      border-radius: 1.4rem 2.2rem 2rem 1.2rem;
+      border: 4px solid #34d399;
+      box-shadow:
+        6px 12px 0 #065f46,
+        14px 22px 28px rgba(15, 23, 42, 0.36),
+        inset 0 6px 10px rgba(255, 255, 255, 0.65);
+      padding: 9px 7px 9px 5px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transform: rotateY(-12deg);
+      transform-origin: left center;
+      z-index: 3;
+    }
+
+    .door-inner {
+      flex: 1;
+      border-radius: 1rem 1.6rem 1.4rem 0.9rem;
+      background: linear-gradient(180deg, #dbeafe 0%, #eff6ff 45%, #bfdbfe 100%);
+      border: 3px solid #ffffff;
+      box-shadow:
+        inset 12px 0 18px -8px rgba(30, 58, 138, 0.34),
+        inset -10px 0 16px -8px rgba(30, 58, 138, 0.3);
+      padding: 7px 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 7px;
+    }
+
+    .door-pocket {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 2px 2px 0 2px;
+    }
+    .door-pocket-front {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 36%;
+      border-radius: 6px 6px 10px 10px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(147, 197, 253, 0.72) 55%, rgba(59, 130, 246, 0.72) 100%);
+      border: 2px solid rgba(255, 255, 255, 0.92);
+      border-bottom: 4px solid #1d4ed8;
+      box-shadow:
+        0 4px 7px rgba(15, 23, 42, 0.22),
+        inset 0 2px 0 rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .chrome-handle-v {
+      position: absolute;
+      right: -9px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 11px;
+      height: 74px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #94a3b8 0%, #ffffff 42%, #475569 88%, #e2e8f0 100%);
+      border: 1.5px solid #334155;
+      box-shadow: 3px 5px 8px rgba(15, 23, 42, 0.45);
+    }
+
+    /* ================= ESTANTERÍA DE MADERA 3D ================= */
+    .wood-frame {
+      background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 10px 0 #92400e, 0 18px 28px rgba(15, 23, 42, 0.28), inset 0 4px 8px rgba(255, 255, 255, 0.5);
+    }
+    .wood-back {
+      background: repeating-linear-gradient(0deg, #fef3c7 0px, #fef3c7 14px, #fde68a 14px, #fde68a 28px);
+      border: 2px solid #b45309;
+      box-shadow: inset 0 12px 22px -8px rgba(120, 53, 15, 0.35);
+    }
+    .wood-plank {
+      background: linear-gradient(180deg, #fde68a 0%, #f59e0b 45%, #92400e 100%);
+      box-shadow: 0 5px 8px rgba(120, 53, 15, 0.42);
+    }
+
+    /* Bandeja inferior de frutas y juguetes */
+    .tray-box {
+      background: linear-gradient(180deg, #ffffff 0%, #fef3c7 100%);
+      border: 4px solid #ffffff;
+      box-shadow: 0 -2px 14px rgba(15, 23, 42, 0.16), 0 5px 0 #d97706;
+    }
+
+    .shelf-drop-shadow {
+      filter: drop-shadow(0 6px 5px rgba(15, 23, 42, 0.32));
+    }
+  </style>
+</head>
+<body id="app-body" class="h-dvh w-full overflow-hidden flex flex-col justify-between bg-kitchen">
+
+  <!-- FONDO DECORATIVO COCINA -->
+  <div id="bg-decor-kitchen" class="fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <div class="kitchen-tiles absolute inset-x-0 top-0 h-[48%] opacity-60"></div>
+    <div class="absolute top-24 right-3 w-20 h-20 rounded-2xl bg-sky-200 border-4 border-white shadow-md overflow-hidden opacity-90">
+      <div class="w-7 h-7 rounded-full bg-amber-300 absolute top-2 right-2 shadow"></div>
+      <div class="w-10 h-4 rounded-full bg-white absolute bottom-3 left-1.5 opacity-90"></div>
+      <div class="absolute inset-x-0 top-1/2 h-1 bg-white -translate-y-1/2"></div>
+      <div class="absolute inset-y-0 left-1/2 w-1 bg-white -translate-x-1/2"></div>
+    </div>
+    <div class="absolute top-24 left-2 text-3xl opacity-85 drop-shadow">🌿</div>
+    <div class="absolute bottom-36 left-1 text-3xl opacity-85 drop-shadow">🪴</div>
+  </div>
+
+  <!-- FONDO DECORATIVO CUARTO DE JUEGOS -->
+  <div id="bg-decor-playroom" class="hidden fixed inset-0 pointer-events-none z-0 overflow-hidden">
+    <svg viewBox="0 0 400 70" class="w-full h-16 absolute top-14 left-0 opacity-80">
+      <path d="M0,10 Q200,55 400,10" fill="none" stroke="#94a3b8" stroke-width="2"/>
+      <polygon points="35,19 55,44 68,24" fill="#fb7185"/>
+      <polygon points="105,30 120,56 138,34" fill="#facc15"/>
+      <polygon points="180,36 198,62 216,36" fill="#38bdf8"/>
+      <polygon points="258,34 275,56 292,30" fill="#4ade80"/>
+      <polygon points="330,23 345,45 365,18" fill="#c084fc"/>
+    </svg>
+  </div>
+
+  <canvas id="fx-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- 1. BARRA SUPERIOR -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1">
+    <div class="max-w-3xl mx-auto bg-white/95 backdrop-blur-md rounded-3xl border-2 border-white shadow-md px-2.5 py-1.5 flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-1">
+        <div class="inline-flex rounded-full bg-emerald-100 p-0.5 border border-emerald-200">
+          <button data-scene="fridge" class="scene-tab toy-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white text-slate-900 shadow-sm flex items-center gap-1 whitespace-nowrap">
+            <span>🧊</span><span>My Fridge</span>
+          </button>
+          <button data-scene="shelf" class="scene-tab toy-btn px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-900/75 flex items-center gap-1 whitespace-nowrap">
+            <span>🧸</span><span>Toy Shelf</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <div class="px-2.5 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 font-title text-xs font-bold flex items-center gap-1">
+            <span>⭐</span><span id="stars-score">0</span>
+          </div>
+          <button id="btn-clear" title="Vaciar" class="toy-btn w-7 h-7 rounded-full bg-rose-100 border border-rose-200 text-rose-900 text-xs font-extrabold flex items-center justify-center">
+            🔄
+          </button>
+          <button id="btn-mute" aria-label="Sonido" class="toy-btn w-7 h-7 rounded-full bg-sky-100 border border-sky-200 text-sky-900 flex items-center justify-center text-xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="inline-flex shrink-0 rounded-full bg-amber-100 p-0.5 border border-amber-200">
+          <button data-mode="free" class="mode-tab toy-btn px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-slate-900 shadow-sm whitespace-nowrap">
+            👐 Libre
+          </button>
+          <button data-mode="mission" class="mode-tab toy-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold text-amber-900/75 whitespace-nowrap">
+            🎯 Misión
+          </button>
+        </div>
+
+        <div class="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200">
+          <p id="mission-text" class="text-[11px] font-extrabold text-slate-800 truncate">
+            Tocá un alimento para guardarlo
+          </p>
+          <button id="btn-repeat-prompt" class="toy-btn shrink-0 w-6 h-6 rounded-full bg-sky-500 text-white text-[11px] flex items-center justify-center shadow-sm">
+            🔊
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 2. ESCENARIO CENTRAL 3D -->
+  <main class="flex-1 min-h-0 w-full max-w-3xl mx-auto px-2.5 py-1 flex items-center justify-center overflow-hidden z-10">
+
+    <!-- A) MY FRIDGE 3D CON PROFUNDIDAD Y CANASTO DE FRUTAS ABAJO -->
+    <section id="scene-fridge" class="fridge-scene-wrap">
+      <div class="fridge-body">
+        <div class="fridge-gasket">
+          <div class="fridge-cavity">
+            <div class="fridge-lamp"></div>
+            <div class="fridge-lamp-beam"></div>
+
+            <!-- Estante 1 (otros productos) -->
+            <div class="glass-shelf-row">
+              <div id="fridge-shelf-0" class="grid grid-cols-3 gap-0.5 items-end px-0.5 pb-0.5 h-full"></div>
+              <div class="glass-shelf-plate"></div>
+            </div>
+
+            <!-- Estante 2 (otros productos) -->
+            <div class="glass-shelf-row">
+              <div id="fridge-shelf-1" class="grid grid-cols-3 gap-0.5 items-end px-0.5 pb-0.5 h-full"></div>
+              <div class="glass-shelf-plate"></div>
+            </div>
+
+            <!-- Canasto inferior (frutas y verduras) -->
+            <div class="fruit-basket-row">
+              <div id="fridge-shelf-2" class="grid grid-cols-3 gap-0.5 items-end px-0.5 pb-1.5 h-full relative z-2"></div>
+              <div class="fruit-basket-front">
+                <div class="fruit-basket-grip"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="fridge-bottom-drawer">
+          <div class="chrome-handle-h"></div>
+        </div>
+      </div>
+
+      <!-- Bisagras cromadas -->
+      <div class="fridge-hinge">
+        <div class="hinge-pin"></div>
+        <div class="hinge-pin"></div>
+      </div>
+
+      <!-- Puerta abierta con cestos translúcidos -->
+      <div class="fridge-door">
+        <div class="door-inner">
+          <div class="door-pocket">
+            <div id="fridge-door-0" class="w-full h-full flex items-end justify-center pb-1.5 relative z-2"></div>
+            <div class="door-pocket-front"></div>
+          </div>
+          <div class="door-pocket">
+            <div id="fridge-door-1" class="w-full h-full flex items-end justify-center pb-1.5 relative z-2"></div>
+            <div class="door-pocket-front"></div>
+          </div>
+          <div class="door-pocket">
+            <div id="fridge-door-2" class="w-full h-full flex items-end justify-center pb-1.5 relative z-2"></div>
+            <div class="door-pocket-front"></div>
+          </div>
+        </div>
+        <div class="chrome-handle-v"></div>
+      </div>
+    </section>
+
+    <!-- B) MY TOY SHELF -->
+    <section id="scene-shelf" class="hidden w-full h-full max-h-[410px] flex-col justify-center">
+      <div class="wood-frame w-full h-full rounded-[2rem] p-2.5 flex flex-col justify-between">
+        <div class="wood-back flex-1 rounded-2xl p-2 flex flex-col justify-between">
+          <div class="flex-1 flex flex-col justify-end">
+            <div id="toy-shelf-top" class="grid grid-cols-4 gap-1 items-end px-1 pb-0.5 h-full"></div>
+            <div class="wood-plank h-4 rounded-lg w-full"></div>
+          </div>
+          <div class="flex-1 flex flex-col justify-end mt-2">
+            <div id="toy-shelf-bottom" class="grid grid-cols-4 gap-1 items-end px-1 pb-0.5 h-full"></div>
+            <div class="wood-plank h-4 rounded-lg w-full"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 3. BANDEJA INFERIOR -->
+  <footer class="shrink-0 z-20 px-2 pb-2.5 pt-1">
+    <div class="max-w-3xl mx-auto tray-box rounded-3xl p-2">
+      <div id="cards-tray" class="grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2 max-h-[158px] overflow-y-auto px-0.5"></div>
+    </div>
+  </footer>
+
+  <!-- MODAL FESTIVO -->
+  <div id="celebrate-modal" class="hidden fixed inset-0 z-40 bg-slate-950/50 backdrop-blur-xs items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-[2rem] bg-white border-4 border-amber-300 p-5 text-center shadow-2xl flex flex-col items-center gap-3">
+      <div id="celebrate-emoji" class="text-5xl">🎉</div>
+      <h2 id="celebrate-title" class="font-title text-2xl font-bold text-slate-900">Great Job!</h2>
+      <p id="celebrate-desc" class="text-sm font-extrabold text-slate-600">¡Ordenaste todo súper bien!</p>
+      <button id="btn-celebrate-again" class="toy-btn w-full py-3 px-4 rounded-2xl font-title text-base font-bold text-slate-950 bg-gradient-to-r from-amber-300 to-emerald-300 border-b-4 border-emerald-500 shadow">
+        🔄 ¡Jugar de Nuevo! ✨
+      </button>
+    </div>
+  </div>
+
+  <script>
+    const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    const CONFETTI_COLORS = ['#fb7185', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+
+    // Frutas/verduras van al canasto de abajo (group: 'fruit'), los demás arriba/puerta (group: 'other')
+    const FRIDGE_ITEMS = [
+      { id: 'apple', group: 'fruit', en: 'apple', es: 'Manzana', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M40,22 C40,12 46,9 51,10" stroke="#78350f" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M42,18 C49,9 62,12 59,21 C54,25 46,23 42,18 Z" fill="#4ade80" stroke="#166534" stroke-width="2.5"/><path d="M40,24 C22,17 12,32 16,52 C19,67 32,72 40,67 C48,72 61,67 64,52 C68,32 58,17 40,24 Z" fill="#ff4d6d" stroke="#881337" stroke-width="3.2"/><ellipse cx="27" cy="36" rx="4.5" ry="9" transform="rotate(-22 27 36)" fill="#fecdd3" opacity="0.85"/><circle cx="32" cy="46" r="3.2" fill="#1e293b"/><circle cx="48" cy="46" r="3.2" fill="#1e293b"/><circle cx="31" cy="44.8" r="1.2" fill="#fff"/><circle cx="47" cy="44.8" r="1.2" fill="#fff"/><path d="M35,53 Q40,58 45,53" fill="none" stroke="#881337" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="24" cy="51" rx="3.5" ry="2" fill="#fda4af"/><ellipse cx="56" cy="51" rx="3.5" ry="2" fill="#fda4af"/></svg>` },
+      { id: 'banana', group: 'fruit', en: 'banana', es: 'Banana', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M16,56 C32,66 58,58 66,24 C68,18 63,14 58,17 C53,36 37,48 15,45 C11,45 11,52 16,56 Z" fill="#facc15" stroke="#854d0e" stroke-width="3.2" stroke-linejoin="round"/><path d="M22,52 C36,56 52,46 58,24" stroke="#fef9c3" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="14" cy="50" r="3.5" fill="#78350f"/><rect x="59" y="13" width="6" height="7" rx="2" fill="#78350f"/><circle cx="38" cy="50" r="2.6" fill="#1e293b"/><circle cx="47" cy="46" r="2.6" fill="#1e293b"/><path d="M40,53 Q44,56 47,51" fill="none" stroke="#854d0e" stroke-width="2.2" stroke-linecap="round"/></svg>` },
+      { id: 'orange', group: 'fruit', en: 'orange', es: 'Naranja', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="44" r="25" fill="#fb923c" stroke="#9a3412" stroke-width="3.2"/><path d="M40,19 C45,10 58,11 55,20 C51,24 44,22 40,19 Z" fill="#4ade80" stroke="#166534" stroke-width="2.5"/><circle cx="30" cy="34" r="5" fill="#ffedd5" opacity="0.8"/><circle cx="32" cy="46" r="3.2" fill="#1e293b"/><circle cx="48" cy="46" r="3.2" fill="#1e293b"/><circle cx="31" cy="44.8" r="1.2" fill="#fff"/><circle cx="47" cy="44.8" r="1.2" fill="#fff"/><path d="M35,53 Q40,58 45,53" fill="none" stroke="#9a3412" stroke-width="2.5" stroke-linecap="round"/></svg>` },
+      { id: 'strawberry', group: 'fruit', en: 'strawberry', es: 'Frutilla', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M20,28 C18,46 31,68 40,70 C49,68 62,46 60,28 C53,21 27,21 20,28 Z" fill="#f43f5e" stroke="#881337" stroke-width="3.2"/><path d="M22,26 L31,33 L40,24 L49,33 L58,26 L47,17 L33,17 Z" fill="#4ade80" stroke="#166534" stroke-width="2.5" stroke-linejoin="round"/><g fill="#fef08a"><circle cx="28" cy="41" r="2.2"/><circle cx="52" cy="41" r="2.2"/><circle cx="40" cy="59" r="2.2"/></g><circle cx="33" cy="45" r="3" fill="#1e293b"/><circle cx="47" cy="45" r="3" fill="#1e293b"/><circle cx="32" cy="43.8" r="1.1" fill="#fff"/><circle cx="46" cy="43.8" r="1.1" fill="#fff"/><path d="M36,51 Q40,55 44,51" fill="none" stroke="#881337" stroke-width="2.4" stroke-linecap="round"/></svg>` },
+      { id: 'grapes', group: 'fruit', en: 'grapes', es: 'Uvas', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M40,18 L40,9 M34,16 C38,9 53,11 51,18" stroke="#166534" stroke-width="3.5" stroke-linecap="round" fill="none"/><g fill="#a855f7" stroke="#581c87" stroke-width="2.8"><circle cx="30" cy="28" r="9"/><circle cx="50" cy="28" r="9"/><circle cx="40" cy="26" r="9"/><circle cx="26" cy="42" r="9"/><circle cx="40" cy="42" r="9"/><circle cx="54" cy="42" r="9"/><circle cx="33" cy="55" r="9"/><circle cx="47" cy="55" r="9"/><circle cx="40" cy="66" r="8.5"/></g><circle cx="36" cy="41" r="2.6" fill="#1e293b"/><circle cx="44" cy="41" r="2.6" fill="#1e293b"/><path d="M37,46 Q40,49 43,46" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'carrot', group: 'other', en: 'carrot', es: 'Zanahoria', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M52,24 C56,12 67,12 65,22 M54,26 C65,21 70,30 61,33" stroke="#16a34a" stroke-width="4.5" stroke-linecap="round" fill="none"/><path d="M46,21 C55,21 60,28 57,37 L21,66 C16,69 12,64 15,59 L46,21 Z" fill="#f97316" stroke="#9a3412" stroke-width="3.2" stroke-linejoin="round"/><circle cx="38" cy="37" r="2.6" fill="#1e293b"/><circle cx="45" cy="43" r="2.6" fill="#1e293b"/><path d="M37,45 Q40,48 43,45" fill="none" stroke="#9a3412" stroke-width="2" stroke-linecap="round"/></svg>` },
+      { id: 'broccoli', group: 'other', en: 'broccoli', es: 'Brócoli', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M32,44 L30,68 C30,71 50,71 50,68 L48,44 Z" fill="#84cc16" stroke="#3f6212" stroke-width="3.2"/><path d="M18,42 C11,33 19,20 30,23 C32,12 48,12 50,23 C61,20 69,33 62,42 C64,51 51,53 40,49 C29,53 16,51 18,42 Z" fill="#22c55e" stroke="#14532d" stroke-width="3.2"/><circle cx="33" cy="34" r="3" fill="#1e293b"/><circle cx="47" cy="34" r="3" fill="#1e293b"/><path d="M36,40 Q40,44 44,40" fill="none" stroke="#14532d" stroke-width="2.4" stroke-linecap="round"/></svg>` },
+      { id: 'tomato', group: 'other', en: 'tomato', es: 'Tomate', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><ellipse cx="40" cy="45" rx="26" ry="22" fill="#ef4444" stroke="#7f1d1d" stroke-width="3.2"/><path d="M40,26 L29,19 L36,28 L25,32 L38,31 L40,39 L42,31 L55,32 L44,28 L51,19 Z" fill="#22c55e" stroke="#14532d" stroke-width="2.2" stroke-linejoin="round"/><circle cx="32" cy="48" r="3" fill="#1e293b"/><circle cx="48" cy="48" r="3" fill="#1e293b"/><path d="M36,54 Q40,58 44,54" fill="none" stroke="#7f1d1d" stroke-width="2.4" stroke-linecap="round"/></svg>` },
+      { id: 'cucumber', group: 'other', en: 'cucumber', es: 'Pepino', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="13" y="31" width="54" height="24" rx="12" transform="rotate(-26 40 43)" fill="#65a30d" stroke="#365314" stroke-width="3.2"/><ellipse cx="56" cy="33" rx="7" ry="11" transform="rotate(-26 56 33)" fill="#d9f99d" stroke="#365314" stroke-width="2.5"/><circle cx="34" cy="44" r="2.6" fill="#1e293b"/><circle cx="43" cy="40" r="2.6" fill="#1e293b"/></svg>` },
+      { id: 'milk', group: 'other', en: 'milk', es: 'Leche', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M23,28 L33,13 L47,13 L57,28 L57,67 L23,67 Z" fill="#ffffff" stroke="#1e3a8a" stroke-width="3.2" stroke-linejoin="round"/><rect x="23" y="34" width="34" height="23" fill="#38bdf8"/><circle cx="40" cy="45" r="8" fill="#ffffff"/><circle cx="36" cy="44" r="2.2" fill="#1e293b"/><circle cx="44" cy="44" r="2.2" fill="#1e293b"/><path d="M37,49 Q40,52 43,49" fill="none" stroke="#1e293b" stroke-width="1.8" stroke-linecap="round"/></svg>` },
+      { id: 'water', group: 'other', en: 'water', es: 'Agua', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="33" y="9" width="14" height="8" rx="2.5" fill="#0284c7" stroke="#0c4a6e" stroke-width="2.5"/><path d="M31,17 L49,17 L53,28 L53,65 C53,68 27,68 27,65 L27,28 Z" fill="#e0f2fe" stroke="#0284c7" stroke-width="3.2" stroke-linejoin="round"/><rect x="28" y="35" width="24" height="16" fill="#38bdf8"/><circle cx="35" cy="43" r="2.2" fill="#1e293b"/><circle cx="45" cy="43" r="2.2" fill="#1e293b"/><path d="M37,47 Q40,50 43,47" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>` },
+      { id: 'eggs', group: 'other', en: 'eggs', es: 'Huevos', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><g fill="#fef3c7" stroke="#92400e" stroke-width="2.8"><ellipse cx="25" cy="38" rx="10" ry="13"/><ellipse cx="40" cy="38" rx="10" ry="13"/><ellipse cx="55" cy="38" rx="10" ry="13"/></g><path d="M12,42 L68,42 L63,64 L17,64 Z" fill="#f59e0b" stroke="#78350f" stroke-width="3.2" stroke-linejoin="round"/><circle cx="35" cy="52" r="2.6" fill="#1e293b"/><circle cx="45" cy="52" r="2.6" fill="#1e293b"/><path d="M37,57 Q40,60 43,57" fill="none" stroke="#78350f" stroke-width="2" stroke-linecap="round"/></svg>` }
+    ];
+
+    const SHELF_ITEMS = [
+      { id: 'teddy_bear', en: 'teddy bear', es: 'Osito', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="24" cy="20" r="8" fill="#b45309" stroke="#451a03" stroke-width="2.8"/><circle cx="56" cy="20" r="8" fill="#b45309" stroke="#451a03" stroke-width="2.8"/><ellipse cx="40" cy="52" rx="18" ry="16" fill="#d97706" stroke="#451a03" stroke-width="2.8"/><circle cx="40" cy="28" r="15" fill="#d97706" stroke="#451a03" stroke-width="2.8"/><ellipse cx="40" cy="31" rx="7" ry="5.5" fill="#fef3c7"/><circle cx="35" cy="25" r="2" fill="#0f172a"/><circle cx="45" cy="25" r="2" fill="#0f172a"/><circle cx="40" cy="29" r="2.2" fill="#451a03"/></svg>` },
+      { id: 'ball', en: 'ball', es: 'Pelota', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="40" cy="42" r="24" fill="#facc15" stroke="#1e293b" stroke-width="3"/><path d="M40,18 C28,28 28,56 40,66 C24,64 16,52 16,42 C16,30 24,20 40,18 Z" fill="#ef4444"/><path d="M40,18 C52,28 52,56 40,66 C56,64 64,52 64,42 C64,30 56,20 40,18 Z" fill="#38bdf8"/><circle cx="40" cy="42" r="24" fill="none" stroke="#1e293b" stroke-width="3"/></svg>` },
+      { id: 'car', en: 'car', es: 'Autito', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M22,38 L28,24 L52,24 L58,38 L66,40 L66,54 L14,54 L14,40 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="3" stroke-linejoin="round"/><path d="M27,37 L31,27 L49,27 L53,37 Z" fill="#bae6fd" stroke="#0369a1" stroke-width="2"/><circle cx="25" cy="55" r="8" fill="#1e293b"/><circle cx="55" cy="55" r="8" fill="#1e293b"/></svg>` },
+      { id: 'doll', en: 'doll', es: 'Muñeca', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><circle cx="22" cy="24" r="6" fill="#92400e"/><circle cx="58" cy="24" r="6" fill="#92400e"/><path d="M26,42 L54,42 L60,64 L20,64 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2.8" stroke-linejoin="round"/><circle cx="40" cy="26" r="13" fill="#fed7aa" stroke="#9a3412" stroke-width="2.8"/><circle cx="35" cy="26" r="1.8" fill="#0f172a"/><circle cx="45" cy="26" r="1.8" fill="#0f172a"/></svg>` },
+      { id: 'train', en: 'train', es: 'Tren', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="20" y="20" width="8" height="14" fill="#facc15" stroke="#854d0e" stroke-width="2.5"/><rect x="42" y="22" width="22" height="30" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.8"/><rect x="16" y="34" width="28" height="18" rx="4" fill="#38bdf8" stroke="#0369a1" stroke-width="2.8"/><circle cx="24" cy="55" r="7" fill="#1e293b"/><circle cx="40" cy="55" r="7" fill="#1e293b"/><circle cx="56" cy="55" r="7" fill="#1e293b"/></svg>` },
+      { id: 'robot', en: 'robot', es: 'Robot', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><line x1="40" y1="10" x2="40" y2="18" stroke="#475569" stroke-width="3"/><circle cx="40" cy="9" r="4" fill="#facc15" stroke="#854d0e" stroke-width="2"/><rect x="24" y="18" width="32" height="22" rx="6" fill="#94a3b8" stroke="#1e293b" stroke-width="2.8"/><circle cx="33" cy="28" r="3.5" fill="#38bdf8"/><circle cx="47" cy="28" r="3.5" fill="#38bdf8"/><rect x="22" y="42" width="36" height="22" rx="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="2.8"/><rect x="30" y="48" width="20" height="10" rx="2" fill="#ef4444"/></svg>` },
+      { id: 'blocks', en: 'blocks', es: 'Bloques', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><rect x="16" y="42" width="22" height="22" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.8"/><rect x="42" y="42" width="22" height="22" rx="3" fill="#38bdf8" stroke="#0369a1" stroke-width="2.8"/><rect x="29" y="18" width="22" height="22" rx="3" fill="#facc15" stroke="#854d0e" stroke-width="2.8"/></svg>` },
+      { id: 'rocket', en: 'rocket', es: 'Cohete', svg: `<svg viewBox="0 0 80 80" class="w-full h-full"><path d="M26,46 L16,60 L28,58 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><path d="M54,46 L64,60 L52,58 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><path d="M40,12 C28,24 26,44 28,58 L52,58 C54,44 52,24 40,12 Z" fill="#f8fafc" stroke="#1e293b" stroke-width="3"/><circle cx="40" cy="39" r="7" fill="#38bdf8" stroke="#0369a1" stroke-width="2.5"/><path d="M34,58 L40,70 L46,58 Z" fill="#facc15"/></svg>` }
+    ];
+
+    const state = {
+      scene: 'fridge',
+      mode: 'free',
+      isMuted: false,
+      stars: 0,
+      fridgeSlots: Array(12).fill(null),
+      shelfSlots: Array(8).fill(null),
+      missionTargetItem: null,
+      confetti: []
+    };
+
+    let audioCtx = null;
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          audioCtx = new AC();
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+      } catch (e) {}
+    }
+
+    function playPlaceItemSound(sceneType = 'fridge', slotIdx = 0) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx) return;
+      try {
+        const now = audioCtx.currentTime;
+        const freq = PENTATONIC_FREQS[slotIdx % PENTATONIC_FREQS.length];
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.linearRampToValueAtTime(0.14, now + 0.01);
+        env.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+        const osc = audioCtx.createOscillator();
+        osc.type = sceneType === 'fridge' ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(sceneType === 'fridge' ? freq * 0.8 : freq, now);
+        osc.frequency.exponentialRampToValueAtTime(sceneType === 'fridge' ? freq * 1.3 : freq * 0.72, now + 0.16);
+        osc.connect(env); env.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + 0.18);
+      } catch (e) {}
+    }
+
+    function playSuccessChime(isFull = false) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx) return;
+      const freqs = isFull ? [523.25, 659.25, 783.99, 1046.5] : [659.25, 880];
+      freqs.forEach((f, idx) => {
+        try {
+          const now = audioCtx.currentTime + idx * 0.07;
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.001, now);
+          env.gain.linearRampToValueAtTime(0.14, now + 0.01);
+          env.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(f, now);
+          osc.connect(env); env.connect(audioCtx.destination);
+          osc.start(now); osc.stop(now + 0.38);
+        } catch (e) {}
+      });
+    }
+
+    function speakEnglish(text) {
+      if (state.isMuted || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'en-US'; u.rate = 0.94; u.pitch = 1.1;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function getActiveItemsCatalog() { return state.scene === 'fridge' ? FRIDGE_ITEMS : SHELF_ITEMS; }
+    function getActiveSlotsArray() { return state.scene === 'fridge' ? state.fridgeSlots : state.shelfSlots; }
+
+    function pickNextMissionTarget() {
+      const unplaced = getActiveItemsCatalog().filter(i => !getActiveSlotsArray().includes(i.id));
+      if (unplaced.length === 0) {
+        state.missionTargetItem = null;
+        triggerBoardCompletedCelebration();
+        return;
+      }
+      state.missionTargetItem = unplaced[Math.floor(Math.random() * unplaced.length)];
+      updateBannerText(true);
+    }
+
+    function updateBannerText(shouldSpeak = false) {
+      const textEl = document.getElementById('mission-text');
+      if (state.mode === 'free') {
+        textEl.textContent = state.scene === 'fridge'
+          ? 'Tocá un alimento para guardarlo'
+          : 'Tocá un juguete para ordenarlo';
+        return;
+      }
+      if (state.missionTargetItem) {
+        const promptEn = state.scene === 'fridge'
+          ? `Put the ${state.missionTargetItem.en} in the fridge!`
+          : `Put the ${state.missionTargetItem.en} on the shelf!`;
+        textEl.innerHTML = `🎯 <span class="text-sky-900 font-black">${promptEn}</span>`;
+        if (shouldSpeak) speakEnglish(promptEn);
+      }
+    }
+
+    function createSlotElement(slotIdx, animatePop = false, isCompact = false) {
+      const itemId = getActiveSlotsArray()[slotIdx];
+      const cell = document.createElement('div');
+      if (!itemId) {
+        cell.className = 'w-full h-full';
+        return cell;
+      }
+      const item = getActiveItemsCatalog().find(it => it.id === itemId);
+      cell.className = `w-full h-full flex items-end justify-center cursor-pointer ${animatePop ? 'shelf-item-pop' : ''}`;
+      cell.innerHTML = `<div class="${isCompact ? 'w-[4.7rem] h-[4.7rem] -mb-1' : 'w-[5.9rem] h-[5.9rem] sm:w-28 sm:h-28 -mb-1.5'} shelf-drop-shadow">${item.svg}</div>`;
+      cell.addEventListener('click', () => {
+        unlockWebAudioSync();
+        speakEnglish(item.en);
+        if (state.mode === 'free') {
+          getActiveSlotsArray()[slotIdx] = null;
+          playPlaceItemSound(state.scene, slotIdx);
+          renderStageSlots(-1);
+          renderCardsTray();
+        }
+      });
+      return cell;
+    }
+
+    function renderStageSlots(animIdx = -1) {
+      if (state.scene === 'fridge') {
+        for (let r = 0; r < 3; r++) {
+          const el = document.getElementById(`fridge-shelf-${r}`);
+          el.innerHTML = '';
+          for (let c = 0; c < 3; c++) el.appendChild(createSlotElement(r * 3 + c, animIdx === r * 3 + c));
+        }
+        for (let d = 0; d < 3; d++) {
+          const el = document.getElementById(`fridge-door-${d}`);
+          el.innerHTML = '';
+          el.appendChild(createSlotElement(9 + d, animIdx === 9 + d, true));
+        }
+      } else {
+        const top = document.getElementById('toy-shelf-top');
+        const bot = document.getElementById('toy-shelf-bottom');
+        top.innerHTML = ''; bot.innerHTML = '';
+        for (let i = 0; i < 4; i++) top.appendChild(createSlotElement(i, animIdx === i));
+        for (let i = 4; i < 8; i++) bot.appendChild(createSlotElement(i, animIdx === i));
+      }
+    }
+
+    function renderCardsTray() {
+      const trayEl = document.getElementById('cards-tray');
+      trayEl.className = 'grid grid-cols-4 sm:grid-cols-6 gap-1.5 sm:gap-2 max-h-[158px] overflow-y-auto px-0.5';
+      trayEl.innerHTML = '';
+      getActiveItemsCatalog().forEach(item => {
+        const isPlaced = getActiveSlotsArray().includes(item.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = isPlaced
+          ? 'p-1 rounded-2xl bg-amber-100/60 flex items-center justify-center opacity-25 cursor-pointer'
+          : 'toy-btn p-1 rounded-2xl bg-white border-2 border-amber-200 shadow-sm flex items-center justify-center cursor-pointer';
+        btn.innerHTML = `<div class="w-16 h-16 sm:w-[4.7rem] sm:h-[4.7rem] ${isPlaced ? 'grayscale' : 'shelf-drop-shadow'}">${item.svg}</div>`;
+        btn.addEventListener('click', () => { unlockWebAudioSync(); handleCardTap(item, btn); });
+        trayEl.appendChild(btn);
+      });
+    }
+
+    function findTargetSlot(item) {
+      const slots = getActiveSlotsArray();
+      if (state.scene !== 'fridge') return slots.indexOf(null);
+
+      // Si es fruta -> prioriza el canasto de abajo (slots 6, 7, 8)
+      const order = item.group === 'fruit'
+        ? [6, 7, 8, 0, 1, 2, 3, 4, 5, 9, 10, 11]
+        : [0, 1, 2, 3, 4, 5, 9, 10, 11, 6, 7, 8];
+
+      for (const idx of order) {
+        if (slots[idx] === null) return idx;
+      }
+      return -1;
+    }
+
+    function handleCardTap(item, btn) {
+      const slots = getActiveSlotsArray();
+      const idx = slots.indexOf(item.id);
+      if (idx !== -1) {
+        speakEnglish(item.en);
+        if (state.mode === 'free') {
+          slots[idx] = null;
+          playPlaceItemSound(state.scene, idx);
+          renderStageSlots(-1); renderCardsTray();
+        }
+        return;
+      }
+      if (state.mode === 'mission' && (!state.missionTargetItem || item.id !== state.missionTargetItem.id)) {
+        speakEnglish(item.en);
+        btn.classList.remove('wrong-wobble'); void btn.offsetWidth; btn.classList.add('wrong-wobble');
+        return;
+      }
+      const empty = findTargetSlot(item);
+      if (empty === -1) return;
+      slots[empty] = item.id;
+      speakEnglish(item.en);
+      playPlaceItemSound(state.scene, empty);
+      const r = btn.getBoundingClientRect();
+      spawnConfettiBurst(r.left + r.width / 2, r.top, 14);
+      renderStageSlots(empty); renderCardsTray();
+
+      if (state.mode === 'mission') {
+        state.stars++;
+        document.getElementById('stars-score').textContent = state.stars;
+        playSuccessChime(false);
+        setTimeout(pickNextMissionTarget, 700);
+      } else if (!slots.includes(null)) {
+        state.stars++;
+        document.getElementById('stars-score').textContent = state.stars;
+        setTimeout(triggerBoardCompletedCelebration, 400);
+      }
+    }
+
+    function triggerBoardCompletedCelebration() {
+      spawnConfettiBurst(window.innerWidth / 2, window.innerHeight * 0.4, 55);
+      playSuccessChime(true);
+      speakEnglish('Great job!');
+      document.getElementById('celebrate-emoji').textContent = state.scene === 'fridge' ? '🧊🎉' : '🧸🎉';
+      document.getElementById('celebrate-title').textContent = state.scene === 'fridge' ? 'My Fridge is Full!' : 'My Toy Shelf is Ready!';
+      document.getElementById('celebrate-desc').textContent = state.scene === 'fridge' ? '¡Guardaste todos los alimentos!' : '¡Ordenaste todos los juguetes!';
+      const m = document.getElementById('celebrate-modal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+
+    function clearCurrentBoard() {
+      if (state.scene === 'fridge') state.fridgeSlots = Array(12).fill(null);
+      else state.shelfSlots = Array(8).fill(null);
+      const m = document.getElementById('celebrate-modal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+      renderStageSlots(-1); renderCardsTray();
+      if (state.mode === 'mission') pickNextMissionTarget();
+      else updateBannerText(false);
+    }
+
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fctx = fxCanvas.getContext('2d');
+    function resizeFx() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = window.innerWidth * dpr;
+      fxCanvas.height = window.innerHeight * dpr;
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function spawnConfettiBurst(x, y, count = 20) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = 70 + Math.random() * 150;
+        state.confetti.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 90, size: 6 + Math.random() * 4, rot: 0, vRot: (Math.random() - 0.5) * 9, color: CONFETTI_COLORS[i % CONFETTI_COLORS.length], alpha: 1 });
+      }
+    }
+    function fxLoop() {
+      fctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+      for (let i = state.confetti.length - 1; i >= 0; i--) {
+        const c = state.confetti[i];
+        c.vy += 4.5; c.x += c.vx * 0.016; c.y += c.vy * 0.016; c.rot += c.vRot * 0.016; c.alpha -= 0.016;
+        if (c.alpha <= 0) state.confetti.splice(i, 1);
+        else {
+          fctx.save(); fctx.globalAlpha = c.alpha; fctx.translate(c.x, c.y); fctx.rotate(c.rot);
+          fctx.fillStyle = c.color; fctx.fillRect(-c.size / 2, -c.size / 3, c.size, c.size * 0.65); fctx.restore();
+        }
+      }
+      requestAnimationFrame(fxLoop);
+    }
+
+    document.querySelectorAll('.scene-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.scene = tab.dataset.scene;
+        document.querySelectorAll('.scene-tab').forEach(t => {
+          t.className = t.dataset.scene === state.scene
+            ? 'scene-tab toy-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-white text-slate-900 shadow-sm flex items-center gap-1 whitespace-nowrap'
+            : 'scene-tab toy-btn px-2.5 py-1 rounded-full text-[11px] font-bold text-emerald-900/75 flex items-center gap-1 whitespace-nowrap';
+        });
+        const isFridge = state.scene === 'fridge';
+        document.getElementById('app-body').className = `h-dvh w-full overflow-hidden flex flex-col justify-between ${isFridge ? 'bg-kitchen' : 'bg-playroom'}`;
+        document.getElementById('bg-decor-kitchen').classList.toggle('hidden', !isFridge);
+        document.getElementById('bg-decor-playroom').classList.toggle('hidden', isFridge);
+        document.getElementById('scene-fridge').classList.toggle('hidden', !isFridge);
+        document.getElementById('scene-shelf').classList.toggle('hidden', isFridge);
+        if (!isFridge) document.getElementById('scene-shelf').classList.add('flex');
+        speakEnglish(isFridge ? 'My Fridge' : 'My Toy Shelf');
+        renderStageSlots(-1); renderCardsTray();
+        if (state.mode === 'mission') pickNextMissionTarget(); else updateBannerText(false);
+      });
+    });
+
+    document.querySelectorAll('.mode-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.mode = tab.dataset.mode;
+        document.querySelectorAll('.mode-tab').forEach(t => {
+          t.className = t.dataset.mode === state.mode
+            ? 'mode-tab toy-btn px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-slate-900 shadow-sm whitespace-nowrap'
+            : 'mode-tab toy-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold text-amber-900/75 whitespace-nowrap';
+        });
+        renderStageSlots(-1);
+        if (state.mode === 'mission') pickNextMissionTarget(); else updateBannerText(false);
+      });
+    });
+
+    document.getElementById('btn-repeat-prompt').addEventListener('click', () => {
+      unlockWebAudioSync();
+      if (state.mode === 'mission' && state.missionTargetItem) {
+        speakEnglish(state.scene === 'fridge' ? `Put the ${state.missionTargetItem.en} in the fridge!` : `Put the ${state.missionTargetItem.en} on the shelf!`);
+      } else {
+        speakEnglish(state.scene === 'fridge' ? 'My Fridge' : 'My Toy Shelf');
+      }
+    });
+    document.getElementById('btn-clear').addEventListener('click', clearCurrentBoard);
+    document.getElementById('btn-celebrate-again').addEventListener('click', clearCurrentBoard);
+    document.getElementById('btn-mute').addEventListener('click', () => {
+      state.isMuted = !state.isMuted;
+      document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+    });
+
+    window.addEventListener('resize', resizeFx);
+    resizeFx(); renderStageSlots(-1); renderCardsTray(); updateBannerText(false);
+    requestAnimationFrame(fxLoop);
+  </script>
+</body>
+</html>

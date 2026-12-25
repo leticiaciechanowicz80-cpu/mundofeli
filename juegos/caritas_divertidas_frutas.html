@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Caritas divertidas</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
+  font-family: "Trebuchet MS", Arial, sans-serif;
+  text-align: center;
+  color: #65466e;
+  background: linear-gradient(#fff0f7, #eaf7ff);
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.game {
+  width: 100%;
+  max-width: 480px;
+  height: 100%;
+  max-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  background: #ffffff;
+  border: 3px solid #f5c6df;
+  border-radius: 22px;
+  padding: 8px 10px 10px;
+  box-shadow: 0 7px 20px #cda9c755;
+  overflow: hidden;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+h1 {
+  color: #a64d91;
+  font-size: clamp(18px, 4.8vw, 24px);
+  margin: 0;
+  line-height: 1.1;
+}
+
+.characters {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.character-button {
+  border: 2.5px solid #e6c8e8;
+  border-radius: 14px;
+  background: #fff8fc;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: bold;
+  color: #754d7d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.character-button.active {
+  border-color: #e76aa9;
+  background: #ffe3f0;
+}
+
+.character-button .emoji {
+  font-size: 20px;
+}
+
+.controls {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button {
+  border: 0;
+  border-radius: 14px;
+  padding: 6px 10px;
+  background: #a8dcb9;
+  color: #315f49;
+  font-weight: bold;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+button:active { transform: scale(.96); }
+
+button.pink {
+  background: #f5b5d6;
+  color: #743b65;
+}
+
+button.blue {
+  background: #b9dafa;
+  color: #315b7c;
+}
+
+/* Área flexible del personaje: se ajusta sola para que NUNCA haya scroll */
+.character-wrap {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 2px 0;
+}
+
+.character-area {
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  background: linear-gradient(#e5f7ff, #f1ffe9);
+  border: 3px solid #e9c9e7;
+  border-radius: 20px;
+  overflow: hidden;
+  touch-action: none;
+}
+
+.character-area svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.face-slot {
+  position: absolute;
+  border: 3px dashed #bd8ab7;
+  background: #fff9ee;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+  cursor: pointer;
+  transition: .2s;
+  touch-action: none;
+}
+
+.face-slot.correct {
+  border: 3px solid #65c58b;
+  background: #eaffed;
+}
+
+.face-slot.wrong {
+  border-color: #ed6b75;
+  background: #ffe4e4;
+}
+
+.face-slot svg {
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Ojos */
+.face-slot.eye {
+  width: 17%;
+  height: 19%;
+  top: 37%;
+}
+.face-slot.eye.left { left: 29%; }
+.face-slot.eye.right { right: 29%; }
+
+/* Nariz */
+.face-slot.nose {
+  width: 15%;
+  height: 12%;
+  top: 53%;
+  left: 42.5%;
+}
+
+/* Boca */
+.face-slot.mouth {
+  width: 31%;
+  height: 14%;
+  top: 65%;
+  left: 34.5%;
+  border-radius: 40%;
+}
+
+/* Bandeja fija en 4 columnas para ahorrar altura y evitar scroll */
+.tray {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  padding: 6px;
+  border: 2px dashed #e9b9d8;
+  background: #fff8fc;
+  border-radius: 16px;
+  height: 76px;
+  flex-shrink: 0;
+  touch-action: none;
+}
+
+.piece {
+  height: 100%;
+  border: 2.5px solid white;
+  border-radius: 12px;
+  background: #fff0f7;
+  box-shadow: 0 2px 5px #927b9644;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px;
+  touch-action: none;
+}
+
+.piece.selected {
+  outline: 3.5px solid #f1a5ce;
+  background: #ffe1ef;
+  transform: scale(.94);
+}
+
+.piece svg {
+  width: 100%;
+  height: 100%;
+  max-height: 52px;
+  pointer-events: none;
+}
+
+.footer-bar {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.message {
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #e7f7eb;
+  color: #39734e;
+  font-size: 13px;
+  font-weight: bold;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.message.error {
+  background: #fff0e5;
+  color: #a45b36;
+}
+
+.progress {
+  height: 10px;
+  background: #f0e3f0;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, #f3a9d0, #8bd6a9);
+  transition: width .3s;
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+  <div class="header">
+    <h1>🎨 ¡Armá las caritas!</h1>
+    <button onclick="newGame()" title="Volver a empezar">🔄</button>
+  </div>
+
+  <div class="characters">
+    <button class="character-button active" id="btn0" onclick="chooseCharacter(0)">
+      <span class="emoji">🍆</span>
+      Berenjena
+    </button>
+
+    <button class="character-button" id="btn1" onclick="chooseCharacter(1)">
+      <span class="emoji">🍓</span>
+      Frutilla
+    </button>
+  </div>
+
+  <div class="controls">
+    <button class="pink" onclick="mixPieces()">🔀 Mezclar</button>
+    <button class="blue" onclick="showHelp()">👀 Pista</button>
+    <button onclick="newGame()">🔄 Reiniciar</button>
+  </div>
+
+  <div class="character-wrap">
+    <div class="character-area" id="characterArea">
+      <svg id="characterBody" viewBox="0 0 400 400"></svg>
+    </div>
+  </div>
+
+  <div class="tray" id="tray"></div>
+
+  <div class="footer-bar">
+    <div class="message" id="message">👆 Tocá una pieza y después tocá su lugar en la carita</div>
+    <div class="progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const characters = [
+  {
+    name: "Berenjena",
+    body: `
+      <rect width="400" height="400" fill="#dff5ff"/>
+      <ellipse cx="200" cy="365" rx="155" ry="17" fill="#a9dc9c"/>
+      <path d="M155 320 L145 350 M245 320 L255 350"
+        stroke="#684080" stroke-width="15" stroke-linecap="round"/>
+      <ellipse cx="140" cy="355" rx="43" ry="19"
+        fill="#74d94d" stroke="#378d35" stroke-width="6"/>
+      <ellipse cx="260" cy="355" rx="43" ry="19"
+        fill="#74d94d" stroke="#378d35" stroke-width="6"/>
+      <path d="M112 357 Q140 370 168 357 M232 357 Q260 370 288 357"
+        fill="none" stroke="white" stroke-width="5" stroke-linecap="round"/>
+      <path d="M200 45
+        C290 40 335 120 320 230
+        C310 310 265 330 200 330
+        C135 330 90 310 80 230
+        C65 120 110 40 200 45Z"
+        fill="#9638c5" stroke="#68228c" stroke-width="9"/>
+      <ellipse cx="112" cy="205" rx="12" ry="35"
+        fill="#e5a7ff" opacity=".65"/>
+      <circle cx="275" cy="270" r="8" fill="#e5a7ff" opacity=".7"/>
+      <path d="M200 72
+        Q160 15 105 55
+        Q130 105 200 93
+        Q270 105 295 55
+        Q240 15 200 72Z"
+        fill="#69d94a" stroke="#398d32" stroke-width="7"/>
+      <path d="M200 75 Q175 10 215 12 Q245 40 205 85"
+        fill="#69d94a" stroke="#398d32" stroke-width="7"/>
+      <path d="M83 255 Q30 215 38 275 Q42 305 82 290"
+        fill="none" stroke="#68228c" stroke-width="11" stroke-linecap="round"/>
+      <path d="M317 255 Q370 215 362 275 Q358 305 318 290"
+        fill="none" stroke="#68228c" stroke-width="11" stroke-linecap="round"/>
+      <ellipse cx="125" cy="250" rx="22" ry="12" fill="#ff9cbd" opacity=".85"/>
+      <ellipse cx="275" cy="250" rx="22" ry="12" fill="#ff9cbd" opacity=".85"/>
+    `,
+    pieces: {
+      eye: `
+        <svg viewBox="0 0 100 100">
+          <ellipse cx="50" cy="52" rx="32" ry="39"
+            fill="white" stroke="#65406c" stroke-width="5"/>
+          <ellipse cx="50" cy="56" rx="19" ry="25" fill="#593326"/>
+          <circle cx="57" cy="44" r="9" fill="white"/>
+          <circle cx="42" cy="65" r="4" fill="white"/>
+        </svg>
+      `,
+      nose: `
+        <svg viewBox="0 0 100 70">
+          <ellipse cx="50" cy="36" rx="28" ry="19"
+            fill="#f49bc9" stroke="#a94d91" stroke-width="5"/>
+          <ellipse cx="40" cy="29" rx="8" ry="4" fill="#ffd9ed"/>
+        </svg>
+      `,
+      mouth: `
+        <svg viewBox="0 0 140 90">
+          <path d="M20 30 Q70 75 120 30"
+            fill="none" stroke="#65334c" stroke-width="9"
+            stroke-linecap="round"/>
+          <path d="M50 58 Q70 68 90 58"
+            fill="none" stroke="#f08bb5" stroke-width="5"
+            stroke-linecap="round"/>
+        </svg>
+      `
+    }
+  },
+  {
+    name: "Frutilla",
+    body: `
+      <rect width="400" height="400" fill="#fff0f4"/>
+      <ellipse cx="200" cy="365" rx="155" ry="17" fill="#b8e5a2"/>
+      <path d="M155 320 L145 350 M245 320 L255 350"
+        stroke="#b52f50" stroke-width="15" stroke-linecap="round"/>
+      <ellipse cx="140" cy="355" rx="43" ry="19"
+        fill="#ffcf64" stroke="#d28c3e" stroke-width="6"/>
+      <ellipse cx="260" cy="355" rx="43" ry="19"
+        fill="#ffcf64" stroke="#d28c3e" stroke-width="6"/>
+      <path d="M200 55
+        C285 45 330 110 320 200
+        C310 280 250 325 200 340
+        C150 325 90 280 80 200
+        C70 110 115 45 200 55Z"
+        fill="#fa5271" stroke="#c52c4c" stroke-width="9"/>
+      <g fill="#ffe58a">
+        <ellipse cx="120" cy="160" rx="6" ry="10"/>
+        <ellipse cx="280" cy="160" rx="6" ry="10"/>
+        <ellipse cx="105" cy="225" rx="6" ry="10"/>
+        <ellipse cx="295" cy="225" rx="6" ry="10"/>
+        <ellipse cx="150" cy="290" rx="6" ry="10"/>
+        <ellipse cx="250" cy="290" rx="6" ry="10"/>
+      </g>
+      <path d="M200 75
+        Q145 10 100 55
+        Q140 110 200 88
+        Q260 110 300 55
+        Q255 10 200 75Z"
+        fill="#69d94a" stroke="#398d32" stroke-width="7"/>
+      <path d="M83 255 Q30 215 38 275 Q42 305 82 290"
+        fill="none" stroke="#c52c4c" stroke-width="11" stroke-linecap="round"/>
+      <path d="M317 255 Q370 215 362 275 Q358 305 318 290"
+        fill="none" stroke="#c52c4c" stroke-width="11" stroke-linecap="round"/>
+      <ellipse cx="125" cy="250" rx="22" ry="12" fill="#ffb3c5"/>
+      <ellipse cx="275" cy="250" rx="22" ry="12" fill="#ffb3c5"/>
+    `,
+    pieces: {
+      eye: `
+        <svg viewBox="0 0 100 100">
+          <ellipse cx="50" cy="52" rx="32" ry="39"
+            fill="white" stroke="#65406c" stroke-width="5"/>
+          <ellipse cx="50" cy="56" rx="19" ry="25" fill="#593326"/>
+          <circle cx="57" cy="44" r="9" fill="white"/>
+          <circle cx="42" cy="65" r="4" fill="white"/>
+        </svg>
+      `,
+      nose: `
+        <svg viewBox="0 0 100 70">
+          <path d="M50 15 Q85 40 50 55 Q15 40 50 15Z"
+            fill="#ff9eb5" stroke="#c52c4c" stroke-width="5"/>
+        </svg>
+      `,
+      mouth: `
+        <svg viewBox="0 0 140 90">
+          <path d="M20 30 Q70 75 120 30"
+            fill="none" stroke="#8e2842" stroke-width="9"
+            stroke-linecap="round"/>
+          <path d="M50 58 Q70 68 90 58"
+            fill="none" stroke="#ffb1c9" stroke-width="5"
+            stroke-linecap="round"/>
+        </svg>
+      `
+    }
+  }
+];
+
+const slots = [
+  { id: "eye1", type: "eye" },
+  { id: "eye2", type: "eye" },
+  { id: "nose", type: "nose" },
+  { id: "mouth", type: "mouth" }
+];
+
+let currentCharacter = 0;
+let selectedPiece = null;
+let placed = {};
+let availablePieces = [];
+
+function chooseCharacter(index) {
+  currentCharacter = index;
+  document.getElementById("btn0").classList.toggle("active", index === 0);
+  document.getElementById("btn1").classList.toggle("active", index === 1);
+  newGame();
+}
+
+function drawCharacter() {
+  document.getElementById("characterBody").innerHTML = characters[currentCharacter].body;
+  const area = document.getElementById("characterArea");
+  area.querySelectorAll(".face-slot").forEach(slot => slot.remove());
+
+  const positions = [
+    { id: "eye1", className: "eye left" },
+    { id: "eye2", className: "eye right" },
+    { id: "nose", className: "nose" },
+    { id: "mouth", className: "mouth" }
+  ];
+
+  positions.forEach(position => {
+    const slot = document.createElement("div");
+    slot.className = "face-slot " + position.className;
+    slot.dataset.slot = position.id;
+
+    slot.onclick = () => placePiece(position.id);
+    slot.ondragover = event => event.preventDefault();
+    slot.ondrop = event => {
+      event.preventDefault();
+      const pieceId = event.dataTransfer.getData("text/plain");
+      placePiece(position.id, pieceId);
+    };
+
+    area.appendChild(slot);
+  });
+
+  renderPlaced();
+}
+
+function createPieces() {
+  availablePieces = [
+    { id: "eyeA", type: "eye" },
+    { id: "eyeB", type: "eye" },
+    { id: "noseA", type: "nose" },
+    { id: "mouthA", type: "mouth" }
+  ];
+
+  for (let i = availablePieces.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [availablePieces[i], availablePieces[j]] = [availablePieces[j], availablePieces[i]];
+  }
+
+  renderTray();
+}
+
+function renderTray() {
+  const tray = document.getElementById("tray");
+  tray.innerHTML = "";
+
+  availablePieces.forEach(piece => {
+    const button = document.createElement("div");
+    button.className = "piece";
+    button.innerHTML = characters[currentCharacter].pieces[piece.type];
+
+    button.onclick = () => {
+      selectedPiece = piece.id;
+      document.querySelectorAll(".piece").forEach(item => item.classList.remove("selected"));
+      button.classList.add("selected");
+      showMessage("👆 ¡Ahora tocá su lugar en la carita!", "");
+    };
+
+    button.draggable = true;
+    button.ondragstart = event => {
+      event.dataTransfer.setData("text/plain", piece.id);
+    };
+
+    tray.appendChild(button);
+  });
+}
+
+function placePiece(slotId, pieceId = selectedPiece) {
+  if (!pieceId) {
+    showMessage("👆 Primero elegí una pieza de abajo.", "error");
+    return;
+  }
+
+  const pieceIndex = availablePieces.findIndex(piece => piece.id === pieceId);
+  if (pieceIndex === -1) return;
+
+  const piece = availablePieces[pieceIndex];
+  const correctSlot = slots.find(slot => slot.id === slotId);
+
+  if (!correctSlot || piece.type !== correctSlot.type) {
+    showMessage("❌ ¡Ese no es su lugar! Probá otra vez 💪", "error");
+    const wrongSlot = document.querySelector(`[data-slot="${slotId}"]`);
+    if (wrongSlot) {
+      wrongSlot.classList.add("wrong");
+      setTimeout(() => wrongSlot.classList.remove("wrong"), 650);
+    }
+    return;
+  }
+
+  if (placed[slotId]) {
+    availablePieces.push(placed[slotId]);
+  }
+
+  availablePieces.splice(pieceIndex, 1);
+  placed[slotId] = piece;
+  selectedPiece = null;
+
+  renderTray();
+  renderPlaced();
+  updateProgress();
+
+  showMessage("✅ ¡Muy bien! ¡Esa pieza va ahí! ⭐", "");
+
+  if (Object.keys(placed).length === 4) {
+    showMessage("🎉 ¡BRAVO! ¡Qué carita tan hermosa! 🥳", "");
+    if ("speechSynthesis" in window) {
+      const voice = new SpeechSynthesisUtterance("¡Muy bien! ¡Completaste la carita!");
+      voice.lang = "es-AR";
+      speechSynthesis.cancel();
+      speechSynthesis.speak(voice);
+    }
+  }
+}
+
+function renderPlaced() {
+  document.querySelectorAll(".face-slot").forEach(slot => {
+    const id = slot.dataset.slot;
+    slot.innerHTML = "";
+
+    if (placed[id]) {
+      const piece = placed[id];
+      slot.innerHTML = characters[currentCharacter].pieces[piece.type];
+      slot.classList.add("correct");
+
+      slot.onclick = () => {
+        availablePieces.push(placed[id]);
+        delete placed[id];
+        renderTray();
+        renderPlaced();
+        updateProgress();
+        showMessage("↩️ ¡La pieza volvió a la bandeja!", "");
+      };
+    } else {
+      slot.classList.remove("correct");
+      slot.onclick = () => placePiece(id);
+    }
+  });
+}
+
+function updateProgress() {
+  const total = Object.keys(placed).length;
+  document.getElementById("progressBar").style.width = (total / 4 * 100) + "%";
+}
+
+function showMessage(text, type) {
+  const message = document.getElementById("message");
+  message.textContent = text;
+  message.className = "message" + (type === "error" ? " error" : "");
+}
+
+function mixPieces() {
+  placed = {};
+  selectedPiece = null;
+  showMessage("🔀 Piezas mezcladas. ¡Empezá!", "");
+  createPieces();
+  renderPlaced();
+  updateProgress();
+}
+
+function newGame() {
+  placed = {};
+  selectedPiece = null;
+  showMessage("👆 Tocá una pieza y después tocá su lugar en la carita", "");
+  drawCharacter();
+  createPieces();
+  updateProgress();
+}
+
+function showHelp() {
+  showMessage("👀 Ojos arriba, nariz en el medio y boca abajo.", "");
+}
+
+newGame();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Xilofón Arcoíris Mágico</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil tierna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #fffbeb;
+      touch-action: none;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+
+    /* Ocultar barra de scroll horizontal en selector de canciones */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between bg-gradient-to-b from-[#fef9c3] via-[#fce7f3] to-[#e0f2fe]">
+
+  <!-- ==================== 1. BARRA SUPERIOR COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/90 backdrop-blur-md border-b border-amber-200/80 shadow-2xs">
+    <div class="max-w-3xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Selector de Modo (Libre / Melodías) y Sonido -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg sm:text-xl shrink-0">🌈</span>
+          <h1 class="font-title text-sm sm:text-lg font-bold text-rose-600 tracking-tight truncate">
+            Xilofón Arcoíris
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Selector de Modo: Libre vs Melodías Guiadas -->
+          <div class="inline-flex rounded-full bg-amber-100/95 p-0.5 border border-amber-300 shadow-2xs">
+            <button id="btn-mode-free" class="pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-white text-slate-900 shadow-2xs flex items-center gap-1">
+              <span>🎹</span><span>Libre</span>
+            </button>
+            <button id="btn-mode-melodies" class="pill-btn px-2.5 py-1 rounded-full text-xs font-bold text-amber-950/80 hover:text-slate-900 flex items-center gap-1">
+              <span>⭐</span><span>Melodías</span>
+            </button>
+          </div>
+
+          <!-- Botón Silenciar / Activar Audio -->
+          <button id="btn-mute" aria-label="Silenciar o activar sonido" title="Sonido" class="pill-btn w-8 h-8 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-rose-800 flex items-center justify-center text-sm shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: Selector de 3 Timbres Percusivos -->
+      <nav aria-label="Timbre del instrumento" class="grid grid-cols-3 gap-1.5">
+        <button data-timbre="xylophone" class="timbre-tab pill-btn py-1 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs">
+          <span>🪵</span><span>Xilofón</span>
+        </button>
+        <button data-timbre="marimba" class="timbre-tab pill-btn py-1 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200">
+          <span>🎶</span><span>Marimba</span>
+        </button>
+        <button data-timbre="bells" class="timbre-tab pill-btn py-1 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200">
+          <span>🔔</span><span>Campanitas</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO CENTRAL DEL XILOFÓN (CANVAS 2D) ==================== -->
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-3xl mx-auto relative overflow-hidden">
+    <canvas id="xylo-canvas" class="block w-full h-full cursor-pointer"></canvas>
+
+    <!-- Banner flotante de progreso cuando está en modo Melodías -->
+    <div id="melody-hud" class="hidden absolute top-2 left-1/2 -translate-x-1/2 z-10 px-3.5 py-1 rounded-full bg-white/95 border-2 border-amber-300 shadow-md flex items-center gap-2 pointer-events-none">
+      <span class="text-sm">⭐</span>
+      <span id="melody-progress-text" class="font-title text-xs sm:text-sm font-bold text-slate-800 whitespace-nowrap">
+        Estrellita: 0 / 14
+      </span>
+    </div>
+  </main>
+
+  <!-- ==================== 3. BARRA INFERIOR COMPACTA: CANCIONES Y GLISSANDO ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3.5 sm:pb-4 bg-white/92 backdrop-blur-md border-t border-amber-200/80 shadow-inner">
+    <div class="max-w-3xl mx-auto flex flex-col gap-1.5">
+      <!-- Selector de 4 Canciones (visible en modo Melodías) -->
+      <div id="songs-bar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button data-song="twinkle" class="song-tab pill-btn shrink-0 px-3 py-1 rounded-xl text-xs font-extrabold bg-rose-500 text-white shadow-2xs">
+          ⭐ Estrellita
+        </button>
+        <button data-song="arroz" class="song-tab pill-btn shrink-0 px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200">
+          🥛 Arroz con Leche
+        </button>
+        <button data-song="birthday" class="song-tab pill-btn shrink-0 px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200">
+          🎂 Cumpleaños Feliz
+        </button>
+        <button data-song="cascade" class="song-tab pill-btn shrink-0 px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200">
+          🌊 Alegre Cascada
+        </button>
+      </div>
+
+      <!-- Botón Principal de Barrido Mágico Glissando -->
+      <div class="flex items-center gap-2">
+        <button id="btn-glissando" class="pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-rose-300 via-amber-200 to-sky-300 border-b-4 border-amber-400 shadow-sm flex items-center justify-center gap-2">
+          <span>🌈</span>
+          <span>Glissando Mágico</span>
+          <span>✨</span>
+        </button>
+
+        <button id="btn-restart-song" title="Reiniciar canción" class="hidden pill-btn py-2.5 px-3.5 rounded-2xl font-title text-sm font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 border-b-4 border-slate-300 shadow-2xs">
+          🔄
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * XILOFÓN ARCOÍRIS MÁGICO
+     * Aplicación web musical interactiva infantil en un único archivo HTML5
+     * Motor de audio: Web Audio API nativa pura (cero dependencias externas)
+     * Optimizado para móviles y escritorio: desbloqueo síncrono inmediato en pointerdown/touchstart,
+     * compresor dinámico anti-saturación, ataque suave anti-chasquido y desconexión automática de nodos.
+     */
+
+    // 1. DEFINICIÓN DE LAS 8 TECLAS / BARRAS GRADUADAS (Escala Mayor C5–C6 en Hz)
+    const BARS_CONFIG = [
+      { freq: 523.25,  label: 'DO',  fill: '#fb7185', dark: '#be123c', light: '#ffe4e6' }, // C5 - Rojo Coral
+      { freq: 587.33,  label: 'RE',  fill: '#fb923c', dark: '#c2410c', light: '#ffedd5' }, // D5 - Naranja Mandarina
+      { freq: 659.25,  label: 'MI',  fill: '#facc15', dark: '#a16207', light: '#fef9c3' }, // E5 - Amarillo Sol
+      { freq: 698.46,  label: 'FA',  fill: '#4ade80', dark: '#15803d', light: '#dcfce7' }, // F5 - Verde Menta
+      { freq: 783.99,  label: 'SOL', fill: '#38bdf8', dark: '#0369a1', light: '#e0f2fe' }, // G5 - Azul Cielo
+      { freq: 880.00,  label: 'LA',  fill: '#818cf8', dark: '#3730a3', light: '#e0e7ff' }, // A5 - Índigo
+      { freq: 987.77,  label: 'SI',  fill: '#c084fc', dark: '#6b21a8', light: '#f3e8ff' }, // B5 - Violeta Lavanda
+      { freq: 1046.50, label: "DO'", fill: '#f472b6', dark: '#9d174d', light: '#fce7f3' }  // C6 - Rosa Chicle
+    ];
+
+    // 2. CANCIONES PARA EL MODO MELODÍAS GUIADAS (Índices 0..7 de las 8 barras)
+    const SONGS = {
+      twinkle: {
+        title: 'Estrellita',
+        seq: [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0]
+      },
+      arroz: {
+        title: 'Arroz con Leche',
+        seq: [0, 3, 5, 4, 3, 4, 3, 0, 3, 5, 6, 5, 4, 3]
+      },
+      birthday: {
+        title: 'Cumpleaños Feliz',
+        seq: [0, 0, 1, 0, 3, 2, 0, 0, 1, 0, 4, 3, 0, 0, 7, 5, 3, 2, 1]
+      },
+      cascade: {
+        title: 'Alegre Cascada',
+        seq: [0, 2, 4, 7, 5, 4, 2, 0, 1, 3, 5, 6, 7]
+      }
+    };
+
+    // Estado global de la aplicación
+    const state = {
+      mode: 'free',          // 'free' | 'melodies'
+      timbre: 'xylophone',   // 'xylophone' | 'marimba' | 'bells'
+      songKey: 'twinkle',
+      songStep: 0,
+      songCompleted: false,
+      isMuted: false,
+      bars: [],
+      particles: [],
+      confetti: [],
+      bgClouds: [],
+      mallet: {
+        x: 190,
+        y: 120,
+        targetX: 190,
+        targetY: 120,
+        angle: -0.35,
+        strikeAnim: 0,
+        headColor: '#fb7185'
+      },
+      mascotHappyTimer: 0
+    };
+
+    // ==================== MOTOR DE AUDIO WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let audioUnlocked = false;
+
+    /**
+     * Desbloquea el AudioContext de forma 100% síncrona en el gesto del usuario.
+     * Reproduce un buffer silencioso de 1 muestra para despertar el hardware de audio al instante.
+     */
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          // Compresor dinámico global antes de masterGain para evitar saturación en glissandos
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-16, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(18, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.008, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.18, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.92, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const source = audioCtx.createBufferSource();
+          source.buffer = silentBuffer;
+          source.connect(audioCtx.destination);
+          source.start(0);
+          source.onended = () => {
+            try { source.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    /**
+     * Sintetiza una nota percusiva limpia según el timbre activo ('xylophone' | 'marimba' | 'bells')
+     * con ataque suave anti-chasquido y desconexión automática de todos los nodos.
+     */
+    function playNativeBarNote(baseFreq, startDelay = 0, gainScale = 1) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      try {
+        const now = audioCtx.currentTime + startDelay;
+        const mode = state.timbre;
+
+        let freq = baseFreq;
+        let mainType = 'sine';
+        let overtoneType = 'sine';
+        let overtoneRatio = 3.0;
+        let overtoneMix = 0.24;
+        let attackSec = 0.01;
+        let decaySec = 0.52;
+        let filterStart = 2800;
+        let filterEnd = 850;
+        let peakGain = 0.23 * gainScale;
+        let thumpFreq = baseFreq * 0.5;
+        let thumpGain = 0.06 * gainScale;
+
+        if (mode === 'marimba') {
+          // Marimba: fundamental cálida + armónico 2x suave y caída redondeada
+          mainType = 'sine';
+          overtoneType = 'triangle';
+          overtoneRatio = 2.0;
+          overtoneMix = 0.22;
+          attackSec = 0.014;
+          decaySec = 0.78;
+          filterStart = 2100;
+          filterEnd = 620;
+          peakGain = 0.25 * gainScale;
+          thumpFreq = baseFreq * 0.5;
+          thumpGain = 0.07 * gainScale;
+        } else if (mode === 'bells') {
+          // Campanitas: octava brillante con sobretonos cristalinos puros
+          freq = baseFreq * 2;
+          mainType = 'sine';
+          overtoneType = 'sine';
+          overtoneRatio = 2.756;
+          overtoneMix = 0.20;
+          attackSec = 0.009;
+          decaySec = 1.15;
+          filterStart = 3800;
+          filterEnd = 1200;
+          peakGain = 0.19 * gainScale;
+          thumpFreq = freq * 1.5;
+          thumpGain = 0.03 * gainScale;
+        }
+
+        // Filtro pasa-bajos suave para eliminar estridencias en parlantes móviles
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(filterStart, now);
+        filter.frequency.exponentialRampToValueAtTime(Math.max(400, filterEnd), now + decaySec);
+        filter.Q.setValueAtTime(0.85, now);
+
+        // Envolvente principal con rampa de ataque suave (anti-chasquido) y caída exponencial limpia
+        const envGain = audioCtx.createGain();
+        envGain.gain.setValueAtTime(0.0001, now);
+        envGain.gain.linearRampToValueAtTime(peakGain, now + attackSec);
+        envGain.gain.exponentialRampToValueAtTime(0.0001, now + attackSec + decaySec);
+
+        // Oscilador fundamental
+        const oscMain = audioCtx.createOscillator();
+        oscMain.type = mainType;
+        oscMain.frequency.setValueAtTime(freq, now);
+
+        // Oscilador de armónico percusivo que decae rápido
+        const oscOver = audioCtx.createOscillator();
+        oscOver.type = overtoneType;
+        oscOver.frequency.setValueAtTime(freq * overtoneRatio, now);
+
+        const overGain = audioCtx.createGain();
+        overGain.gain.setValueAtTime(0.0001, now);
+        overGain.gain.linearRampToValueAtTime(overtoneMix, now + Math.min(0.008, attackSec));
+        overGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.min(0.26, decaySec * 0.55));
+
+        // Golpe suave de baqueta (oscilador senoidal breve con rampa suave, sin ruido blanco áspero)
+        const oscTap = audioCtx.createOscillator();
+        oscTap.type = 'sine';
+        oscTap.frequency.setValueAtTime(thumpFreq * 1.4, now);
+        oscTap.frequency.exponentialRampToValueAtTime(Math.max(120, thumpFreq * 0.7), now + 0.045);
+
+        const tapGain = audioCtx.createGain();
+        tapGain.gain.setValueAtTime(0.0001, now);
+        tapGain.gain.linearRampToValueAtTime(thumpGain, now + 0.006);
+        tapGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+        // Conexiones limpias al bus de compresión master
+        oscMain.connect(filter);
+        oscOver.connect(overGain);
+        overGain.connect(filter);
+        oscTap.connect(tapGain);
+        tapGain.connect(filter);
+
+        filter.connect(envGain);
+        envGain.connect(masterCompressor);
+
+        const stopTime = now + attackSec + decaySec + 0.02;
+        oscMain.start(now);
+        oscOver.start(now);
+        oscTap.start(now);
+
+        oscMain.stop(stopTime);
+        oscOver.stop(stopTime);
+        oscTap.stop(now + 0.06);
+
+        // Desconexión automática de nodos para cero zumbidos o fugas de memoria en reposo
+        let cleaned = false;
+        const cleanupNodes = () => {
+          if (cleaned) return;
+          cleaned = true;
+          try {
+            oscMain.disconnect();
+            oscOver.disconnect();
+            overGain.disconnect();
+            oscTap.disconnect();
+            tapGain.disconnect();
+            filter.disconnect();
+            envGain.disconnect();
+          } catch (e) {}
+        };
+
+        oscMain.onended = cleanupNodes;
+        setTimeout(cleanupNodes, (startDelay + attackSec + decaySec + 0.14) * 1000);
+      } catch (err) {
+        console.warn('Error reproduciendo nota nativa:', err);
+      }
+    }
+
+    /**
+     * Acorde ascendente suave al completar una melodía guiada
+     */
+    function playNativeFanfare() {
+      if (state.isMuted) return;
+      const chordFreqs = [523.25, 659.25, 783.99, 1046.50];
+      chordFreqs.forEach((f, idx) => {
+        playNativeBarNote(f, idx * 0.09, 0.85);
+      });
+    }
+
+    // ==================== CANVAS 2D Y GEOMETRÍA ====================
+    const canvas = document.getElementById('xylo-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = 380;
+    let viewH = 540;
+
+    let frameGeo = {
+      cx: 190,
+      topY: 110,
+      botY: 450,
+      topW: 250,
+      botW: 340,
+      mascotX: 190,
+      mascotY: 66
+    };
+
+    function initBarsAndDecor() {
+      state.bars = BARS_CONFIG.map((cfg, idx) => ({
+        index: idx,
+        ...cfg,
+        x: 0,
+        y: 0,
+        w: 40,
+        h: 200,
+        hitAnim: 0,
+        lastHitTime: 0
+      }));
+
+      state.bgClouds = [
+        { nx: 0.14, ny: 0.12, scale: 0.85, speed: 0.006 },
+        { nx: 0.85, ny: 0.15, scale: 0.75, speed: -0.005 },
+        { nx: 0.22, ny: 0.88, scale: 0.65, speed: 0.004 }
+      ];
+    }
+
+    function updateLayoutGeometry() {
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage.getBoundingClientRect();
+      viewW = Math.max(280, rect.width);
+      viewH = Math.max(280, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = Math.floor(viewW * dpr);
+      canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const cx = viewW * 0.5;
+      const mascotAreaH = Math.min(82, viewH * 0.17);
+      const topY = mascotAreaH + 14;
+      const botY = viewH - Math.max(18, viewH * 0.045);
+      const availH = botY - topY;
+
+      const maxSpanW = Math.min(viewW * 0.94, 620);
+      const gap = Math.max(5, Math.min(10, maxSpanW * 0.016));
+      const barW = (maxSpanW - gap * 7) / 8;
+
+      const maxBarH = Math.min(availH * 0.92, 340);
+      const minBarH = maxBarH * 0.66;
+
+      const startX = cx - maxSpanW * 0.5;
+
+      state.bars.forEach((bar, i) => {
+        const ratio = i / 7;
+        const h = maxBarH - (maxBarH - minBarH) * ratio;
+        bar.w = barW;
+        bar.h = h;
+        bar.x = startX + i * (barW + gap);
+        bar.y = topY + (availH - h) * 0.5;
+      });
+
+      const firstBar = state.bars[0];
+      const lastBar = state.bars[7];
+
+      frameGeo = {
+        cx,
+        topY: firstBar.y - 12,
+        botY: firstBar.y + firstBar.h + 14,
+        leftX: firstBar.x - 12,
+        rightX: lastBar.x + lastBar.w + 12,
+        rightTopY: lastBar.y - 10,
+        rightBotY: lastBar.y + lastBar.h + 12,
+        mascotX: cx,
+        mascotY: mascotAreaH * 0.54
+      };
+
+      if (state.mallet.strikeAnim === 0) {
+        state.mallet.x = cx;
+        state.mallet.y = firstBar.y + firstBar.h * 0.45;
+        state.mallet.targetX = state.mallet.x;
+        state.mallet.targetY = state.mallet.y;
+      }
+    }
+
+    function spawnHitParticles(x, y, color, noteLabel) {
+      state.particles.push({
+        kind: 'ring',
+        x,
+        y,
+        r: 8,
+        maxR: 46,
+        alpha: 0.9,
+        color
+      });
+
+      const types = ['note', 'star', 'doubleNote'];
+      for (let i = 0; i < 6; i++) {
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 2.1;
+        const speed = 1.5 + Math.random() * 2.6;
+        state.particles.push({
+          kind: i === 0 ? 'label' : types[i % types.length],
+          x: x + (Math.random() - 0.5) * 16,
+          y: y + (Math.random() - 0.5) * 12,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.9,
+          size: 8 + Math.random() * 6,
+          alpha: 1,
+          rot: (Math.random() - 0.5) * 0.4,
+          vRot: (Math.random() - 0.5) * 0.06,
+          color: i % 2 === 0 ? color : '#facc15',
+          label: noteLabel
+        });
+      }
+    }
+
+    function launchVictoryConfetti() {
+      const colors = ['#fb7185', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+      for (let i = 0; i < 55; i++) {
+        state.confetti.push({
+          x: Math.random() * viewW,
+          y: -15 - Math.random() * 80,
+          vx: (Math.random() - 0.5) * 2.5,
+          vy: 2.2 + Math.random() * 3.2,
+          size: 6 + Math.random() * 6,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 0.15,
+          color: colors[i % colors.length]
+        });
+      }
+    }
+
+    function strikeBar(barIndex, hitY = null, scheduledDelaySec = 0) {
+      const bar = state.bars[barIndex];
+      if (!bar) return;
+
+      const now = performance.now();
+      if (scheduledDelaySec === 0 && now - bar.lastHitTime < 85) return;
+      bar.lastHitTime = now;
+
+      const triggerVisualAndAudio = () => {
+        bar.hitAnim = 1;
+        state.mascotHappyTimer = 0.45;
+
+        const targetX = bar.x + bar.w * 0.5;
+        const targetY = hitY !== null
+          ? Math.max(bar.y + 24, Math.min(bar.y + bar.h - 24, hitY))
+          : bar.y + bar.h * 0.48;
+
+        state.mallet.targetX = targetX;
+        state.mallet.targetY = targetY;
+        state.mallet.strikeAnim = 1;
+        state.mallet.headColor = bar.fill;
+
+        spawnHitParticles(targetX, targetY, bar.fill, bar.label);
+      };
+
+      // Reproducir nota con programación precisa del reloj de Web Audio API
+      playNativeBarNote(bar.freq, scheduledDelaySec, 1);
+
+      if (scheduledDelaySec > 0) {
+        setTimeout(triggerVisualAndAudio, scheduledDelaySec * 1000);
+      } else {
+        triggerVisualAndAudio();
+      }
+
+      if (state.mode === 'melodies' && !state.songCompleted) {
+        const song = SONGS[state.songKey];
+        const expectedBarIdx = song.seq[state.songStep];
+
+        if (barIndex === expectedBarIdx) {
+          state.songStep++;
+          updateMelodyHUD();
+
+          if (state.songStep >= song.seq.length) {
+            state.songCompleted = true;
+            updateMelodyHUD();
+            launchVictoryConfetti();
+            setTimeout(playNativeFanfare, 220);
+          }
+        }
+      }
+    }
+
+    // ==================== RENDERIZADO ILUSTRADO EN CANVAS 2D ====================
+
+    function drawStar(x, y, r, fill, stroke = null) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.46;
+        const px = Math.cos(angle) * rad;
+        const py = Math.sin(angle) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawMusicNote(x, y, size, fill, isDouble = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = fill;
+      ctx.strokeStyle = fill;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+
+      if (!isDouble) {
+        ctx.beginPath();
+        ctx.ellipse(-3, 5, size * 0.44, size * 0.3, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(1, 4);
+        ctx.lineTo(1, -size * 0.88);
+        ctx.quadraticCurveTo(size * 0.65, -size * 0.62, size * 0.5, -size * 0.22);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(-6, 5, size * 0.36, size * 0.26, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(5, 3, size * 0.36, size * 0.26, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(-2.5, 4);
+        ctx.lineTo(-2.5, -size * 0.75);
+        ctx.lineTo(8.5, -size * 0.9);
+        ctx.lineTo(8.5, 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawBackdropAndMascot(timeSec) {
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      bgGrad.addColorStop(0, '#fef9c3');
+      bgGrad.addColorStop(0.5, '#fce7f3');
+      bgGrad.addColorStop(1, '#e0f2fe');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      state.bgClouds.forEach((cl) => {
+        cl.nx += cl.speed * 0.016;
+        if (cl.nx > 1.12) cl.nx = -0.12;
+        if (cl.nx < -0.12) cl.nx = 1.12;
+
+        ctx.save();
+        ctx.translate(cl.nx * viewW, cl.ny * viewH);
+        ctx.scale(cl.scale, cl.scale);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+        ctx.beginPath();
+        ctx.arc(-18, 4, 15, 0, Math.PI * 2);
+        ctx.arc(0, -3, 20, 0, Math.PI * 2);
+        ctx.arc(20, 4, 15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      if (state.mode === 'free') {
+        const mx = frameGeo.mascotX;
+        const my = frameGeo.mascotY + Math.sin(timeSec * 2.8) * 3.5;
+        const isHappy = state.mascotHappyTimer > 0;
+        const r = Math.min(34, frameGeo.mascotY * 0.78);
+
+        ctx.save();
+        const glow = ctx.createRadialGradient(mx, my, 4, mx, my, r * 1.45);
+        glow.addColorStop(0, 'rgba(253, 224, 71, 0.65)');
+        glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(mx, my, r * 1.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawStar(mx, my, r * (isHappy ? 1.08 : 1), '#fde047', '#d97706');
+
+        ctx.fillStyle = '#1e293b';
+        if (isHappy) {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 2.2;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.arc(mx - 8, my - 2, 3.5, Math.PI, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(mx + 8, my - 2, 3.5, Math.PI, 0);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(mx - 8, my - 2, 2.8, 0, Math.PI * 2);
+          ctx.arc(mx + 8, my - 2, 2.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(mx - 9, my - 3, 1.1, 0, Math.PI * 2);
+          ctx.arc(mx + 7, my - 3, 1.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.ellipse(mx - 12, my + 3, 3.5, 2, 0, 0, Math.PI * 2);
+        ctx.ellipse(mx + 12, my + 3, 3.5, 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(mx, my + 3, isHappy ? 6 : 4.5, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function drawWoodenFrame() {
+      const { leftX, rightX, topY, botY, rightTopY, rightBotY } = frameGeo;
+
+      ctx.save();
+      ctx.fillStyle = 'rgba(120, 53, 15, 0.18)';
+      ctx.beginPath();
+      ctx.moveTo(leftX, botY + 8);
+      ctx.lineTo(rightX, rightBotY + 8);
+      ctx.lineTo(rightX - 6, rightBotY + 18);
+      ctx.lineTo(leftX + 6, botY + 18);
+      ctx.closePath();
+      ctx.fill();
+
+      const railTopY1 = topY + (botY - topY) * 0.24;
+      const railTopY2 = rightTopY + (rightBotY - rightTopY) * 0.24;
+      const railBotY1 = topY + (botY - topY) * 0.76;
+      const railBotY2 = rightTopY + (rightBotY - rightTopY) * 0.76;
+
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 12;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(leftX + 12, railTopY1);
+      ctx.lineTo(rightX - 12, railTopY2);
+      ctx.moveTo(leftX + 12, railBotY1);
+      ctx.lineTo(rightX - 12, railBotY2);
+      ctx.stroke();
+
+      const woodGrad = ctx.createLinearGradient(leftX, topY, rightX, botY);
+      woodGrad.addColorStop(0, '#f59e0b');
+      woodGrad.addColorStop(0.5, '#d97706');
+      woodGrad.addColorStop(1, '#b45309');
+
+      ctx.fillStyle = woodGrad;
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 3.5;
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(leftX, topY);
+      ctx.lineTo(rightX, rightTopY);
+      ctx.lineTo(rightX, rightTopY + 18);
+      ctx.lineTo(leftX, topY + 18);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(leftX, botY - 18);
+      ctx.lineTo(rightX, rightBotY - 18);
+      ctx.lineTo(rightX, rightBotY);
+      ctx.lineTo(leftX, botY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(leftX - 4, topY - 2, 18, botY - topY + 4, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.roundRect(rightX - 14, rightTopY - 2, 18, rightBotY - rightTopY + 4, 9);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawXylophoneBars(timeSec) {
+      const targetBarIdx =
+        state.mode === 'melodies' && !state.songCompleted
+          ? SONGS[state.songKey].seq[state.songStep]
+          : -1;
+
+      state.bars.forEach((bar) => {
+        const isTarget = bar.index === targetBarIdx;
+        const bounceScale = 1 + bar.hitAnim * 0.055;
+        const pressOffsetY = bar.hitAnim * 4;
+
+        const cx = bar.x + bar.w * 0.5;
+        const cy = bar.y + bar.h * 0.5 + pressOffsetY;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.scale(bounceScale, bounceScale);
+
+        if (isTarget) {
+          const pulse = 1 + Math.sin(timeSec * 6.5) * 0.08;
+          ctx.save();
+          ctx.scale(pulse, pulse);
+          ctx.shadowColor = '#facc15';
+          ctx.shadowBlur = 18;
+          ctx.strokeStyle = '#fde047';
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.roundRect(-bar.w * 0.5 - 3, -bar.h * 0.5 - 3, bar.w + 6, bar.h + 6, 16);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = 'rgba(69, 26, 3, 0.25)';
+        ctx.beginPath();
+        ctx.roundRect(-bar.w * 0.5, -bar.h * 0.5 + 5, bar.w, bar.h, 14);
+        ctx.fill();
+
+        const barGrad = ctx.createLinearGradient(0, -bar.h * 0.5, 0, bar.h * 0.5);
+        barGrad.addColorStop(0, bar.light);
+        barGrad.addColorStop(0.18, bar.fill);
+        barGrad.addColorStop(0.88, bar.fill);
+        barGrad.addColorStop(1, bar.dark);
+
+        ctx.fillStyle = barGrad;
+        ctx.strokeStyle = bar.dark;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.roundRect(-bar.w * 0.5, -bar.h * 0.5, bar.w, bar.h, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        ctx.roundRect(-bar.w * 0.34, -bar.h * 0.44, bar.w * 0.16, bar.h * 0.88, 6);
+        ctx.fill();
+
+        const rivetOffsetY = bar.h * 0.34;
+        [-rivetOffsetY, rivetOffsetY].forEach((ry) => {
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(0, ry, Math.min(5, bar.w * 0.13), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.beginPath();
+          ctx.arc(-1, ry - 1, Math.min(2, bar.w * 0.05), 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+        const faceY = -bar.h * 0.08;
+        const eyeDist = Math.min(8, bar.w * 0.21);
+        const isWinking = bar.hitAnim > 0.15;
+
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = 'round';
+
+        if (isWinking) {
+          ctx.beginPath();
+          ctx.arc(-eyeDist, faceY, 2.8, Math.PI, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(eyeDist, faceY, 2.8, Math.PI, 0);
+          ctx.stroke();
+        } else {
+          ctx.beginPath();
+          ctx.arc(-eyeDist, faceY, 2.3, 0, Math.PI * 2);
+          ctx.arc(eyeDist, faceY, 2.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(-eyeDist - 0.7, faceY - 0.8, 0.9, 0, Math.PI * 2);
+          ctx.arc(eyeDist - 0.7, faceY - 0.8, 0.9, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.beginPath();
+        ctx.arc(0, faceY + 3.5, isWinking ? 4.5 : 3.2, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+
+        const labelFontSize = Math.max(11, Math.min(16, Math.round(bar.w * 0.34)));
+        ctx.font = `900 ${labelFontSize}px 'Fredoka', 'Nunito', sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = bar.dark;
+        ctx.lineWidth = 3;
+        ctx.strokeText(bar.label, 0, bar.h * 0.14);
+        ctx.fillText(bar.label, 0, bar.h * 0.14);
+
+        ctx.restore();
+
+        if (isTarget) {
+          const pointerY = bar.y - 18 + Math.sin(timeSec * 7) * 5;
+          drawStar(cx, pointerY, 12, '#fde047', '#b45309');
+        }
+      });
+    }
+
+    function drawAnimatedMallet(dt) {
+      const m = state.mallet;
+      m.x += (m.targetX - m.x) * Math.min(1, dt * 18);
+      m.y += (m.targetY - m.y) * Math.min(1, dt * 18);
+
+      if (m.strikeAnim > 0.01) {
+        m.strikeAnim *= Math.pow(0.008, dt);
+      } else {
+        m.strikeAnim = 0;
+      }
+
+      const swingAngle = -0.32 + Math.sin(m.strikeAnim * Math.PI) * 0.48;
+      const headScale = 1 + m.strikeAnim * 0.22;
+
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.rotate(swingAngle);
+
+      const stickGrad = ctx.createLinearGradient(0, 0, 14, 115);
+      stickGrad.addColorStop(0, '#fde68a');
+      stickGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = stickGrad;
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(-4.5, 4, 9, 108, 4.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.scale(headScale, headScale);
+      ctx.fillStyle = m.headColor;
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, 0, 14, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+      ctx.beginPath();
+      ctx.arc(-4.5, -4.5, 4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawParticlesAndConfetti() {
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i];
+        if (p.kind === 'ring') {
+          p.r += (p.maxR - p.r) * 0.14;
+          p.alpha -= 0.035;
+          if (p.alpha <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.alpha);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
+
+        p.x += p.vx;
+        p.y += p.vy;
+        p.rot += p.vRot;
+        p.alpha -= 0.022;
+
+        if (p.alpha <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+
+        if (p.kind === 'label') {
+          ctx.font = "900 17px 'Fredoka', 'Nunito', sans-serif";
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.strokeText(`♪ ${p.label}`, 0, 0);
+          ctx.fillStyle = p.color;
+          ctx.fillText(`♪ ${p.label}`, 0, 0);
+        } else if (p.kind === 'star') {
+          drawStar(0, 0, p.size * 0.65, p.color);
+        } else if (p.kind === 'doubleNote') {
+          drawMusicNote(0, 0, p.size, p.color, true);
+        } else {
+          drawMusicNote(0, 0, p.size, p.color, false);
+        }
+
+        ctx.restore();
+      }
+
+      for (let i = state.confetti.length - 1; i >= 0; i--) {
+        const c = state.confetti[i];
+        c.x += c.vx;
+        c.y += c.vy;
+        c.rot += c.vRot;
+
+        if (c.y > viewH + 20) {
+          state.confetti.splice(i, 1);
+          continue;
+        }
+
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.fillStyle = c.color;
+        ctx.fillRect(-c.size * 0.5, -c.size * 0.35, c.size, c.size * 0.7);
+        ctx.restore();
+      }
+    }
+
+    // ==================== BUCLE DE ANIMACIÓN A 60 FPS ====================
+    let lastTimestamp = 0;
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      const timeSec = timestamp * 0.001;
+
+      if (state.mascotHappyTimer > 0) {
+        state.mascotHappyTimer = Math.max(0, state.mascotHappyTimer - dt);
+      }
+
+      state.bars.forEach((bar) => {
+        if (bar.hitAnim > 0.01) {
+          bar.hitAnim *= Math.pow(0.015, dt);
+        } else {
+          bar.hitAnim = 0;
+        }
+      });
+
+      ctx.clearRect(0, 0, viewW, viewH);
+      drawBackdropAndMascot(timeSec);
+      drawWoodenFrame();
+      drawXylophoneBars(timeSec);
+      drawAnimatedMallet(dt);
+      drawParticlesAndConfetti();
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== INTERACCIÓN TÁCTIL Y GLISSANDO CONTINUO ====================
+    const activePointers = new Set();
+
+    function findBarAtPoint(px, py) {
+      for (let i = 0; i < state.bars.length; i++) {
+        const b = state.bars[i];
+        if (
+          px >= b.x - 4 &&
+          px <= b.x + b.w + 4 &&
+          py >= b.y - 14 &&
+          py <= b.y + b.h + 14
+        ) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function setupCanvasInteractions() {
+      // Desbloqueo síncrono inmediato al primer toque en toda la página
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockWebAudioSync();
+
+        activePointers.add(e.pointerId);
+        canvas.setPointerCapture(e.pointerId);
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        const hitIdx = findBarAtPoint(px, py);
+        if (hitIdx !== -1) {
+          strikeBar(hitIdx, py);
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!activePointers.has(e.pointerId)) return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        const hitIdx = findBarAtPoint(px, py);
+        if (hitIdx !== -1) {
+          strikeBar(hitIdx, py);
+        }
+      });
+
+      const endPointer = (e) => {
+        activePointers.delete(e.pointerId);
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      // Soporte de teclado numérico 1..8 en escritorio
+      window.addEventListener('keydown', (e) => {
+        if (e.repeat) return;
+        const num = parseInt(e.key, 10);
+        if (num >= 1 && num <= 8) {
+          unlockWebAudioSync();
+          strikeBar(num - 1);
+        }
+      });
+    }
+
+    // ==================== CONTROLES DE UI (MODOS, TIMBRES, CANCIONES, GLISSANDO) ====================
+    function updateMelodyHUD() {
+      const song = SONGS[state.songKey];
+      const hudText = document.getElementById('melody-progress-text');
+      if (state.songCompleted) {
+        hudText.textContent = `🎉 ¡${song.title} completada!`;
+      } else {
+        hudText.textContent = `${song.title}: ${state.songStep} / ${song.seq.length}`;
+      }
+    }
+
+    function resetCurrentSong() {
+      state.songStep = 0;
+      state.songCompleted = false;
+      updateMelodyHUD();
+    }
+
+    function setupUIControls() {
+      const btnFree = document.getElementById('btn-mode-free');
+      const btnMelodies = document.getElementById('btn-mode-melodies');
+      const melodyHud = document.getElementById('melody-hud');
+      const songsBar = document.getElementById('songs-bar');
+      const btnRestartSong = document.getElementById('btn-restart-song');
+
+      btnFree.addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.mode = 'free';
+        btnFree.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-white text-slate-900 shadow-2xs flex items-center gap-1';
+        btnMelodies.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-bold text-amber-950/80 hover:text-slate-900 flex items-center gap-1';
+        melodyHud.classList.add('hidden');
+        songsBar.classList.add('hidden');
+        btnRestartSong.classList.add('hidden');
+      });
+
+      btnMelodies.addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.mode = 'melodies';
+        btnMelodies.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-400 text-slate-950 shadow-2xs flex items-center gap-1';
+        btnFree.className = 'pill-btn px-2.5 py-1 rounded-full text-xs font-bold text-amber-950/80 hover:text-slate-900 flex items-center gap-1';
+        melodyHud.classList.remove('hidden');
+        songsBar.classList.remove('hidden');
+        btnRestartSong.classList.remove('hidden');
+        resetCurrentSong();
+      });
+
+      const timbreTabs = document.querySelectorAll('.timbre-tab');
+      timbreTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.timbre = tab.getAttribute('data-timbre');
+
+          timbreTabs.forEach((t) => {
+            if (t.getAttribute('data-timbre') === state.timbre) {
+              t.className = 'timbre-tab pill-btn py-1 px-2 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs';
+            } else {
+              t.className = 'timbre-tab pill-btn py-1 px-2 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200';
+            }
+          });
+
+          strikeBar(4);
+        });
+      });
+
+      const songTabs = document.querySelectorAll('.song-tab');
+      songTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.songKey = tab.getAttribute('data-song');
+
+          songTabs.forEach((t) => {
+            if (t.getAttribute('data-song') === state.songKey) {
+              t.className = 'song-tab pill-btn shrink-0 px-3 py-1 rounded-xl text-xs font-extrabold bg-rose-500 text-white shadow-2xs';
+            } else {
+              t.className = 'song-tab pill-btn shrink-0 px-3 py-1 rounded-xl text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200';
+            }
+          });
+
+          resetCurrentSong();
+        });
+      });
+
+      btnRestartSong.addEventListener('click', () => {
+        unlockWebAudioSync();
+        resetCurrentSong();
+      });
+
+      document.getElementById('btn-glissando').addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.bars.forEach((bar, idx) => {
+          strikeBar(idx, bar.y + bar.h * 0.5, idx * 0.075);
+        });
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', updateLayoutGeometry);
+    }
+
+    // Arranque inicial
+    window.addEventListener('DOMContentLoaded', () => {
+      initBarsAndDecor();
+      updateLayoutGeometry();
+      setupCanvasInteractions();
+      setupUIControls();
+      requestAnimationFrame(renderLoop);
+    });
+  </script>
+</body>
+</html>

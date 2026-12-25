@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Caminos de Números 1 al 10</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 8px;
+  font-family: "Fredoka", Arial, sans-serif;
+  background: radial-gradient(circle at top, #e0f2fe, #dcfce7 55%, #fef9c3);
+  color: #1e293b;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: background 0.4s ease;
+}
+
+.card {
+  width: 100%;
+  max-width: 440px;
+  background: #ffffff;
+  border: 4px solid #38bdf8;
+  border-radius: 28px;
+  padding: 10px 12px 12px;
+  box-shadow: 0 12px 30px rgba(2, 132, 199, 0.18);
+  position: relative;
+  overflow: hidden;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(18px, 4.5vw, 22px);
+  color: #0369a1;
+  line-height: 1.15;
+}
+
+.sub {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #475569;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 2px solid #7dd3fc;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.icon-btn {
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: linear-gradient(180deg, #fb923c, #ea580c);
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #9a3412;
+}
+
+.icon-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #9a3412;
+}
+
+/* Selector 1 al 10 */
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  background: #f1f5f9;
+  padding: 5px;
+  border-radius: 16px;
+  margin-bottom: 8px;
+}
+
+.num-btn {
+  border: 2px solid transparent;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #334155;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 4px 0;
+  cursor: pointer;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+  transition: transform 0.12s, border-color 0.12s;
+  position: relative;
+}
+
+.num-btn.active {
+  border-color: #0284c7;
+  background: #e0f2fe;
+  color: #0369a1;
+  transform: scale(1.05);
+}
+
+.num-btn.done::after {
+  content: "⭐";
+  position: absolute;
+  top: -5px;
+  right: -3px;
+  font-size: 10px;
+}
+
+.svg-wrap {
+  width: 100%;
+  aspect-ratio: 400 / 470;
+  max-height: 67vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+svg#trace-svg {
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  display: block;
+}
+
+.runner-handle {
+  cursor: grab;
+  transition: transform 0.1s ease;
+}
+
+.runner-handle:active {
+  cursor: grabbing;
+}
+
+@keyframes pulseDot {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.28); opacity: 0.4; }
+}
+
+.pulse-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulseDot 1.3s ease-in-out infinite;
+}
+
+@keyframes celebrateJump {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-7px) scale(1.04); }
+}
+
+.win-jump {
+  animation: celebrateJump 0.65s ease-in-out infinite;
+}
+
+.win-banner {
+  display: none;
+  position: absolute;
+  inset-inline: 12px;
+  bottom: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 3px solid #22c55e;
+  border-radius: 20px;
+  padding: 11px 14px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 20;
+}
+
+.win-banner.show {
+  display: flex;
+}
+
+.win-banner h2 {
+  margin: 0;
+  font-size: 16px;
+  color: #15803d;
+}
+
+.win-banner p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.next-btn {
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 15px;
+  background: linear-gradient(180deg, #4ade80, #16a34a);
+  color: white;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #14532d;
+  flex-shrink: 0;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card" id="main-card">
+  <div class="header-row">
+    <div>
+      <h1 id="lvl-title">🐻 Número 1 · El Osito</h1>
+      <p class="sub" id="lvl-sub">Arrastrá desde el punto rojo siguiendo la línea punteada</p>
+    </div>
+    <div class="actions">
+      <span class="badge" id="progress-badge">1 / 10</span>
+      <button class="icon-btn" onclick="speakNumber()" title="Escuchar número">🔊</button>
+      <button class="icon-btn" onclick="resetCurrent()" title="Trazar de nuevo">🔄</button>
+    </div>
+  </div>
+
+  <div class="num-grid" id="num-grid"></div>
+
+  <div class="svg-wrap">
+    <svg id="trace-svg" viewBox="0 0 400 470" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="4" stdDeviation="3.5" flood-color="#0f172a" flood-opacity="0.22"/>
+        </filter>
+        <linearGradient id="grassGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a3e635"/>
+          <stop offset="100%" stop-color="#65a30d"/>
+        </linearGradient>
+        <!-- Degradados de cielo para los distintos fondos -->
+        <linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#7dd3fc"/>
+          <stop offset="65%" stop-color="#e0f2fe"/>
+          <stop offset="100%" stop-color="#fef9c3"/>
+        </linearGradient>
+        <linearGradient id="skyAutumn" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fdba74"/>
+          <stop offset="60%" stop-color="#ffedd5"/>
+          <stop offset="100%" stop-color="#fef3c7"/>
+        </linearGradient>
+        <linearGradient id="skyForest" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#6ee7b7"/>
+          <stop offset="60%" stop-color="#d1fae5"/>
+          <stop offset="100%" stop-color="#fef9c3"/>
+        </linearGradient>
+        <linearGradient id="skyWinter" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#93c5fd"/>
+          <stop offset="65%" stop-color="#dbeafe"/>
+          <stop offset="100%" stop-color="#f8fafc"/>
+        </linearGradient>
+        <linearGradient id="skySunset" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#c4b5fd"/>
+          <stop offset="55%" stop-color="#fbcfe8"/>
+          <stop offset="100%" stop-color="#fef3c7"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Fondo ilustrado temático por cada número -->
+      <g id="bg-layer"></g>
+
+      <!-- Escena de fondo, número con borde grueso y camino punteado -->
+      <g id="scene-layer"></g>
+
+      <!-- Trazo coloreado que va pintando el niño -->
+      <g id="paint-layer"></g>
+
+      <!-- Punto de inicio / guía táctil móvil y destellos -->
+      <g id="handle-layer"></g>
+    </svg>
+  </div>
+
+  <div class="win-banner" id="win-banner">
+    <div>
+      <h2 id="win-title">🎉 ¡Excelente trazo!</h2>
+      <p id="win-sub">¡Completaste el número 1!</p>
+    </div>
+    <button class="next-btn" onclick="nextNumber()">Siguiente ➡️</button>
+  </div>
+</div>
+
+<script>
+const svg = document.getElementById("trace-svg");
+const bgLayer = document.getElementById("bg-layer");
+const sceneLayer = document.getElementById("scene-layer");
+const paintLayer = document.getElementById("paint-layer");
+const handleLayer = document.getElementById("handle-layer");
+
+let currentNum = 1;
+let completedSet = new Set();
+let audioReady = false;
+
+let strokes = [];
+let activeStrokeIdx = 0;
+let isDragging = false;
+let currentProgressLen = 0;
+
+// ==================== FONDOS ILUSTRADOS SVG ====================
+const cloud = (x, y, s = 1, op = 0.85) => `
+  <g transform="translate(${x},${y}) scale(${s})" opacity="${op}">
+    <circle cx="0" cy="0" r="18" fill="#ffffff"/>
+    <circle cx="20" cy="-6" r="22" fill="#ffffff"/>
+    <circle cx="42" cy="0" r="16" fill="#ffffff"/>
+    <rect x="-2" y="0" width="44" height="18" rx="9" fill="#ffffff"/>
+  </g>`;
+
+const flower = (x, y, c = "#f472b6") => `
+  <g transform="translate(${x},${y})">
+    <circle cx="-5" cy="0" r="4" fill="${c}"/>
+    <circle cx="5" cy="0" r="4" fill="${c}"/>
+    <circle cx="0" cy="-5" r="4" fill="${c}"/>
+    <circle cx="0" cy="5" r="4" fill="${c}"/>
+    <circle cx="0" cy="0" r="3.5" fill="#facc15"/>
+  </g>`;
+
+const pineTree = (x, y, s = 1, color = "#16a34a") => `
+  <g transform="translate(${x},${y}) scale(${s})" opacity="0.45">
+    <rect x="-5" y="18" width="10" height="22" rx="3" fill="#78350f"/>
+    <polygon points="0,-34 26,20 -26,20" fill="${color}"/>
+    <polygon points="0,-54 20,-12 -20,-12" fill="${color}"/>
+  </g>`;
+
+const backgroundsSVG = {
+  meadow: (sky = "url(#skyDay)", hill1 = "#86efac", hill2 = "#4ade80") => `
+    <rect width="400" height="470" fill="${sky}"/>
+    <circle cx="332" cy="64" r="34" fill="#fde047" opacity="0.9"/>
+    <circle cx="332" cy="64" r="46" fill="#fde047" opacity="0.28"/>
+    ${cloud(40, 62, 0.9)}
+    ${cloud(200, 42, 0.72, 0.75)}
+    <path d="M 0 325 Q 110 265 240 315 T 400 300 L 400 470 L 0 470 Z" fill="${hill1}"/>
+    <path d="M 0 365 Q 140 315 260 360 T 400 345 L 400 470 L 0 470 Z" fill="${hill2}"/>
+    ${pineTree(48, 290, 0.75, "#22c55e")}
+    ${pineTree(352, 286, 0.8, "#16a34a")}
+    ${flower(34, 412, "#f472b6")}
+    ${flower(118, 434, "#fb923c")}
+    ${flower(286, 438, "#facc15")}
+    ${flower(366, 418, "#c084fc")}
+  `,
+  autumn: () => `
+    <rect width="400" height="470" fill="url(#skyAutumn)"/>
+    <circle cx="72" cy="68" r="32" fill="#fde047" opacity="0.85"/>
+    ${cloud(230, 56, 0.88, 0.82)}
+    ${cloud(130, 86, 0.65, 0.7)}
+    <path d="M 0 325 Q 130 270 250 320 T 400 305 L 400 470 L 0 470 Z" fill="#fdba74"/>
+    <path d="M 0 368 Q 160 320 290 365 T 400 350 L 400 470 L 0 470 Z" fill="#fb923c" opacity="0.6"/>
+    ${pineTree(52, 292, 0.8, "#ea580c")}
+    ${pineTree(348, 286, 0.82, "#f97316")}
+    <circle cx="110" cy="180" r="5" fill="#f97316" opacity="0.55"/>
+    <circle cx="290" cy="210" r="4" fill="#ea580c" opacity="0.5"/>
+    <circle cx="65" cy="260" r="4.5" fill="#eab308" opacity="0.6"/>
+  `,
+  forest: () => `
+    <rect width="400" height="470" fill="url(#skyForest)"/>
+    <circle cx="200" cy="56" r="30" fill="#fef08a" opacity="0.8"/>
+    ${cloud(38, 60, 0.82)}
+    ${cloud(290, 68, 0.72, 0.75)}
+    <path d="M 0 320 Q 95 260 215 310 T 400 295 L 400 470 L 0 470 Z" fill="#6ee7b7"/>
+    <path d="M 0 360 Q 150 315 280 355 T 400 342 L 400 470 L 0 470 Z" fill="#34d399"/>
+    ${pineTree(46, 280, 0.9, "#059669")}
+    ${pineTree(355, 275, 0.92, "#047857")}
+    ${flower(95, 430, "#fb7185")}
+    ${flower(305, 432, "#fde047")}
+  `,
+  winter: () => `
+    <rect width="400" height="470" fill="url(#skyWinter)"/>
+    ${cloud(45, 58, 0.9, 0.9)}
+    ${cloud(255, 48, 0.78, 0.85)}
+    <path d="M 0 320 Q 110 250 230 310 T 400 290 L 400 470 L 0 470 Z" fill="#bae6fd"/>
+    <path d="M 0 360 Q 140 315 280 360 T 400 345 L 400 470 L 0 470 Z" fill="#e0f2fe"/>
+    <path d="M 0 392 Q 160 365 300 395 T 400 388 L 400 470 L 0 470 Z" fill="#ffffff"/>
+    <g fill="#ffffff" opacity="0.85">
+      <circle cx="52" cy="140" r="4"/><circle cx="130" cy="100" r="3.5"/>
+      <circle cx="260" cy="120" r="4.5"/><circle cx="348" cy="150" r="3.8"/>
+      <circle cx="90" cy="240" r="3"/><circle cx="320" cy="230" r="4"/>
+      <circle cx="195" cy="165" r="3"/><circle cx="240" cy="260" r="3.5"/>
+    </g>
+  `,
+  rainbow: () => `
+    <rect width="400" height="470" fill="url(#skySunset)"/>
+    <!-- Arcoíris suave de fondo -->
+    <g fill="none" stroke-width="14" opacity="0.48">
+      <path d="M 10 310 A 190 190 0 0 1 390 310" stroke="#ef4444"/>
+      <path d="M 24 310 A 176 176 0 0 1 376 310" stroke="#f97316"/>
+      <path d="M 38 310 A 162 162 0 0 1 362 310" stroke="#facc15"/>
+      <path d="M 52 310 A 148 148 0 0 1 348 310" stroke="#22c55e"/>
+      <path d="M 66 310 A 134 134 0 0 1 334 310" stroke="#3b82f6"/>
+      <path d="M 80 310 A 120 120 0 0 1 320 310" stroke="#a855f7"/>
+    </g>
+    ${cloud(30, 56, 0.85)}
+    ${cloud(260, 52, 0.82)}
+    <path d="M 0 345 Q 120 295 250 340 T 400 325 L 400 470 L 0 470 Z" fill="#86efac"/>
+    <path d="M 0 385 Q 150 345 290 385 T 400 370 L 400 470 L 0 470 Z" fill="#4ade80"/>
+    ${flower(55, 435, "#f472b6")}
+    ${flower(130, 442, "#fde047")}
+    ${flower(270, 442, "#60a5fa")}
+    ${flower(345, 435, "#f472b6")}
+  `
+};
+
+// ==================== SONIDOS Y VOZ ====================
+async function initAudio() {
+  if (!audioReady && typeof Tone !== "undefined") {
+    await Tone.start();
+    audioReady = true;
+  }
+}
+
+function playStepTick(ratio) {
+  if (!audioReady) return;
+  const synth = new Tone.Synth({
+    oscillator: { type: "sine" },
+    envelope: { attack: 0.005, decay: 0.05, sustain: 0, release: 0.04 }
+  }).toDestination();
+  const freq = 380 + ratio * 340;
+  synth.triggerAttackRelease(freq, "64n");
+}
+
+function playStrokeDone() {
+  if (!audioReady) return;
+  const synth = new Tone.Synth({
+    oscillator: { type: "triangle" },
+    envelope: { attack: 0.01, decay: 0.14, sustain: 0, release: 0.1 }
+  }).toDestination();
+  synth.triggerAttackRelease("G5", "16n");
+  setTimeout(() => synth.triggerAttackRelease("C6", "16n"), 65);
+}
+
+function playWinFanfare() {
+  if (!audioReady) return;
+  const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+  const now = Tone.now();
+  synth.triggerAttackRelease("C5", "8n", now);
+  synth.triggerAttackRelease("E5", "8n", now + 0.1);
+  synth.triggerAttackRelease("G5", "8n", now + 0.2);
+  synth.triggerAttackRelease("C6", "4n", now + 0.3);
+}
+
+function speakNumber() {
+  if (!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const names = ["", "Uno", "Dos", "Tres", "Cuatro", "Cinco", "Seis", "Siete", "Ocho", "Nueve", "Diez"];
+  const u = new SpeechSynthesisUtterance("Número " + names[currentNum]);
+  u.lang = "es-ES";
+  u.rate = 0.95;
+  window.speechSynthesis.speak(u);
+}
+
+// ==================== ILUSTRACIONES SVG DE ANIMALITOS ====================
+const friendsSVG = {
+  bear: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <ellipse cx="0" cy="48" rx="46" ry="12" fill="url(#grassGrad)"/>
+      <circle cx="-24" cy="-32" r="13" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+      <circle cx="-24" cy="-32" r="7" fill="#fde68a"/>
+      <circle cx="24" cy="-32" r="13" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+      <circle cx="24" cy="-32" r="7" fill="#fde68a"/>
+      <ellipse cx="-6" cy="24" rx="28" ry="24" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+      <ellipse cx="-14" cy="36" rx="14" ry="11" fill="#fde68a" stroke="#451a03" stroke-width="2"/>
+      <rect x="-26" y="2" width="44" height="12" rx="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+      <rect x="-32" y="8" width="14" height="24" rx="4" fill="#dc2626" stroke="#7f1d1d" stroke-width="2" transform="rotate(15 -25 20)"/>
+      <ellipse cx="2" cy="-14" rx="32" ry="27" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>
+      <ellipse cx="8" cy="-6" rx="15" ry="11" fill="#fde68a"/>
+      <ellipse cx="10" cy="-11" rx="5.5" ry="3.5" fill="#451a03"/>
+      <circle cx="-8" cy="-18" r="4.5" fill="#09090b"/><circle cx="-9.5" cy="-19.5" r="1.6" fill="#fff"/>
+      <circle cx="14" cy="-18" r="4.5" fill="#09090b"/><circle cx="12.5" cy="-19.5" r="1.6" fill="#fff"/>
+      <path d="M 3 -4 Q 10 4 16 -4 Z" fill="#e11d48"/>
+      <ellipse cx="24" cy="12" rx="11" ry="8" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+      <ellipse cx="38" cy="2" rx="11" ry="8" fill="#d97706" stroke="#451a03" stroke-width="2"/>
+    </g>`,
+
+  squirrel: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <ellipse cx="0" cy="46" rx="46" ry="11" fill="url(#grassGrad)"/>
+      <path d="M -18 32 C -58 26, -64 -32, -28 -36 C -8 -38, -2 -14, -14 4 Z" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <path d="M -30 -32 C -14 -32, -8 -16, -16 -2 C -26 -12, -32 -22, -30 -32 Z" fill="#fed7aa"/>
+      <ellipse cx="-2" cy="22" rx="22" ry="22" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
+      <polygon points="-14,-28 -16,-48 -2,-34" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
+      <polygon points="8,-28 14,-48 20,-30" fill="#ea580c" stroke="#7c2d12" stroke-width="2.5"/>
+      <ellipse cx="4" cy="-14" rx="28" ry="24" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <ellipse cx="14" cy="-6" rx="14" ry="10" fill="#fed7aa"/>
+      <circle cx="-4" cy="-18" r="4.5" fill="#09090b"/><circle cx="-5.5" cy="-19.5" r="1.6" fill="#fff"/>
+      <circle cx="16" cy="-18" r="4.5" fill="#09090b"/><circle cx="14.5" cy="-19.5" r="1.6" fill="#fff"/>
+      <circle cx="22" cy="-11" r="4" fill="#7c2d12"/>
+      <path d="M 10 -4 Q 16 3 22 -4" fill="none" stroke="#7c2d12" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="26" cy="14" rx="11" ry="13" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+      <path d="M 15 10 Q 26 2 37 10 Z" fill="#65a30d" stroke="#365314" stroke-width="1.8"/>
+    </g>`,
+
+  hedgehog: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <ellipse cx="0" cy="44" rx="44" ry="10" fill="url(#grassGrad)"/>
+      <path d="M -26 32 L -38 18 L -32 6 L -42 -8 L -30 -18 L -34 -34 L -18 -34 L -12 -46 L 0 -36 L 12 -44 L 18 -30 L 28 -24 L 22 28 Z"
+            fill="#78350f" stroke="#451a03" stroke-width="2.5" stroke-linejoin="round"/>
+      <ellipse cx="6" cy="2" rx="26" ry="28" fill="#fde68a" stroke="#78350f" stroke-width="2.5"/>
+      <circle cx="-2" cy="-6" r="4.2" fill="#09090b"/><circle cx="-3.5" cy="-7.5" r="1.5" fill="#fff"/>
+      <circle cx="16" cy="-6" r="4.2" fill="#09090b"/><circle cx="14.5" cy="-7.5" r="1.5" fill="#fff"/>
+      <circle cx="24" cy="2" r="4.5" fill="#451a03"/>
+      <path d="M 6 6 Q 12 13 18 6" fill="none" stroke="#78350f" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="32" cy="18" r="14" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+      <ellipse cx="38" cy="3" rx="7" ry="3.5" fill="#22c55e" transform="rotate(-25 38 3)"/>
+    </g>`,
+
+  fox: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <path d="M -18 28 C -56 26, -62 -14, -34 -18 C -20 -20, -14 -4, -14 14 Z" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <path d="M -46 -12 C -38 -18, -28 -18, -24 -12 C -30 -4, -40 -4, -46 -12 Z" fill="#ffffff"/>
+      <ellipse cx="0" cy="20" rx="22" ry="22" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <ellipse cx="6" cy="22" rx="12" ry="16" fill="#ffffff"/>
+      <polygon points="-22,-22 -24,-46 -6,-30" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <polygon points="18,-22 24,-46 6,-30" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <ellipse cx="0" cy="-14" rx="28" ry="23" fill="#f97316" stroke="#7c2d12" stroke-width="2.5"/>
+      <path d="M -26 -10 Q 0 2 26 -10 C 22 10, -22 10, -26 -10 Z" fill="#ffffff"/>
+      <circle cx="-10" cy="-16" r="4" fill="#09090b"/><circle cx="-11.5" cy="-17.5" r="1.4" fill="#fff"/>
+      <circle cx="12" cy="-16" r="4" fill="#09090b"/><circle cx="10.5" cy="-17.5" r="1.4" fill="#fff"/>
+      <circle cx="4" cy="-7" r="4" fill="#09090b"/>
+      <path d="M -2 -1 Q 4 5 10 -1" fill="none" stroke="#7c2d12" stroke-width="2" stroke-linecap="round"/>
+    </g>`,
+
+  rabbit: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <ellipse cx="-10" cy="-46" rx="9" ry="24" fill="#e7e5e4" stroke="#57534e" stroke-width="2.5" transform="rotate(-10 -10 -46)"/>
+      <ellipse cx="-10" cy="-46" rx="4.5" ry="16" fill="#fda4af" transform="rotate(-10 -10 -46)"/>
+      <ellipse cx="12" cy="-46" rx="9" ry="24" fill="#e7e5e4" stroke="#57534e" stroke-width="2.5" transform="rotate(12 12 -46)"/>
+      <ellipse cx="12" cy="-46" rx="4.5" ry="16" fill="#fda4af" transform="rotate(12 12 -46)"/>
+      <ellipse cx="2" cy="22" rx="24" ry="24" fill="#e7e5e4" stroke="#57534e" stroke-width="2.5"/>
+      <circle cx="26" cy="34" r="9" fill="#ffffff" stroke="#57534e" stroke-width="2"/>
+      <ellipse cx="0" cy="-14" rx="26" ry="23" fill="#e7e5e4" stroke="#57534e" stroke-width="2.5"/>
+      <circle cx="-10" cy="-16" r="4.2" fill="#09090b"/><circle cx="-11.5" cy="-17.5" r="1.5" fill="#fff"/>
+      <circle cx="10" cy="-16" r="4.2" fill="#09090b"/><circle cx="8.5" cy="-17.5" r="1.5" fill="#fff"/>
+      <circle cx="-1" cy="-8" r="4" fill="#fb7185"/>
+      <path d="M -7 -2 Q -1 5 5 -2 Z" fill="#e11d48"/>
+      <polygon points="-24,26 -14,-2 -4,26" fill="#f97316" stroke="#9a3412" stroke-width="2" transform="rotate(-22 -14 12)"/>
+      <path d="M -22 -4 L -28 -14 M -18 -5 L -18 -16 M -14 -4 L -8 -14" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round"/>
+    </g>`,
+
+  snail: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <circle cx="-12" cy="6" r="24" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+      <path d="M -12 6 C -12 0, -4 0, -4 6 C -4 14, -18 14, -18 6 C -18 -6, 2 -6, 2 6" fill="none" stroke="#78350f" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M -38 28 L 22 28 C 28 28, 30 14, 24 4 L 14 4 C 12 18, -28 18, -38 28 Z" fill="#fde047" stroke="#ca8a04" stroke-width="2.5"/>
+      <line x1="16" y1="4" x2="12" y2="-16" stroke="#ca8a04" stroke-width="3"/><circle cx="12" cy="-18" r="4.5" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+      <line x1="24" y1="4" x2="28" y2="-16" stroke="#ca8a04" stroke-width="3"/><circle cx="28" cy="-18" r="4.5" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>
+      <circle cx="19" cy="10" r="3.5" fill="#09090b"/><circle cx="18" cy="9" r="1.2" fill="#fff"/>
+      <path d="M 16 17 Q 21 21 25 16" fill="none" stroke="#854d0e" stroke-width="2" stroke-linecap="round"/>
+    </g>`,
+
+  bird: (x, y, s = 1) => `
+    <g transform="translate(${x}, ${y}) scale(${s})">
+      <ellipse cx="0" cy="4" rx="22" ry="18" fill="#38bdf8" stroke="#0369a1" stroke-width="2.2"/>
+      <path d="M -16 6 C -14 20, 14 20, 16 6 Z" fill="#facc15"/>
+      <path d="M 14 -4 L 34 -16 L 26 4 Z" fill="#38bdf8" stroke="#0369a1" stroke-width="2"/>
+      <circle cx="-10" cy="-4" r="4" fill="#09090b"/><circle cx="-11" cy="-5" r="1.4" fill="#fff"/>
+      <polygon points="-21,-2 -31,2 -21,6" fill="#f97316" stroke="#9a3412" stroke-width="1.5"/>
+    </g>`,
+
+  bee: (x, y) => `
+    <g transform="translate(${x}, ${y})">
+      <path d="M 0 18 Q 22 32 6 44 Q -8 54 14 64" fill="none" stroke="#475569" stroke-width="2" stroke-dasharray="4 4"/>
+      <ellipse cx="-6" cy="-14" rx="11" ry="7" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" transform="rotate(-20 -6 -14)"/>
+      <ellipse cx="8" cy="-14" rx="11" ry="7" fill="#bae6fd" stroke="#0284c7" stroke-width="1.8" transform="rotate(20 8 -14)"/>
+      <ellipse cx="0" cy="0" rx="20" ry="14" fill="#facc15" stroke="#1e293b" stroke-width="2.2"/>
+      <line x1="-4" y1="-13" x2="-4" y2="13" stroke="#1e293b" stroke-width="4.5"/>
+      <line x1="6" y1="-12" x2="6" y2="12" stroke="#1e293b" stroke-width="4.5"/>
+      <circle cx="-11" cy="-2" r="2.8" fill="#000"/>
+      <path d="M -14 4 Q -10 8 -6 4" fill="none" stroke="#000" stroke-width="1.8" stroke-linecap="round"/>
+    </g>`,
+
+  butterfly: (x, y) => `
+    <g transform="translate(${x}, ${y}) rotate(-15)">
+      <ellipse cx="-16" cy="-8" rx="15" ry="12" fill="#facc15" stroke="#ea580c" stroke-width="2.2"/>
+      <ellipse cx="16" cy="-8" rx="15" ry="12" fill="#facc15" stroke="#ea580c" stroke-width="2.2"/>
+      <ellipse cx="-13" cy="10" rx="11" ry="9" fill="#fb923c" stroke="#ea580c" stroke-width="2.2"/>
+      <ellipse cx="13" cy="10" rx="11" ry="9" fill="#fb923c" stroke="#ea580c" stroke-width="2.2"/>
+      <rect x="-4" y="-16" width="8" height="32" rx="4" fill="#78350f"/>
+    </g>`
+};
+
+// ==================== LOS 10 NÚMEROS DEL 1 AL 10 ====================
+const numbersConfig = {
+  1: {
+    title: "🐻 Número 1 · El Osito",
+    border: "#ef4444",
+    bg: () => backgroundsSVG.meadow("url(#skyDay)", "#86efac", "#4ade80"),
+    paths: ["M 145 140 L 218 102 L 218 388"],
+    decorations: () => `
+      <ellipse cx="165" cy="422" rx="115" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.bear(78, 128, 0.92)}
+      ${friendsSVG.bee(332, 232)}
+      <g transform="translate(318, 378)">
+        <ellipse cx="0" cy="42" rx="48" ry="10" fill="url(#grassGrad)"/>
+        <rect x="-34" y="-22" width="68" height="62" rx="16" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+        <path d="M -34 -16 C -34 -28, 34 -28, 34 -16 C 34 -4, 22 -4, 16 -12 C 10 4, 0 4, -4 -12 C -12 -2, -24 -2, -34 -16 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/>
+        <polygon points="0,4 10,10 10,22 0,28 -10,22 -10,10" fill="#facc15" stroke="#92400e" stroke-width="1.8"/>
+      </g>
+    `
+  },
+  2: {
+    title: "🐿️ Número 2 · La Ardillita",
+    border: "#16a34a",
+    bg: () => backgroundsSVG.forest(),
+    paths: ["M 135 152 C 165 92, 285 95, 285 175 C 285 245, 130 315, 125 388 L 295 388"],
+    decorations: () => `
+      <ellipse cx="200" cy="422" rx="155" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.squirrel(82, 118, 0.92)}
+      ${friendsSVG.bird(342, 252, 0.95)}
+      <g transform="translate(328, 392)">
+        <ellipse cx="-16" cy="4" rx="18" ry="20" fill="#b45309" stroke="#451a03" stroke-width="2.2"/>
+        <ellipse cx="16" cy="6" rx="18" ry="20" fill="#d97706" stroke="#451a03" stroke-width="2.2"/>
+      </g>
+    `
+  },
+  3: {
+    title: "🦔 Número 3 · El Erizo",
+    border: "#f97316",
+    bg: () => backgroundsSVG.autumn(),
+    paths: ["M 132 142 C 168 92, 282 102, 282 168 C 282 214, 232 236, 195 238 C 245 242, 294 274, 290 332 C 286 394, 158 408, 118 352"],
+    decorations: () => `
+      <ellipse cx="200" cy="422" rx="155" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.hedgehog(76, 114, 0.92)}
+      ${friendsSVG.butterfly(76, 224)}
+      <g transform="translate(322, 394)">
+        <circle cx="-18" cy="6" r="20" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.2"/>
+        <circle cx="18" cy="6" r="20" fill="#facc15" stroke="#854d0e" stroke-width="2.2"/>
+        <ellipse cx="-12" cy="-14" rx="9" ry="4.5" fill="#22c55e" transform="rotate(-20 -12 -14)"/>
+      </g>
+    `
+  },
+  4: {
+    title: "🦊 Número 4 · El Zorrito",
+    border: "#9333ea",
+    bg: () => backgroundsSVG.meadow("url(#skySunset)", "#d8b4fe", "#86efac"),
+    paths: [
+      "M 215 96 L 105 276 L 315 276",
+      "M 252 178 L 252 396"
+    ],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="165" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.butterfly(78, 124)}
+      ${friendsSVG.bird(342, 212, 0.92)}
+      ${friendsSVG.fox(84, 372, 0.92)}
+      <g transform="translate(332, 388)">
+        <polygon points="-32,0 32,0 24,32 -24,32" fill="#d97706" stroke="#78350f" stroke-width="2.5"/>
+        <circle cx="-14" cy="-6" r="9" fill="#e11d48"/><circle cx="0" cy="-10" r="9" fill="#f43f5e"/><circle cx="14" cy="-6" r="9" fill="#e11d48"/>
+      </g>
+    `
+  },
+  5: {
+    title: "🐰 Número 5 · El Conejito",
+    border: "#2563eb",
+    bg: () => backgroundsSVG.meadow("url(#skyDay)", "#7dd3fc", "#4ade80"),
+    paths: ["M 292 112 L 146 112 L 130 226 C 185 204, 294 222, 294 304 C 294 384, 168 408, 114 352"],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="165" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.bear(78, 122, 0.92)}
+      ${friendsSVG.bird(342, 188, 0.92)}
+      ${friendsSVG.rabbit(334, 368, 0.95)}
+      <g transform="translate(68, 398)">
+        <path d="M -28 -6 C -28 -16, -4 -16, -4 -6 C -4 8, -14 20, -16 20 C -18 20, -28 8, -28 -6 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M 4 -6 C 4 -16, 28 -16, 28 -6 C 28 8, 18 20, 16 20 C 14 20, 4 8, 4 -6 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+      </g>
+    `
+  },
+  6: {
+    title: "🍄 Número 6 · Bosque Mágico",
+    border: "#16a34a",
+    bg: () => backgroundsSVG.forest(),
+    paths: ["M 272 116 C 182 96, 108 186, 112 294 C 116 384, 212 406, 272 368 C 324 334, 312 252, 242 246 C 178 240, 144 294, 166 344"],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="165" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.hedgehog(76, 116, 0.92)}
+      ${friendsSVG.bird(342, 176, 0.92)}
+      ${friendsSVG.butterfly(214, 312)}
+      ${friendsSVG.rabbit(336, 368, 0.92)}
+      <g transform="translate(64, 396)">
+        <rect x="-8" y="2" width="16" height="22" rx="4" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+        <path d="M -24 4 C -24 -18, 24 -18, 24 4 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <circle cx="-8" cy="-6" r="3" fill="#fff"/><circle cx="8" cy="-4" r="3" fill="#fff"/><circle cx="0" cy="-11" r="2.5" fill="#fff"/>
+      </g>
+    `
+  },
+  7: {
+    title: "❄️ Número 7 · Invierno",
+    border: "#dc2626",
+    bg: () => backgroundsSVG.winter(),
+    paths: ["M 104 126 L 296 126 L 166 392"],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="165" ry="16" fill="#e0f2fe"/>
+      ${friendsSVG.squirrel(126, 78, 0.88)}
+      ${friendsSVG.bird(78, 218, 0.95)}
+      ${friendsSVG.rabbit(326, 368, 0.95)}
+      <g transform="translate(66, 376)">
+        <polygon points="0,-46 36,28 -36,28" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>
+        <path d="M -18 -10 Q 0 -2 18 -10 M -28 12 Q 0 22 28 12" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+      </g>
+    `
+  },
+  8: {
+    title: "🐌 Número 8 · El Caracolito",
+    border: "#9333ea",
+    bg: () => backgroundsSVG.meadow("url(#skySunset)", "#f9a8d4", "#86efac"),
+    paths: [
+      "M 200 226 C 142 214, 128 158, 162 122 C 196 90, 258 102, 272 146 C 284 186, 246 218, 200 226 C 142 238, 108 292, 128 346 C 148 398, 252 398, 272 346 C 292 292, 258 238, 200 226 Z"
+    ],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="165" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.butterfly(78, 96)}
+      ${friendsSVG.bird(312, 92, 0.92)}
+      ${friendsSVG.snail(82, 386, 0.98)}
+      <g transform="translate(332, 398)">
+        <path d="M -26 -6 C -26 -16, -4 -16, -4 -6 C -4 8, -14 20, -15 20 C -16 20, -26 8, -26 -6 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <path d="M 4 -6 C 4 -16, 26 -16, 26 -6 C 26 8, 16 20, 15 20 C 14 20, 4 8, 4 -6 Z" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>
+      </g>
+    `
+  },
+  9: {
+    title: "🐞 Número 9 · La Vaquita de San Antonio",
+    border: "#2563eb",
+    bg: () => backgroundsSVG.meadow("url(#skyDay)", "#6ee7b7", "#4ade80"),
+    paths: ["M 264 176 C 242 114, 134 114, 122 184 C 110 248, 198 274, 264 226 L 264 316 C 264 388, 156 406, 124 352"],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="165" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.bird(82, 92, 0.95)}
+      ${friendsSVG.butterfly(68, 232)}
+      ${friendsSVG.hedgehog(66, 382, 0.9)}
+      ${friendsSVG.fox(334, 372, 0.92)}
+      <g transform="translate(332, 148) rotate(25)">
+        <ellipse cx="0" cy="4" rx="22" ry="12" fill="#22c55e" stroke="#14532d" stroke-width="2"/>
+        <ellipse cx="0" cy="0" rx="14" ry="11" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <circle cx="0" cy="-11" r="6" fill="#09090b"/>
+        <line x1="0" y1="-10" x2="0" y2="11" stroke="#09090b" stroke-width="2"/>
+        <circle cx="-5" cy="-2" r="2" fill="#09090b"/><circle cx="5" cy="-2" r="2" fill="#09090b"/>
+      </g>
+    `
+  },
+  10: {
+    title: "🔟 Número 10 · ¡Gran Final!",
+    border: "#0284c7",
+    bg: () => backgroundsSVG.rainbow(),
+    paths: [
+      "M 52 162 L 106 124 L 106 384",
+      "M 268 124 C 338 124, 356 202, 356 254 C 356 306, 338 384, 268 384 C 198 384, 180 306, 180 254 C 180 202, 198 124, 268 124 Z"
+    ],
+    decorations: () => `
+      <ellipse cx="200" cy="424" rx="175" ry="18" fill="url(#grassGrad)"/>
+      ${friendsSVG.squirrel(96, 86, 0.85)}
+      ${friendsSVG.bird(278, 76, 0.9)}
+      ${friendsSVG.rabbit(168, 368, 0.9)}
+      ${friendsSVG.hedgehog(342, 380, 0.9)}
+      <g transform="translate(46, 396)">
+        <rect x="-7" y="2" width="14" height="20" rx="4" fill="#fef3c7" stroke="#78350f" stroke-width="2"/>
+        <path d="M -22 4 C -22 -16, 22 -16, 22 4 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
+        <circle cx="-6" cy="-5" r="2.5" fill="#fff"/><circle cx="6" cy="-4" r="2.5" fill="#fff"/>
+      </g>
+    `
+  }
+};
+
+// ==================== SELECTOR DEL 1 AL 10 ====================
+function renderNumberGrid() {
+  const grid = document.getElementById("num-grid");
+  grid.innerHTML = "";
+  for (let n = 1; n <= 10; n++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "num-btn" + (n === currentNum ? " active" : "") + (completedSet.has(n) ? " done" : "");
+    btn.textContent = n;
+    btn.onclick = () => loadNumber(n);
+    grid.appendChild(btn);
+  }
+}
+
+// ==================== CARGAR UN NÚMERO ====================
+function loadNumber(num) {
+  currentNum = num;
+  const cfg = numbersConfig[num];
+  activeStrokeIdx = 0;
+  isDragging = false;
+  currentProgressLen = 0;
+  strokes = [];
+
+  document.getElementById("main-card").style.borderColor = cfg.border;
+  document.getElementById("lvl-title").textContent = cfg.title;
+  document.getElementById("lvl-title").style.color = cfg.border;
+  document.getElementById("lvl-sub").textContent = "Arrastrá desde el punto rojo siguiendo la línea punteada";
+  document.getElementById("progress-badge").textContent = `${num} / 10`;
+  document.getElementById("win-banner").classList.remove("show");
+  sceneLayer.classList.remove("win-jump");
+
+  renderNumberGrid();
+
+  // Pintar el fondo ilustrado correspondiente al número
+  bgLayer.innerHTML = cfg.bg();
+  sceneLayer.innerHTML = "";
+  paintLayer.innerHTML = "";
+  handleLayer.innerHTML = "";
+
+  // 1. Dibujar el número hueco grueso (borde de color + interior blanco)
+  cfg.paths.forEach(d => {
+    const outer = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    outer.setAttribute("d", d);
+    outer.setAttribute("fill", "none");
+    outer.setAttribute("stroke", cfg.border);
+    outer.setAttribute("stroke-width", "66");
+    outer.setAttribute("stroke-linecap", "round");
+    outer.setAttribute("stroke-linejoin", "round");
+    sceneLayer.appendChild(outer);
+
+    const inner = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    inner.setAttribute("d", d);
+    inner.setAttribute("fill", "none");
+    inner.setAttribute("stroke", "#ffffff");
+    inner.setAttribute("stroke-width", "52");
+    inner.setAttribute("stroke-linecap", "round");
+    inner.setAttribute("stroke-linejoin", "round");
+    sceneLayer.appendChild(inner);
+
+    const dash = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    dash.setAttribute("d", d);
+    dash.setAttribute("fill", "none");
+    dash.setAttribute("stroke", "#64748b");
+    dash.setAttribute("stroke-width", "4");
+    dash.setAttribute("stroke-dasharray", "10 10");
+    dash.setAttribute("stroke-linecap", "round");
+    dash.setAttribute("stroke-linejoin", "round");
+    sceneLayer.appendChild(dash);
+  });
+
+  // 2. Decoraciones y animalitos alrededor del número
+  const decoG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  decoG.innerHTML = cfg.decorations();
+  sceneLayer.appendChild(decoG);
+
+  // 3. Preparar cada trazo para seguimiento con el dedo
+  cfg.paths.forEach((d) => {
+    const guidePath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    guidePath.setAttribute("d", d);
+    guidePath.setAttribute("fill", "none");
+    guidePath.setAttribute("stroke", "transparent");
+    sceneLayer.appendChild(guidePath);
+
+    const totalLen = guidePath.getTotalLength();
+    const startPt = guidePath.getPointAtLength(0);
+
+    const fillPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    fillPath.setAttribute("d", d);
+    fillPath.setAttribute("fill", "none");
+    fillPath.setAttribute("stroke", cfg.border);
+    fillPath.setAttribute("stroke-width", "36");
+    fillPath.setAttribute("stroke-linecap", "round");
+    fillPath.setAttribute("stroke-linejoin", "round");
+    fillPath.setAttribute("stroke-dasharray", totalLen);
+    fillPath.setAttribute("stroke-dashoffset", totalLen);
+    fillPath.setAttribute("opacity", "0.85");
+    paintLayer.appendChild(fillPath);
+
+    const redDot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    redDot.setAttribute("cx", startPt.x);
+    redDot.setAttribute("cy", startPt.y);
+    redDot.setAttribute("r", "10");
+    redDot.setAttribute("fill", "#ef4444");
+    sceneLayer.appendChild(redDot);
+
+    strokes.push({ guidePath, fillPath, totalLen, completed: false });
+  });
+
+  setupActiveHandle(0);
+}
+
+// ==================== MANEJADOR TÁCTIL EN EL PUNTO ROJO ====================
+function setupActiveHandle(idx) {
+  activeStrokeIdx = idx;
+  currentProgressLen = 0;
+  handleLayer.innerHTML = "";
+
+  const st = strokes[idx];
+  if (!st) return;
+
+  const startPt = st.guidePath.getPointAtLength(0);
+
+  const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+  g.setAttribute("class", "runner-handle");
+  g.setAttribute("transform", `translate(${startPt.x}, ${startPt.y})`);
+  g.innerHTML = `
+    <circle class="pulse-ring" cx="0" cy="0" r="24" fill="#ef4444" opacity="0.35"/>
+    <circle cx="0" cy="0" r="15" fill="#ef4444" stroke="#ffffff" stroke-width="3.5" filter="url(#softShadow)"/>
+    <circle cx="0" cy="0" r="5" fill="#ffffff"/>
+    <circle cx="0" cy="0" r="36" fill="transparent"/>
+  `;
+
+  g.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    initAudio();
+    isDragging = true;
+    g.setPointerCapture(e.pointerId);
+  });
+
+  handleLayer.appendChild(g);
+}
+
+function getSVGPoint(evt) {
+  const pt = svg.createSVGPoint();
+  pt.x = evt.clientX;
+  pt.y = evt.clientY;
+  return pt.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function spawnSparkle(x, y, color) {
+  const star = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  star.setAttribute("cx", x);
+  star.setAttribute("cy", y);
+  star.setAttribute("r", "5");
+  star.setAttribute("fill", color);
+  paintLayer.appendChild(star);
+
+  let step = 0;
+  const anim = setInterval(() => {
+    step++;
+    star.setAttribute("r", 5 + step * 1.4);
+    star.setAttribute("opacity", 1 - step / 10);
+    if (step >= 10) {
+      clearInterval(anim);
+      star.remove();
+    }
+  }, 24);
+}
+
+svg.addEventListener("pointermove", (e) => {
+  if (!isDragging) return;
+  e.preventDefault();
+
+  const st = strokes[activeStrokeIdx];
+  if (!st || st.completed) return;
+
+  const coord = getSVGPoint(e);
+  const step = 6;
+  const searchMax = Math.min(st.totalLen, currentProgressLen + 75);
+  let bestLen = currentProgressLen;
+  let minDist = Infinity;
+
+  for (let l = currentProgressLen; l <= searchMax; l += step) {
+    const pt = st.guidePath.getPointAtLength(l);
+    const d = Math.hypot(pt.x - coord.x, pt.y - coord.y);
+    if (d < minDist) {
+      minDist = d;
+      bestLen = l;
+    }
+  }
+
+  if (minDist < 48 && bestLen > currentProgressLen) {
+    const prevRatio = currentProgressLen / st.totalLen;
+    currentProgressLen = bestLen;
+    const newRatio = currentProgressLen / st.totalLen;
+
+    st.fillPath.setAttribute("stroke-dashoffset", Math.max(0, st.totalLen - currentProgressLen));
+
+    const pos = st.guidePath.getPointAtLength(currentProgressLen);
+    const handle = handleLayer.firstElementChild;
+    if (handle) {
+      handle.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
+    }
+
+    if (Math.floor(newRatio * 10) > Math.floor(prevRatio * 10)) {
+      playStepTick(newRatio);
+      spawnSparkle(pos.x, pos.y, "#facc15");
+    }
+
+    if (currentProgressLen >= st.totalLen - 14) {
+      st.completed = true;
+      st.fillPath.setAttribute("stroke-dashoffset", "0");
+      isDragging = false;
+      playStrokeDone();
+
+      if (activeStrokeIdx + 1 < strokes.length) {
+        setupActiveHandle(activeStrokeIdx + 1);
+        document.getElementById("lvl-sub").textContent = "¡Genial! Ahora trazá la segunda parte";
+      } else {
+        handleLayer.innerHTML = "";
+        completedSet.add(currentNum);
+        renderNumberGrid();
+        playWinFanfare();
+        speakNumber();
+        sceneLayer.classList.add("win-jump");
+
+        document.getElementById("win-title").textContent = `🎉 ¡Completaste el ${currentNum}!`;
+        document.getElementById("win-sub").textContent = currentNum < 10
+          ? `¡Excelente! Pasemos al número ${currentNum + 1}.`
+          : "¡Felicitaciones! Trazaste todos los números del 1 al 10.";
+        setTimeout(() => {
+          document.getElementById("win-banner").classList.add("show");
+        }, 320);
+      }
+    }
+  }
+});
+
+window.addEventListener("pointerup", () => { isDragging = false; });
+window.addEventListener("pointercancel", () => { isDragging = false; });
+
+function resetCurrent() {
+  loadNumber(currentNum);
+}
+
+function nextNumber() {
+  const next = currentNum === 10 ? 1 : currentNum + 1;
+  loadNumber(next);
+}
+
+window.onload = () => loadNumber(1);
+</script>
+</body>
+</html>

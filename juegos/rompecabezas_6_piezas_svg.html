@@ -1,0 +1,849 @@
+<!DOCTYPE html>  
+<html lang="es">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">  
+    <title>Rompecabezas 6 Piezas SVG</title>  
+    <script src="https://cdn.tailwindcss.com"></script>  
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>  
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">  
+    <style>  
+        body {  
+            font-family: 'Fredoka', sans-serif;  
+            touch-action: none;  
+            user-select: none;  
+            -webkit-user-select: none;  
+        }  
+        .puzzle-piece {  
+            cursor: grab;  
+        }  
+        .puzzle-piece:active {  
+            cursor: grabbing;  
+        }  
+        .puzzle-placed {  
+            cursor: default;  
+        }  
+        /* Ocultar scrollbar en la barra de selector */  
+        .no-scrollbar::-webkit-scrollbar {  
+            display: none;  
+        }  
+        .no-scrollbar {  
+            -ms-overflow-style: none;  
+            scrollbar-width: none;  
+        }  
+        @keyframes boardGlow {  
+            0%, 100% { filter: drop-shadow(0 0 0px rgba(16, 185, 129, 0)); }  
+            50% { filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.7)); }  
+        }  
+        .board-win {  
+            animation: boardGlow 1s ease-in-out infinite;  
+        }  
+    </style>  
+</head>  
+<body class="bg-amber-50 min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">  
+  
+    <!-- Tarjeta Principal -->  
+    <div class="bg-white border-4 border-amber-400 rounded-3xl shadow-xl max-w-md w-full p-3 sm:p-4 flex flex-col items-center relative overflow-hidden">  
+          
+        <!-- Encabezado y Progreso -->  
+        <div class="w-full flex items-center justify-between px-1 mb-2">  
+            <div>  
+                <h1 id="puzzle-title" class="text-lg sm:text-xl font-bold text-slate-800 leading-tight">🐷 Rompecabezas Chanchito</h1>  
+                <p class="text-[11px] text-slate-500 font-medium">Arma la imagen sobre la guía gris</p>  
+            </div>  
+            <div class="flex items-center gap-1.5 shrink-0">  
+                <span id="progress-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-amber-100 text-amber-800 whitespace-nowrap">  
+                    0 / 6  
+                </span>  
+                <button onclick="resetPuzzle()" class="text-xs font-bold text-white bg-orange-500 hover:bg-orange-600 active:scale-95 px-2.5 py-1.5 rounded-full shadow-sm transition" title="Mezclar de nuevo">  
+                    🔄  
+                </button>  
+            </div>  
+        </div>  
+  
+        <!-- Selector de los 10 Rompecabezas -->  
+        <div class="grid grid-cols-5 gap-1 bg-slate-100 p-1.5 rounded-2xl w-full mb-2">  
+            <button onclick="loadPuzzle('pig')" data-id="pig" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold bg-white shadow text-amber-600 ring-2 ring-amber-400 transition flex flex-col items-center">  
+                <span class="text-sm">🐷</span> Cerdito  
+            </button>  
+            <button onclick="loadPuzzle('dog')" data-id="dog" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🐶</span> Perrito  
+            </button>  
+            <button onclick="loadPuzzle('cow')" data-id="cow" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🐮</span> Vaquita  
+            </button>  
+            <button onclick="loadPuzzle('bear')" data-id="bear" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🐻</span> Osito  
+            </button>  
+            <button onclick="loadPuzzle('fox')" data-id="fox" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🦊</span> Zorrito  
+            </button>  
+            <button onclick="loadPuzzle('walrus')" data-id="walrus" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🦭</span> Morsa  
+            </button>  
+            <button onclick="loadPuzzle('hedgehog')" data-id="hedgehog" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🦔</span> Erizo  
+            </button>  
+            <button onclick="loadPuzzle('toucan')" data-id="toucan" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🦜</span> Tucán  
+            </button>  
+            <button onclick="loadPuzzle('car')" data-id="car" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🚗</span> Autito  
+            </button>  
+            <button onclick="loadPuzzle('penguin')" data-id="penguin" class="puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🐧</span> Pingüino  
+            </button>  
+        </div>  
+  
+        <!-- Lienzo SVG Principal -->  
+        <div class="w-full aspect-[420/560] max-h-[72vh] flex items-center justify-center relative">  
+            <svg id="game-svg" viewBox="0 0 420 560" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">  
+                <defs>  
+                    <!-- Filtro de Escala de Grises para la guía inferior -->  
+                    <filter id="grayGuide">  
+                        <feColorMatrix type="saturate" values="0"/>  
+                        <feComponentTransfer>  
+                            <feFuncR type="linear" slope="0.85" intercept="0.15"/>  
+                            <feFuncG type="linear" slope="0.85" intercept="0.15"/>  
+                            <feFuncB type="linear" slope="0.85" intercept="0.15"/>  
+                        </feComponentTransfer>  
+                    </filter>  
+  
+                    <!-- Sombra suave para las piezas sueltas -->  
+                    <filter id="pieceShadow" x="-15%" y="-15%" width="130%" height="130%">  
+                        <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.25"/>  
+                    </filter>  
+  
+                    <!-- Recortes exactos de las 6 piezas (3 columnas x 2 filas, cada celda de 130x120) -->  
+                    <clipPath id="tile-clip-0"><rect x="0" y="0" width="130" height="120"/></clipPath>  
+                    <clipPath id="tile-clip-1"><rect x="130" y="0" width="130" height="120"/></clipPath>  
+                    <clipPath id="tile-clip-2"><rect x="260" y="0" width="130" height="120"/></clipPath>  
+                    <clipPath id="tile-clip-3"><rect x="0" y="120" width="130" height="120"/></clipPath>  
+                    <clipPath id="tile-clip-4"><rect x="130" y="120" width="130" height="120"/></clipPath>  
+                    <clipPath id="tile-clip-5"><rect x="260" y="120" width="130" height="120"/></clipPath>  
+  
+                    <!-- Aquí se inyecta dinámicamente la ilustración completa de 390x240 -->  
+                    <g id="master-artwork"></g>  
+                </defs>  
+  
+                <!-- ================= ZONA SUPERIOR: BANDEJA DE 6 PIEZAS DESORDENADAS ================= -->  
+                <g id="tray-slots">  
+                    <!-- Fila 1 -->  
+                    <rect x="12" y="6" width="126" height="116" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>  
+                    <rect x="147" y="6" width="126" height="116" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>  
+                    <rect x="282" y="6" width="126" height="116" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>  
+                    <!-- Fila 2 -->  
+                    <rect x="12" y="130" width="126" height="116" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>  
+                    <rect x="147" y="130" width="126" height="116" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>  
+                    <rect x="282" y="130" width="126" height="116" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 3"/>  
+                </g>  
+  
+                <!-- Flechita roja indicadora como en la foto -->  
+                <g transform="translate(18, 256)">  
+                    <path d="M 0 0 C 0 10, 8 14, 16 14 L 16 19 L 25 11 L 16 3 L 16 8 C 11 8, 7 5, 7 0 Z" fill="#dc2626"/>  
+                </g>  
+  
+                <!-- ================= ZONA INFERIOR: TABLERO GUÍA EN BLANCO Y NEGRO (390x240) ================= -->  
+                <g id="board-container" transform="translate(15, 292)">  
+                    <!-- Imagen completa en escala de grises -->  
+                    <use href="#master-artwork" filter="url(#grayGuide)"/>  
+  
+                    <!-- Cuadrícula de 3x2 sobre el tablero guía -->  
+                    <g stroke="#475569" stroke-width="2" fill="none">  
+                        <rect x="0" y="0" width="390" height="240"/>  
+                        <line x1="130" y1="0" x2="130" y2="240"/>  
+                        <line x1="260" y1="0" x2="260" y2="240"/>  
+                        <line x1="0" y1="120" x2="390" y2="120"/>  
+                    </g>  
+  
+                    <!-- Capa donde encajan las piezas colocadas -->  
+                    <g id="placed-tiles-layer"></g>  
+                </g>  
+  
+                <!-- ================= CAPA DE PIEZAS ARRASTRABLES ================= -->  
+                <g id="draggable-tiles-layer"></g>  
+            </svg>  
+        </div>  
+  
+        <!-- Banner de Victoria -->  
+        <div id="win-banner" class="hidden absolute inset-x-3 bottom-3 bg-white/95 backdrop-blur border-2 border-emerald-400 p-3.5 rounded-2xl shadow-2xl flex items-center justify-between z-20">  
+            <div>  
+                <h2 class="text-base font-bold text-emerald-700">🎉 ¡Rompecabezas armado!</h2>  
+                <p class="text-xs text-slate-600">¡Quedó completo y a todo color!</p>  
+            </div>  
+            <button onclick="nextPuzzle()" class="bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition">  
+                Siguiente ➡️  
+            </button>  
+        </div>  
+    </div>  
+  
+    <script>  
+        const svg = document.getElementById('game-svg');  
+        const masterArtwork = document.getElementById('master-artwork');  
+        const placedLayer = document.getElementById('placed-tiles-layer');  
+        const dragLayer = document.getElementById('draggable-tiles-layer');  
+        const boardContainer = document.getElementById('board-container');  
+  
+        const puzzleOrder = ['pig', 'dog', 'cow', 'bear', 'fox', 'walrus', 'hedgehog', 'toucan', 'car', 'penguin'];  
+        let currentPuzzleId = 'pig';  
+        let targets = [];  
+        let placedCount = 0;  
+        let selectedTile = null;  
+        let offset = { x: 0, y: 0 };  
+        let audioReady = false;  
+  
+        // Posiciones superiores de las 6 piezas desordenadas (en coordenadas globales del SVG)  
+        const traySlots = [  
+            { x: 10, y: 4 }, { x: 145, y: 4 }, { x: 280, y: 4 },  
+            { x: 10, y: 128 }, { x: 145, y: 128 }, { x: 280, y: 128 }  
+        ];  
+  
+        // Posiciones destino exactas dentro del tablero (15, 292)  
+        const boardSlots = [  
+            { idx: 0, col: 0, row: 0, x: 15, y: 292 },  
+            { idx: 1, col: 1, row: 0, x: 145, y: 292 },  
+            { idx: 2, col: 2, row: 0, x: 275, y: 292 },  
+            { idx: 3, col: 0, row: 1, x: 15, y: 412 },  
+            { idx: 4, col: 1, row: 1, x: 145, y: 412 },  
+            { idx: 5, col: 2, row: 1, x: 275, y: 412 }  
+        ];  
+  
+        async function initAudio() {  
+            if (!audioReady && typeof Tone !== 'undefined') {  
+                await Tone.start();  
+                audioReady = true;  
+            }  
+        }  
+  
+        function playSnapSound() {  
+            if (!audioReady) return;  
+            const synth = new Tone.Synth({  
+                oscillator: { type: 'sine' },  
+                envelope: { attack: 0.01, decay: 0.1, sustain: 0, release: 0.1 }  
+            }).toDestination();  
+            synth.triggerAttackRelease('E5', '16n');  
+            setTimeout(() => synth.triggerAttackRelease('A5', '16n'), 55);  
+        }  
+  
+        function playWinSound() {  
+            if (!audioReady) return;  
+            const synth = new Tone.PolySynth(Tone.Synth).toDestination();  
+            const now = Tone.now();  
+            synth.triggerAttackRelease('C5', '8n', now);  
+            synth.triggerAttackRelease('E5', '8n', now + 0.1);  
+            synth.triggerAttackRelease('G5', '8n', now + 0.2);  
+            synth.triggerAttackRelease('C6', '4n', now + 0.3);  
+        }  
+  
+        // ==================== ILUSTRACIONES SVG COMPLETAS (390 x 240) ====================  
+        const puzzlesData = {  
+            // 1. CHANCHITO ROSA (Imagen 10/11)  
+            pig: {  
+                title: '🐷 Rompecabezas Chanchito',  
+                draw: () => `  
+                    <!-- Cielo y nubes -->  
+                    <rect x="0" y="0" width="390" height="170" fill="#60a5fa"/>  
+                    <path d="M 0 35 Q 40 15 80 35 Q 130 15 180 35 Q 240 15 300 35 Q 350 20 390 35 L 390 0 L 0 0 Z" fill="#dbeafe"/>  
+                    <!-- Sol sonriente -->  
+                    <g transform="translate(132, 32)">  
+                        <g stroke="#facc15" stroke-width="3" stroke-linecap="round">  
+                            <line x1="0" y1="-20" x2="0" y2="-26"/><line x1="0" y1="20" x2="0" y2="26"/>  
+                            <line x1="-20" y1="0" x2="-26" y2="0"/><line x1="20" y1="0" x2="26" y2="0"/>  
+                            <line x1="-14" y1="-14" x2="-19" y2="-19"/><line x1="14" y1="-14" x2="19" y2="-19"/>  
+                            <line x1="-14" y1="14" x2="-19" y2="19"/><line x1="14" y1="14" x2="19" y2="19"/>  
+                        </g>  
+                        <circle cx="0" cy="0" r="14" fill="#fde047" stroke="#ca8a04" stroke-width="2"/>  
+                        <circle cx="-4" cy="-2" r="1.5" fill="#1e293b"/><circle cx="4" cy="-2" r="1.5" fill="#1e293b"/>  
+                        <path d="M -3 3 Q 0 6 3 3" fill="none" stroke="#1e293b" stroke-width="1.5"/>  
+                    </g>  
+                    <!-- Arbustos verdes -->  
+                    <path d="M 0 155 C 15 105, 65 95, 95 125 C 145 75, 225 75, 265 125 C 305 85, 365 95, 390 145 L 390 175 L 0 175 Z" fill="#84cc16" stroke="#3f6212" stroke-width="2"/>  
+                    <!-- Suelo y charco de barro -->  
+                    <rect x="0" y="165" width="390" height="75" fill="#65a30d"/>  
+                    <ellipse cx="195" cy="215" rx="165" ry="20" fill="#a16207"/>  
+  
+                    <!-- CHANCHITO -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Patitas traseras -->  
+                        <path d="M 135 190 L 135 218 L 125 222 L 142 222 L 145 192 Z" fill="#f472b6"/>  
+                        <path d="M 275 190 L 275 218 L 265 222 L 282 222 L 285 192 Z" fill="#f472b6"/>  
+                        <!-- Cuerpo gordito -->  
+                        <ellipse cx="205" cy="142" rx="115" ry="68" fill="#f9a8d4"/>  
+                        <!-- Manchas marrones -->  
+                        <path d="M 235 76 C 265 78, 295 95, 305 118 C 280 124, 250 112, 235 76 Z" fill="#78350f" stroke="none"/>  
+                        <circle cx="272" cy="145" r="8" fill="#78350f" stroke="none"/>  
+                        <circle cx="292" cy="140" r="5" fill="#78350f" stroke="none"/>  
+                        <!-- Patitas delanteras -->  
+                        <path d="M 105 182 L 105 218 L 95 222 L 114 222 L 116 184 Z" fill="#f9a8d4"/>  
+                        <path d="M 245 185 L 245 218 L 235 222 L 254 222 L 256 187 Z" fill="#f9a8d4"/>  
+                        <!-- Colita enrulada -->  
+                        <path d="M 318 132 C 335 120, 345 138, 332 142 C 322 145, 326 125, 348 130" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>  
+                        <!-- Cabeza -->  
+                        <ellipse cx="112" cy="138" rx="54" ry="48" fill="#f9a8d4"/>  
+                        <!-- Orejas -->  
+                        <polygon points="72,102 62,78 88,92" fill="#f9a8d4"/>  
+                        <polygon points="145,98 158,74 134,88" fill="#f9a8d4"/>  
+                        <!-- Ojos -->  
+                        <circle cx="102" cy="112" r="7" fill="#ffffff"/><circle cx="103" cy="112" r="3" fill="#09090b"/>  
+                        <circle cx="118" cy="112" r="7" fill="#ffffff"/><circle cx="117" cy="112" r="3" fill="#09090b"/>  
+                        <!-- Trompa / Hocico -->  
+                        <ellipse cx="110" cy="144" rx="26" ry="20" fill="#f472b6"/>  
+                        <ellipse cx="103" cy="144" rx="4" ry="8" fill="#831843"/>  
+                        <ellipse cx="117" cy="144" rx="4" ry="8" fill="#831843"/>  
+                        <!-- Sonrisa -->  
+                        <path d="M 134 152 Q 144 162 148 150" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 2. PERRITO SIMPÁTICO (Imagen 11/11)  
+            dog: {  
+                title: '🐶 Rompecabezas Perrito',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="165" fill="#38bdf8"/>  
+                    <path d="M 0 55 Q 95 35 195 55 Q 295 35 390 55 L 390 95 L 0 95 Z" fill="#bae6fd"/>  
+                    <path d="M 0 155 C 55 110, 135 115, 195 135 C 265 110, 335 110, 390 145 L 390 165 L 0 165 Z" fill="#15803d"/>  
+                    <rect x="0" y="160" width="390" height="80" fill="#65a30d"/>  
+                    <ellipse cx="205" cy="222" rx="145" ry="14" fill="#3f6212" opacity="0.6"/>  
+  
+                    <!-- PERRITO -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Oreja atrás -->  
+                        <path d="M 142 68 C 138 35, 165 25, 175 45 C 180 58, 162 72, 152 75 Z" fill="#78350f"/>  
+                        <!-- Cola -->  
+                        <path d="M 295 135 C 325 125, 342 95, 336 78 C 325 92, 305 115, 285 122 Z" fill="#d6a273"/>  
+                        <!-- Patas traseras -->  
+                        <path d="M 225 175 L 225 215 C 215 218, 215 224, 238 222 L 245 182 Z" fill="#b48356"/>  
+                        <path d="M 265 170 L 265 218 C 255 220, 255 226, 282 224 L 288 175 Z" fill="#d6a273"/>  
+                        <!-- Cuerpo -->  
+                        <path d="M 145 125 C 195 115, 275 115, 295 145 C 305 175, 265 188, 185 185 L 155 175 Z" fill="#d6a273"/>  
+                        <!-- Pata delantera apoyada -->  
+                        <path d="M 162 165 L 162 218 C 150 220, 150 226, 182 224 L 185 165 Z" fill="#d6a273"/>  
+                        <!-- Patita levantada saludando con almohadillas rosas -->  
+                        <path d="M 152 152 L 122 158 C 108 152, 102 168, 118 176 L 155 168 Z" fill="#d6a273"/>  
+                        <circle cx="115" cy="166" r="4" fill="#f472b6" stroke-width="1.5"/>  
+                        <circle cx="109" cy="160" r="2" fill="#f472b6" stroke-width="1"/>  
+                        <circle cx="115" cy="158" r="2" fill="#f472b6" stroke-width="1"/>  
+                        <circle cx="120" cy="161" r="2" fill="#f472b6" stroke-width="1"/>  
+                        <!-- Cabeza y hocico -->  
+                        <path d="M 105 72 C 135 55, 175 75, 168 115 C 162 145, 115 152, 65 142 C 35 135, 35 112, 65 102 Z" fill="#d6a273"/>  
+                        <!-- Oreja delantera -->  
+                        <path d="M 92 78 C 72 48, 82 25, 104 35 C 118 42, 108 68, 102 76 Z" fill="#78350f"/>  
+                        <!-- Nariz -->  
+                        <ellipse cx="48" cy="116" rx="11" ry="8" fill="#451a03"/>  
+                        <!-- Ojos grandes -->  
+                        <circle cx="104" cy="92" r="11" fill="#ffffff"/><circle cx="106" cy="93" r="5.5" fill="#09090b"/><circle cx="104" cy="90" r="2" fill="#ffffff"/>  
+                        <circle cx="126" cy="96" r="11" fill="#ffffff"/><circle cx="128" cy="97" r="5.5" fill="#09090b"/><circle cx="126" cy="94" r="2" fill="#ffffff"/>  
+                        <!-- Sonrisa -->  
+                        <path d="M 92 128 Q 112 138 124 124" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 3. VAQUITA MANCHADA (Imagen 9/11)  
+            cow: {  
+                title: '🐮 Rompecabezas Vaquita',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="165" fill="#38bdf8"/>  
+                    <!-- Nubes -->  
+                    <ellipse cx="65" cy="48" rx="42" ry="18" fill="#ffffff"/>  
+                    <ellipse cx="195" cy="36" rx="48" ry="18" fill="#ffffff"/>  
+                    <ellipse cx="325" cy="52" rx="40" ry="18" fill="#ffffff"/>  
+                    <!-- Colinas verdes -->  
+                    <path d="M 0 155 Q 115 115 235 145 Q 320 120 390 140 L 390 175 L 0 175 Z" fill="#15803d"/>  
+                    <rect x="0" y="165" width="390" height="75" fill="#84cc16"/>  
+                    <ellipse cx="205" cy="222" rx="155" ry="14" fill="#4d7c0f" opacity="0.6"/>  
+  
+                    <!-- VAQUITA -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Ubre rosada -->  
+                        <path d="M 225 172 C 225 192, 265 192, 265 172 Z" fill="#f472b6"/>  
+                        <line x1="236" y1="186" x2="236" y2="195" stroke="#f472b6" stroke-width="4" stroke-linecap="round"/>  
+                        <line x1="254" y1="186" x2="254" y2="195" stroke="#f472b6" stroke-width="4" stroke-linecap="round"/>  
+                        <!-- 4 Patas -->  
+                        <path d="M 135 168 L 135 218 L 152 218 L 155 168 Z" fill="#ffffff"/>  
+                        <path d="M 162 168 L 162 214 L 176 214 L 178 168 Z" fill="#e2e8f0"/>  
+                        <path d="M 262 168 L 262 218 L 280 218 L 282 168 Z" fill="#ffffff"/>  
+                        <path d="M 292 168 L 292 214 L 308 214 L 310 168 Z" fill="#e2e8f0"/>  
+                        <!-- Cuerpo blanco -->  
+                        <path d="M 122 92 C 175 82, 285 82, 315 108 C 325 135, 315 175, 265 175 L 145 175 C 122 175, 112 135, 122 92 Z" fill="#ffffff"/>  
+                        <!-- Manchas marrones -->  
+                        <path d="M 165 88 C 195 86, 235 95, 225 118 C 215 132, 175 125, 165 88 Z" fill="#92400e" stroke="none"/>  
+                        <path d="M 272 115 C 295 115, 312 135, 295 152 C 278 158, 265 138, 272 115 Z" fill="#92400e" stroke="none"/>  
+                        <!-- Cola -->  
+                        <path d="M 315 105 C 335 125, 325 168, 345 188" fill="none" stroke="#1e293b" stroke-width="3"/>  
+                        <path d="M 345 188 C 358 188, 362 204, 348 208 C 338 204, 338 194, 345 188 Z" fill="#92400e"/>  
+                        <!-- Cabeza -->  
+                        <path d="M 75 68 C 95 45, 145 55, 145 95 C 145 128, 95 135, 55 125 Z" fill="#ffffff"/>  
+                        <!-- Mancha en la cara y orejas -->  
+                        <path d="M 78 68 C 95 58, 112 72, 102 92 C 88 96, 75 82, 78 68 Z" fill="#92400e" stroke="none"/>  
+                        <ellipse cx="68" cy="68" rx="16" ry="8" fill="#92400e" transform="rotate(-20 68 68)"/>  
+                        <ellipse cx="148" cy="78" rx="18" ry="8" fill="#ffffff" transform="rotate(15 148 78)"/>  
+                        <!-- Hocico rosado -->  
+                        <ellipse cx="58" cy="112" rx="28" ry="18" fill="#f9a8d4"/>  
+                        <circle cx="48" cy="112" r="3.5" fill="#831843"/><circle cx="68" cy="114" r="3.5" fill="#831843"/>  
+                        <!-- Ojos -->  
+                        <circle cx="105" cy="74" r="7" fill="#ffffff"/><circle cx="106" cy="74" r="3" fill="#09090b"/>  
+                        <circle cx="122" cy="76" r="7" fill="#ffffff"/><circle cx="123" cy="76" r="3" fill="#09090b"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 4. OSITO CON BARRIL DE MIEL (Imagen 8/11)  
+            bear: {  
+                title: '🐻 Rompecabezas Osito',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="175" fill="#38bdf8"/>  
+                    <!-- Tronco de árbol grande atrás -->  
+                    <rect x="245" y="0" width="48" height="165" fill="#78350f" stroke="#451a03" stroke-width="2.5"/>  
+                    <path d="M 293 65 Q 335 65 345 35" fill="none" stroke="#78350f" stroke-width="14" stroke-linecap="round"/>  
+                    <!-- Copa de hojas -->  
+                    <path d="M 110 0 C 125 45, 195 55, 245 35 C 285 65, 365 55, 390 25 L 390 0 Z" fill="#84cc16" stroke="#3f6212" stroke-width="2"/>  
+                    <!-- Arbustos y suelo -->  
+                    <path d="M 0 165 C 45 125, 135 125, 185 155 C 245 115, 335 125, 390 155 L 390 185 L 0 185 Z" fill="#65a30d"/>  
+                    <rect x="0" y="175" width="390" height="65" fill="#a16207"/>  
+  
+                    <!-- BARRIL DE MIEL -->  
+                    <g transform="translate(205, 178)" stroke="#1e293b" stroke-width="2.5">  
+                        <ellipse cx="0" cy="0" rx="34" ry="42" fill="#b45309"/>  
+                        <ellipse cx="0" cy="-36" rx="26" ry="8" fill="#facc15"/>  
+                        <!-- Miel chorreando -->  
+                        <path d="M -18 -34 C -22 -10, -14 15, -18 28 C -20 34, -12 34, -12 24 C -10 5, -6 -10, -4 -30 Z" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>  
+                        <ellipse cx="-24" cy="44" rx="22" ry="5" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>  
+                    </g>  
+  
+                    <!-- OSITO -->  
+                    <g transform="translate(95, 132)" stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Cuerpo -->  
+                        <ellipse cx="0" cy="32" rx="48" ry="58" fill="#a16207"/>  
+                        <!-- Pecho crema -->  
+                        <polygon points="-24,-18 24,-18 12,12 0,4 -12,12" fill="#fde68a" stroke="none"/>  
+                        <!-- Patas -->  
+                        <ellipse cx="-26" cy="88" rx="18" ry="9" fill="#a16207"/>  
+                        <ellipse cx="26" cy="88" rx="18" ry="9" fill="#a16207"/>  
+                        <!-- Manitos juntas tímidas -->  
+                        <path d="M -38 15 C -38 38, -12 45, 0 38" fill="none" stroke="#1e293b" stroke-width="3"/>  
+                        <path d="M 38 15 C 38 38, 12 45, 0 38" fill="none" stroke="#1e293b" stroke-width="3"/>  
+                        <!-- Orejas -->  
+                        <circle cx="-32" cy="-86" r="13" fill="#a16207"/>  
+                        <circle cx="32" cy="-86" r="13" fill="#a16207"/>  
+                        <!-- Cabeza -->  
+                        <circle cx="0" cy="-56" r="42" fill="#a16207"/>  
+                        <!-- Hocico crema -->  
+                        <ellipse cx="4" cy="-46" rx="22" ry="16" fill="#fde68a"/>  
+                        <ellipse cx="4" cy="-52" rx="8" ry="5" fill="#451a03"/>  
+                        <!-- Ojos -->  
+                        <circle cx="-10" cy="-68" r="6" fill="#ffffff"/><circle cx="-9" cy="-68" r="3" fill="#09090b"/>  
+                        <circle cx="12" cy="-68" r="6" fill="#ffffff"/><circle cx="13" cy="-68" r="3" fill="#09090b"/>  
+                        <!-- Sonrisa -->  
+                        <path d="M -4 -38 Q 10 -34 18 -44" fill="none" stroke="#1e293b" stroke-width="2.5" stroke-linecap="round"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 5. ZORRITO NARANJA (Imagen 7/11)  
+            fox: {  
+                title: '🦊 Rompecabezas Zorrito',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="170" fill="#60a5fa"/>  
+                    <!-- Árboles del bosque -->  
+                    <rect x="135" y="15" width="36" height="150" fill="#78350f"/>  
+                    <circle cx="152" cy="35" r="55" fill="#84cc16"/>  
+                    <rect x="315" y="45" width="24" height="120" fill="#78350f"/>  
+                    <circle cx="325" cy="42" r="48" fill="#a3e635"/>  
+                    <!-- Pradera -->  
+                    <rect x="0" y="160" width="390" height="80" fill="#65a30d"/>  
+                    <ellipse cx="205" cy="218" rx="145" ry="14" fill="#3f6212" opacity="0.6"/>  
+  
+                    <!-- ZORRITO -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Cola esponjosa con punta blanca -->  
+                        <path d="M 122 155 C 75 165, 25 145, 18 112 C 55 112, 95 125, 125 142 Z" fill="#f97316"/>  
+                        <path d="M 55 116 C 38 112, 24 112, 18 112 C 22 132, 38 146, 58 152 L 52 138 L 62 132 L 52 124 Z" fill="#ffffff" stroke="none"/>  
+                        <!-- Patas -->  
+                        <path d="M 135 175 L 132 218 L 148 218 L 152 175 Z" fill="#f97316"/>  
+                        <path d="M 162 175 L 160 212 L 175 212 L 178 175 Z" fill="#ea580c"/>  
+                        <path d="M 248 175 L 248 220 L 264 220 L 264 175 Z" fill="#f97316"/>  
+                        <path d="M 272 162 L 292 178 L 282 195 L 265 178 Z" fill="#f97316"/>  
+                        <!-- Cuerpo -->  
+                        <ellipse cx="202" cy="156" rx="75" ry="26" fill="#f97316"/>  
+                        <!-- Pecho blanco -->  
+                        <path d="M 245 145 L 285 145 L 275 168 L 265 162 L 255 170 Z" fill="#ffffff"/>  
+                        <!-- Cabeza alargada -->  
+                        <path d="M 255 112 C 285 102, 325 122, 362 135 C 335 152, 285 152, 252 138 Z" fill="#f97316"/>  
+                        <!-- Orejas puntiagudas -->  
+                        <polygon points="258,112 254,82 274,104" fill="#f97316"/>  
+                        <polygon points="282,110 296,82 298,108" fill="#f97316"/>  
+                        <!-- Nariz y ojos -->  
+                        <circle cx="362" cy="135" r="5" fill="#1e293b"/>  
+                        <circle cx="288" cy="120" r="6" fill="#ffffff"/><circle cx="290" cy="120" r="2.8" fill="#09090b"/>  
+                        <circle cx="304" cy="122" r="6" fill="#ffffff"/><circle cx="306" cy="122" r="2.8" fill="#09090b"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 6. MORSA EN EL HIELO (Imagen 4/11)  
+            walrus: {  
+                title: '🦭 Rompecabezas Morsa',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="175" fill="#93c5fd"/>  
+                    <!-- Montañas heladas -->  
+                    <polygon points="0,165 95,65 195,165" fill="#dbeafe"/>  
+                    <polygon points="165,165 275,75 390,165" fill="#eff6ff"/>  
+                    <!-- Suelo de nieve -->  
+                    <rect x="0" y="165" width="390" height="75" fill="#f8fafc"/>  
+                    <ellipse cx="165" cy="225" rx="95" ry="12" fill="#cbd5e1"/>  
+  
+                    <!-- MORSA -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Cuerpo y cola -->  
+                        <path d="M 105 95 C 85 155, 95 222, 165 222 C 215 222, 255 185, 295 152 L 325 135 L 285 112 L 268 128 C 245 148, 215 158, 198 135 L 185 88 Z" fill="#64748b"/>  
+                        <!-- Aletas delanteras -->  
+                        <path d="M 118 142 C 122 165, 145 182, 165 185" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>  
+                        <path d="M 185 142 C 182 165, 162 182, 145 185" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>  
+                        <!-- Cabeza -->  
+                        <ellipse cx="145" cy="66" rx="44" ry="38" fill="#64748b"/>  
+                        <!-- Bigotes blancos y colmillos -->  
+                        <path d="M 122 86 L 118 132 L 132 90 Z" fill="#ffffff"/>  
+                        <path d="M 162 86 L 166 132 L 152 90 Z" fill="#ffffff"/>  
+                        <!-- Mejillas del hocico -->  
+                        <ellipse cx="132" cy="82" rx="16" ry="11" fill="#94a3b8"/>  
+                        <ellipse cx="158" cy="82" rx="16" ry="11" fill="#94a3b8"/>  
+                        <!-- Nariz marrón -->  
+                        <ellipse cx="145" cy="72" rx="10" ry="6" fill="#9a3412"/>  
+                        <!-- Ojos -->  
+                        <circle cx="134" cy="54" r="7" fill="#ffffff"/><circle cx="135" cy="54" r="3" fill="#09090b"/>  
+                        <circle cx="154" cy="54" r="7" fill="#ffffff"/><circle cx="153" cy="54" r="3" fill="#09090b"/>  
+                        <!-- Pelitos de bigote -->  
+                        <line x1="115" y1="78" x2="88" y2="74" stroke-width="1.8"/><line x1="115" y1="84" x2="88" y2="86" stroke-width="1.8"/>  
+                        <line x1="175" y1="78" x2="202" y2="74" stroke-width="1.8"/><line x1="175" y1="84" x2="202" y2="86" stroke-width="1.8"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 7. ERIZO CON MANZANA (Imagen 5/11)  
+            hedgehog: {  
+                title: '🦔 Rompecabezas Erizo',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="175" fill="#a3e635"/>  
+                    <!-- Árboles -->  
+                    <rect x="65" y="45" width="26" height="130" fill="#78350f"/>  
+                    <rect x="295" y="55" width="24" height="120" fill="#78350f"/>  
+                    <rect x="0" y="170" width="390" height="70" fill="#65a30d"/>  
+                    <ellipse cx="205" cy="222" rx="135" ry="12" fill="#3f6212" opacity="0.6"/>  
+  
+                    <!-- MANZANA EN EL LOMO -->  
+                    <g transform="translate(185, 65)" stroke="#1e293b" stroke-width="2.5">  
+                        <path d="M 0 -16 C -18 -24, -32 -6, -24 16 C -18 28, -4 28, 0 22 Z" fill="#ef4444"/>  
+                        <path d="M 0 -16 C 18 -24, 32 -6, 24 16 C 18 28, 4 28, 0 22 Z" fill="#84cc16"/>  
+                        <path d="M 0 -16 L 4 -28" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>  
+                    </g>  
+  
+                    <!-- ERIZO -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Patitas -->  
+                        <ellipse cx="145" cy="215" rx="12" ry="6" fill="#d97706"/>  
+                        <ellipse cx="185" cy="218" rx="12" ry="6" fill="#d97706"/>  
+                        <ellipse cx="265" cy="215" rx="12" ry="6" fill="#d97706"/>  
+                        <!-- Púas amarillas arriba -->  
+                        <path d="M 118 145 C 122 82, 285 75, 315 145 C 325 178, 295 212, 225 212 L 135 212 Z" fill="#facc15"/>  
+                        <!-- Cuerpo y carita naranja -->  
+                        <path d="M 125 135 C 175 135, 295 135, 312 162 C 318 195, 275 215, 195 215 C 135 215, 95 198, 55 188 C 85 168, 108 148, 125 135 Z" fill="#f59e0b"/>  
+                        <!-- Nariz roja -->  
+                        <circle cx="55" cy="186" r="10" fill="#dc2626"/>  
+                        <!-- Ojos y sonrisa -->  
+                        <circle cx="122" cy="162" r="7" fill="#ffffff"/><circle cx="121" cy="162" r="3" fill="#09090b"/>  
+                        <circle cx="142" cy="162" r="7" fill="#ffffff"/><circle cx="141" cy="162" r="3" fill="#09090b"/>  
+                        <path d="M 148 182 Q 168 195 182 178 Z" fill="#ffffff"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 8. TUCÁN EN LA RAMA (Imagen 6/11)  
+            toucan: {  
+                title: '🦜 Rompecabezas Tucán',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="240" fill="#38bdf8"/>  
+                    <!-- Líneas de viento -->  
+                    <path d="M 0 35 Q 95 25 185 45 M 0 65 Q 85 55 165 75" fill="none" stroke="#bae6fd" stroke-width="6" stroke-linecap="round"/>  
+                    <!-- Tronco a la derecha y rama -->  
+                    <rect x="305" y="0" width="85" height="240" fill="#92400e" stroke="#451a03" stroke-width="2.5"/>  
+                    <path d="M 0 215 Q 165 185 315 195 L 315 240 L 0 240 Z" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>  
+  
+                    <!-- TUCÁN -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Cola negra -->  
+                        <polygon points="122,145 62,175 78,205 135,165" fill="#27272a"/>  
+                        <!-- Patas largas -->  
+                        <path d="M 195 165 L 175 198 M 225 165 L 215 205" stroke="#84cc16" stroke-width="4" stroke-linecap="round"/>  
+                        <!-- Cuerpo negro -->  
+                        <path d="M 185 35 C 245 25, 285 85, 265 145 C 245 182, 165 178, 122 145 C 145 105, 165 55, 185 35 Z" fill="#27272a"/>  
+                        <!-- Pecho blanco -->  
+                        <path d="M 192 52 C 235 48, 258 95, 242 135 C 215 142, 185 125, 185 95 Z" fill="#ffffff"/>  
+                        <!-- Gran Pico Arcoíris -->  
+                        <path d="M 192 48 C 125 45, 78 95, 72 152 C 115 132, 165 112, 198 92 Z" fill="#facc15"/>  
+                        <path d="M 92 112 C 78 128, 72 142, 72 152 C 88 145, 102 136, 112 128 Z" fill="#dc2626"/>  
+                        <path d="M 178 48 C 195 48, 205 68, 195 92 L 178 88 Z" fill="#ea580c"/>  
+                        <!-- Ojo amarillo y azul -->  
+                        <circle cx="212" cy="54" r="11" fill="#facc15"/>  
+                        <circle cx="210" cy="54" r="6" fill="#ffffff"/>  
+                        <circle cx="209" cy="54" r="3" fill="#09090b"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 9. AUTITO ROJO SONRIENTE (Imagen 3/11)  
+            car: {  
+                title: '🚗 Rompecabezas Autito',  
+                draw: () => `  
+                    <!-- Asfalto y vereda -->  
+                    <rect x="0" y="0" width="390" height="240" fill="#64748b"/>  
+                    <path d="M 0 0 L 145 0 L 0 95 Z" fill="#94a3b8"/>  
+                    <path d="M 0 115 Q 195 35 390 115" fill="none" stroke="#facc15" stroke-width="6" stroke-dasharray="16 12"/>  
+  
+                    <!-- Humito del caño de escape -->  
+                    <g fill="#ffffff" stroke="#475569" stroke-width="2">  
+                        <circle cx="255" cy="175" r="16"/><circle cx="282" cy="172" r="18"/>  
+                        <circle cx="312" cy="176" r="15"/><circle cx="338" cy="174" r="12"/>  
+                    </g>  
+  
+                    <!-- AUTITO ROJO -->  
+                    <g transform="translate(155, 125)" stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Ruedas -->  
+                        <rect x="-78" y="48" width="28" height="24" rx="5" fill="#1e293b"/>  
+                        <rect x="48" y="48" width="28" height="24" rx="5" fill="#1e293b"/>  
+                        <!-- Espejos -->  
+                        <ellipse cx="-92" cy="-22" rx="12" ry="8" fill="#dc2626"/>  
+                        <ellipse cx="92" cy="-22" rx="12" ry="8" fill="#dc2626"/>  
+                        <!-- Techo y carrocería -->  
+                        <path d="M -72 -15 C -68 -78, 68 -78, 72 -15 C 95 -10, 102 25, 92 48 L -92 48 C -102 25, -95 -10, -72 -15 Z" fill="#dc2626"/>  
+                        <!-- Parabrisas celeste con ojitos -->  
+                        <path d="M -58 -15 C -55 -62, 55 -62, 58 -15 Z" fill="#bae6fd"/>  
+                        <ellipse cx="-16" cy="-32" rx="14" ry="16" fill="#ffffff"/>  
+                        <circle cx="-12" cy="-30" r="7" fill="#09090b"/><circle cx="-14" cy="-33" r="2.5" fill="#ffffff"/>  
+                        <ellipse cx="16" cy="-32" rx="14" ry="16" fill="#ffffff"/>  
+                        <circle cx="12" cy="-30" r="7" fill="#09090b"/><circle cx="10" cy="-33" r="2.5" fill="#ffffff"/>  
+                        <!-- Ceja pícara -->  
+                        <line x1="2" y1="-52" x2="34" y2="-56" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>  
+                        <!-- Faros -->  
+                        <circle cx="-62" cy="16" r="13" fill="#e2e8f0"/><circle cx="-62" cy="16" r="8" fill="#7dd3fc"/>  
+                        <circle cx="62" cy="16" r="13" fill="#e2e8f0"/><circle cx="62" cy="16" r="8" fill="#7dd3fc"/>  
+                        <!-- Paragolpes cromado y sonrisa -->  
+                        <path d="M -96 34 Q 0 46 96 34 L 92 52 Q 0 64 -92 52 Z" fill="#e2e8f0"/>  
+                        <path d="M -32 54 Q 0 66 32 54" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>  
+                    </g>  
+                `  
+            },  
+  
+            // 10. PINGÜINO ALEGRE (Imagen 2/11)  
+            penguin: {  
+                title: '🐧 Rompecabezas Pingüino',  
+                draw: () => `  
+                    <rect x="0" y="0" width="390" height="175" fill="#60a5fa"/>  
+                    <path d="M 0 165 Q 95 135 195 165 Q 295 125 390 155 L 390 185 L 0 185 Z" fill="#dbeafe"/>  
+                    <rect x="0" y="175" width="390" height="65" fill="#eff6ff"/>  
+                    <ellipse cx="195" cy="222" rx="125" ry="12" fill="#bfdbfe"/>  
+  
+                    <!-- PINGÜINO -->  
+                    <g stroke="#1e293b" stroke-width="3" stroke-linejoin="round">  
+                        <!-- Patitas naranjas -->  
+                        <polygon points="125,205 78,215 95,224 135,215" fill="#f97316"/>  
+                        <polygon points="245,205 295,215 278,224 235,215" fill="#f97316"/>  
+                        <!-- Aleta trasera levantada -->  
+                        <path d="M 225 88 C 255 68, 265 35, 255 18 C 278 38, 282 82, 245 108 Z" fill="#334155"/>  
+                        <!-- Cuerpo gris oscuro -->  
+                        <path d="M 135 28 C 165 15, 215 45, 245 108 C 265 155, 255 208, 185 212 C 115 215, 95 175, 118 115 L 125 55 Z" fill="#334155"/>  
+                        <!-- Pancita blanca -->  
+                        <path d="M 145 85 C 185 85, 225 125, 222 175 C 218 205, 145 208, 118 178 C 102 155, 118 115, 145 85 Z" fill="#ffffff"/>  
+                        <!-- Aleta izquierda -->  
+                        <path d="M 122 118 C 95 112, 72 115, 62 108 C 78 128, 98 135, 118 132 Z" fill="#334155"/>  
+                        <!-- Pico naranja abierto sonriendo -->  
+                        <path d="M 135 45 C 102 52, 72 72, 62 88 C 85 82, 115 68, 138 58 Z" fill="#f59e0b"/>  
+                        <path d="M 135 45 C 155 68, 165 95, 148 108 C 128 95, 118 75, 135 45 Z" fill="#ffffff"/>  
+                        <!-- Ojito -->  
+                        <circle cx="132" cy="36" r="5" fill="#ffffff"/><circle cx="131" cy="36" r="2.5" fill="#09090b"/>  
+                    </g>  
+                `  
+            }  
+        };  
+  
+        // ==================== INICIALIZACIÓN Y RENDER ====================  
+        function loadPuzzle(id) {  
+            currentPuzzleId = id;  
+            const puz = puzzlesData[id];  
+            targets = [];  
+            placedCount = 0;  
+  
+            document.getElementById('puzzle-title').textContent = puz.title;  
+            document.getElementById('progress-badge').textContent = '0 / 6';  
+            document.getElementById('win-banner').classList.add('hidden');  
+            boardContainer.classList.remove('board-win');  
+  
+            // Resaltar botón activo  
+            document.querySelectorAll('.puz-btn').forEach(btn => {  
+                if (btn.getAttribute('data-id') === id) {  
+                    btn.className = 'puz-btn py-1 px-1 rounded-xl text-[10px] font-bold bg-white shadow text-amber-600 ring-2 ring-amber-400 transition flex flex-col items-center';  
+                } else {  
+                    btn.className = 'puz-btn py-1 px-1 rounded-xl text-[10px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center';  
+                }  
+            });  
+  
+            // 1. Cargar la ilustración maestra en <defs> (se usa tanto en gris abajo como recortada en color arriba)  
+            masterArtwork.innerHTML = puz.draw();  
+  
+            // 2. Limpiar capas  
+            placedLayer.innerHTML = '';  
+            dragLayer.innerHTML = '';  
+  
+            // 3. Preparar los 6 destinos del tablero inferior  
+            boardSlots.forEach(slot => {  
+                targets.push({  
+                    idx: slot.idx,  
+                    x: slot.x,  
+                    y: slot.y,  
+                    occupied: false  
+                });  
+            });  
+  
+            // 4. Mezclar el orden de las 6 piezas y colocarlas en la bandeja superior  
+            const shuffledIndices = [0, 1, 2, 3, 4, 5].sort(() => Math.random() - 0.5);  
+  
+            shuffledIndices.forEach((tileIdx, trayIdx) => {  
+                const slot = boardSlots[tileIdx];  
+                const tray = traySlots[trayIdx];  
+  
+                // Offset interno del recorte para que la pieza quede en (0, 0) de su grupo  
+                const cropOffsetX = -slot.col * 130;  
+                const cropOffsetY = -slot.row * 120;  
+  
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');  
+                g.setAttribute('class', 'puzzle-piece');  
+                g.setAttribute('data-tile-idx', tileIdx);  
+                g.setAttribute('data-home-x', tray.x);  
+                g.setAttribute('data-home-y', tray.y);  
+                g.setAttribute('transform', `translate(${tray.x}, ${tray.y})`);  
+                g.setAttribute('filter', 'url(#pieceShadow)');  
+                g.innerHTML = `  
+                    <g transform="translate(${cropOffsetX}, ${cropOffsetY})" clip-path="url(#tile-clip-${tileIdx})" pointer-events="none">  
+                        <use href="#master-artwork"/>  
+                    </g>  
+                    <!-- Capa táctil sólida transparente para agarrar fácil desde cualquier punto de la pieza -->  
+                    <rect class="tile-border" x="0" y="0" width="130" height="120" fill="transparent" stroke="#ffffff" stroke-width="2"/>  
+                `;  
+  
+                g.addEventListener('pointerdown', startDrag);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== MOTOR DE ARRASTRE Y ENCAJE (POINTER EVENTS PARA CELU) ====================  
+        function getSVGPoint(evt) {  
+            const pt = svg.createSVGPoint();  
+            pt.x = evt.clientX;  
+            pt.y = evt.clientY;  
+            return pt.matrixTransform(svg.getScreenCTM().inverse());  
+        }  
+  
+        function startDrag(evt) {  
+            if (evt.currentTarget.classList.contains('puzzle-placed')) return;  
+            evt.preventDefault();  
+            initAudio();  
+  
+            selectedTile = evt.currentTarget;  
+            selectedTile.setPointerCapture(evt.pointerId);  
+            dragLayer.appendChild(selectedTile);  
+  
+            const coord = getSVGPoint(evt);  
+            const transform = selectedTile.transform.baseVal.getItem(0);  
+            offset.x = coord.x - transform.matrix.e;  
+            offset.y = coord.y - transform.matrix.f;  
+  
+            selectedTile.setAttribute('transform', `translate(${transform.matrix.e}, ${transform.matrix.f}) scale(1.06)`);  
+        }  
+  
+        function drag(evt) {  
+            if (!selectedTile) return;  
+            evt.preventDefault();  
+            const coord = getSVGPoint(evt);  
+            selectedTile.setAttribute('transform', `translate(${coord.x - offset.x}, ${coord.y - offset.y}) scale(1.06)`);  
+        }  
+  
+        function endDrag(evt) {  
+            if (!selectedTile) return;  
+            if (evt && evt.pointerId && selectedTile.hasPointerCapture(evt.pointerId)) {  
+                selectedTile.releasePointerCapture(evt.pointerId);  
+            }  
+  
+            const transform = selectedTile.transform.baseVal.getItem(0);  
+            const currentX = transform.matrix.e;  
+            const currentY = transform.matrix.f;  
+            const tileIdx = parseInt(selectedTile.getAttribute('data-tile-idx'), 10);  
+  
+            const target = targets.find(t => t.idx === tileIdx && !t.occupied);  
+            let matched = false;  
+  
+            if (target) {  
+                const dist = Math.hypot(currentX - target.x, currentY - target.y);  
+                if (dist < 65) { // Imán más amplio y cómodo para el dedo  
+                    matched = true;  
+                }  
+            }  
+  
+            if (matched) {  
+                target.occupied = true;  
+                const tileToSettle = selectedTile;  
+  
+                // Quitar borde blanco grueso al encajar para que la imagen se una perfecta  
+                const border = tileToSettle.querySelector('.tile-border');  
+                if (border) {  
+                    border.setAttribute('stroke', '#334155');  
+                    border.setAttribute('stroke-width', '0.8');  
+                }  
+  
+                // Encaje directo sin saltos  
+                tileToSettle.setAttribute('transform', `translate(${target.x}, ${target.y}) scale(1.04)`);  
+                setTimeout(() => {  
+                    tileToSettle.setAttribute('transform', `translate(${target.x}, ${target.y}) scale(1)`);  
+                }, 120);  
+  
+                tileToSettle.classList.remove('puzzle-piece');  
+                tileToSettle.classList.add('puzzle-placed');  
+                tileToSettle.removeAttribute('filter');  
+  
+                playSnapSound();  
+                placedCount++;  
+                document.getElementById('progress-badge').textContent = `${placedCount} / 6`;  
+  
+                if (placedCount === 6) {  
+                    playWinSound();  
+                    boardContainer.classList.add('board-win');  
+                    setTimeout(() => {  
+                        document.getElementById('win-banner').classList.remove('hidden');  
+                    }, 350);  
+                }  
+            } else {  
+                const homeX = selectedTile.getAttribute('data-home-x');  
+                const homeY = selectedTile.getAttribute('data-home-y');  
+                selectedTile.setAttribute('transform', `translate(${homeX}, ${homeY}) scale(1)`);  
+            }  
+  
+            selectedTile = null;  
+        }  
+  
+        function resetPuzzle() {  
+            loadPuzzle(currentPuzzleId);  
+        }  
+  
+        function nextPuzzle() {  
+            const nextIdx = (puzzleOrder.indexOf(currentPuzzleId) + 1) % puzzleOrder.length;  
+            loadPuzzle(puzzleOrder[nextIdx]);  
+        }  
+  
+        window.addEventListener('pointermove', drag, { passive: false });  
+        window.addEventListener('pointerup', endDrag);  
+        window.addEventListener('pointercancel', endDrag);  
+  
+        window.onload = () => loadPuzzle('pig');  
+    </script>  
+</body>  
+</html>

@@ -1,0 +1,1320 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🧩 Laberintos Mágicos Infantil - Lumen Kids</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil amigable -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #ecfdf5;
+      touch-action: none;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between select-none touch-none bg-gradient-to-b from-[#d1fae5] via-[#fef9c3] to-[#e0f2fe]">
+
+  <!-- ==================== 1. BARRA SUPERIOR COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/92 backdrop-blur-md border-b border-emerald-200/85 shadow-2xs">
+    <div class="max-w-3xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Dificultad ('🌱 Fácil', '⭐ Medio', '🚀 Desafío'), '🔄 Nuevo' y Sonido -->
+      <div class="flex items-center justify-between gap-1">
+        <div class="flex items-center gap-1 min-w-0">
+          <span id="header-emoji" class="text-lg shrink-0">🐰</span>
+          <h1 class="font-title text-sm sm:text-base font-bold text-emerald-950 tracking-tight truncate">
+            Laberintos Mágicos
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- Selector de 3 Niveles de Dificultad -->
+          <div class="inline-flex rounded-full bg-amber-100/95 p-0.5 border border-amber-300 shadow-2xs">
+            <button data-diff="7" class="diff-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-slate-950 shadow-2xs">
+              🌱 Fácil
+            </button>
+            <button data-diff="11" class="diff-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-bold text-amber-950/80 hover:text-slate-950">
+              ⭐ Medio
+            </button>
+            <button data-diff="15" class="diff-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-bold text-amber-950/80 hover:text-slate-950">
+              🚀 Desafío
+            </button>
+          </div>
+
+          <!-- Botón Nuevo Laberinto -->
+          <button id="btn-new-maze" title="Generar nuevo laberinto" class="pill-btn px-2 py-1 rounded-full bg-emerald-200 hover:bg-emerald-300 border border-emerald-400 text-emerald-950 text-[11px] font-extrabold shadow-2xs">
+            🔄 Nuevo
+          </button>
+
+          <!-- Toggle de Sonido -->
+          <button id="btn-mute" aria-label="Silenciar o activar sonido" title="Sonido" class="pill-btn w-7 h-7 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-rose-900 flex items-center justify-center text-xs shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: 3 Temáticas ('🐰 Bosque', '🚀 Espacio', '🐠 Océano') -->
+      <nav aria-label="Temáticas del laberinto" class="grid grid-cols-3 gap-1.5">
+        <button data-theme="forest" class="theme-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-emerald-400 text-slate-950 shadow-2xs truncate">
+          <span>🐰</span><span>Bosque</span>
+        </button>
+        <button data-theme="space" class="theme-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🚀</span><span>Espacio</span>
+        </button>
+        <button data-theme="ocean" class="theme-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🐠</span><span>Océano</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO CENTRAL RESPONSIVE (CANVAS 2D) ==================== -->
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-3xl mx-auto relative flex items-center justify-center p-1.5 overflow-hidden" style="min-height: 300px;">
+    <canvas id="maze-canvas" class="block w-full h-full touch-none cursor-pointer"></canvas>
+
+    <!-- Banner festivo flotante al completar el laberinto -->
+    <div id="win-overlay" class="hidden absolute inset-x-4 bottom-3 z-20 px-4 py-2.5 rounded-3xl bg-white/95 backdrop-blur-md border-4 border-amber-400 shadow-lg flex-col sm:flex-row items-center justify-between gap-2">
+      <div class="flex items-center gap-2 text-center sm:text-left">
+        <span class="text-2xl">🎉</span>
+        <div>
+          <p class="font-title text-sm sm:text-base font-bold text-slate-950">¡Llegaste a la meta!</p>
+          <p id="win-stars-summary" class="text-xs font-extrabold text-amber-800">¡Juntaste todas las estrellitas!</p>
+        </div>
+      </div>
+      <button id="btn-next-maze" class="pill-btn px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 border-b-4 border-emerald-500 font-title text-sm font-bold text-slate-950 shadow-xs shrink-0">
+        ¡Otro Laberinto! ✨
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== 3. BARRA INFERIOR COMPACTA ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3.5 sm:pb-4 bg-white/95 backdrop-blur-md border-t border-emerald-200/85 shadow-inner">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <!-- Contador de estrellitas recolectadas -->
+      <div class="shrink-0 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-300 shadow-2xs flex items-center gap-1.5" title="Estrellitas recolectadas">
+        <span class="text-base">⭐</span>
+        <span id="stars-counter" class="font-title text-sm sm:text-base font-bold text-amber-950">0 / 3</span>
+      </div>
+
+      <!-- Botón '💡 Pista Mágica' -->
+      <button id="btn-magic-hint" class="pill-btn flex-1 py-2.5 px-3 rounded-2xl font-title text-xs sm:text-sm font-bold text-slate-950 bg-gradient-to-r from-amber-200 via-yellow-200 to-pink-200 border-b-4 border-amber-400 shadow-xs flex items-center justify-center gap-1.5 truncate">
+        <span>💡</span>
+        <span>Pista Mágica</span>
+        <span>✨</span>
+      </button>
+
+      <!-- Controles direccionales táctiles grandes para tocar con el pulgar -->
+      <div class="shrink-0 flex items-center gap-1">
+        <button data-dir="left" aria-label="Izquierda" class="dpad-btn pill-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 hover:bg-sky-200 border-b-2 border-sky-400 text-slate-900 font-extrabold text-sm flex items-center justify-center shadow-2xs">
+          ◀
+        </button>
+        <div class="flex flex-col gap-1">
+          <button data-dir="up" aria-label="Arriba" class="dpad-btn pill-btn w-9 h-7 sm:w-10 sm:h-8 rounded-xl bg-sky-100 hover:bg-sky-200 border-b-2 border-sky-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-2xs">
+            ▲
+          </button>
+          <button data-dir="down" aria-label="Abajo" class="dpad-btn pill-btn w-9 h-7 sm:w-10 sm:h-8 rounded-xl bg-sky-100 hover:bg-sky-200 border-b-2 border-sky-400 text-slate-900 font-extrabold text-xs flex items-center justify-center shadow-2xs">
+            ▼
+          </button>
+        </div>
+        <button data-dir="right" aria-label="Derecha" class="dpad-btn pill-btn w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 hover:bg-sky-200 border-b-2 border-sky-400 text-slate-900 font-extrabold text-sm flex items-center justify-center shadow-2xs">
+          ▶
+        </button>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * LABERINTOS MÁGICOS INFANTIL - LUMEN KIDS
+     * Aplicación web educativa e interactiva en un único archivo HTML5 autónomo.
+     * - Visibilidad garantizada desde el instante 0: resizeCanvas() con fallback inmediato
+     *   (window.innerWidth y window.innerHeight * 0.72) y renderizado síncrono inicial antes
+     *   del primer requestAnimationFrame.
+     * - Generador procedural de laberintos perfectos (Recursive Backtracker) con solución
+     *   garantizada en 3 dificultades ('🌱 Fácil' 7x7, '⭐ Medio' 11x11, '🚀 Desafío' 15x15).
+     * - 3 Temáticas ilustradas en Canvas 2D:
+     *   * '🐰 Bosque': Conejito kawaii buscando la Zanahoria Dorada entre arbustos y florcitas.
+     *   * '🚀 Espacio': Cohetito sonriente viajando hacia el Planeta Dulce entre nebulosas y estrellas.
+     *   * '🐠 Océano': Pececito dorado nadando hacia el Cofre del Tesoro entre corales y burbujas.
+     * - Controles táctiles súper fluidos para niños en celular:
+     *   * Arrastrar directamente con el dedo por el laberinto con asistencia en esquinas
+     *     (si te acercás a una intersección o doblás cerca de un giro, avanza suavemente sin trabarse).
+     *   * Tocar cualquier casilla adyacente o usar los botones direccionales grandes inferiores.
+     * - Audio 100% Web Audio API nativa pura con desbloqueo síncrono y limpieza automática de nodos.
+     */
+
+    const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    const CONFETTI_COLORS = ['#fb7185', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+
+    // Configuración de las 3 temáticas infantiles
+    const MAZE_THEMES = {
+      forest: {
+        name: 'Bosque',
+        heroEmoji: '🐰',
+        frameBg: '#ecfdf5',
+        frameBorder: '#34d399',
+        wallFill: '#4ade80',
+        wallStroke: '#15803d',
+        pathFill: '#fef9c3',
+        trailDot: 'rgba(251, 113, 133, 0.45)',
+        heroMain: '#ffffff',
+        heroAccent: '#fbcfe8',
+        heroStroke: '#be123c',
+        goalHalo: 'rgba(250, 204, 21, 0.55)'
+      },
+      space: {
+        name: 'Espacio',
+        heroEmoji: '🚀',
+        frameBg: '#0f172a',
+        frameBorder: '#818cf8',
+        wallFill: '#312e81',
+        wallStroke: '#6366f1',
+        pathFill: '#1e1b4b',
+        trailDot: 'rgba(56, 189, 248, 0.55)',
+        heroMain: '#f8fafc',
+        heroAccent: '#fb7185',
+        heroStroke: '#0369a1',
+        goalHalo: 'rgba(192, 132, 252, 0.55)'
+      },
+      ocean: {
+        name: 'Océano',
+        heroEmoji: '🐠',
+        frameBg: '#e0f2fe',
+        frameBorder: '#38bdf8',
+        wallFill: '#7dd3fc',
+        wallStroke: '#0369a1',
+        pathFill: '#f0f9ff',
+        trailDot: 'rgba(56, 189, 248, 0.45)',
+        heroMain: '#fb923c',
+        heroAccent: '#fde047',
+        heroStroke: '#9a3412',
+        goalHalo: 'rgba(250, 204, 21, 0.55)'
+      }
+    };
+
+    // Estado global del juego
+    const state = {
+      themeKey: 'forest',       // 'forest' | 'space' | 'ocean'
+      gridSize: 7,              // 7 ('🌱 Fácil') | 11 ('⭐ Medio') | 15 ('🚀 Desafío')
+      isMuted: false,
+
+      // Grilla de celdas: cada celda { r, c, walls: { top, right, bottom, left }, decorSeed }
+      cells: [],
+      player: {
+        r: 0,
+        c: 0,
+        renderR: 0,
+        renderC: 0,
+        facing: 1,
+        hopAnim: 0
+      },
+      goal: { r: 6, c: 6 },
+      visitedTrail: [],         // [{ r, c }] recorrido realizado
+      collectibleStars: [],     // [{ r, c, collected: boolean, bobPhase }]
+      solutionPath: [],         // Camino óptimo calculado con BFS
+      hintTimer: 0,             // > 0 ilumina el sendero mágico dorado
+      hasWon: false,
+
+      // Partículas y confeti
+      sparkles: [],
+      confetti: [],
+
+      // Control táctil por arrastre
+      isDragging: false,
+      stepCount: 0
+    };
+
+    // ==================== MOTOR DE AUDIO 100% WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let audioUnlocked = false;
+
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-18, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuffer;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+          silentSrc.onended = () => {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    function playStepPopSound(stepIdx = 0) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      try {
+        const now = audioCtx.currentTime;
+        const freq = PENTATONIC_FREQS[stepIdx % PENTATONIC_FREQS.length];
+        const dur = 0.12;
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.15, now + 0.006);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        osc.connect(env);
+        env.connect(masterCompressor);
+        osc.start(now);
+        osc.stop(now + dur + 0.01);
+
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          try {
+            osc.disconnect();
+            env.disconnect();
+          } catch (e) {}
+        };
+        osc.onended = cleanup;
+        setTimeout(cleanup, (dur + 0.08) * 1000);
+      } catch (e) {}
+    }
+
+    function playChimeSequence(type = 'star') {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      const notes = type === 'win'
+        ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+        : type === 'hint'
+          ? [659.25, 880.00, 1174.66]
+          : [783.99, 1046.50, 1318.51];
+
+      notes.forEach((f, idx) => {
+        try {
+          const delay = idx * 0.065;
+          const now = audioCtx.currentTime + delay;
+          const decay = type === 'win' ? 0.68 : 0.45;
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.19, now + 0.01);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.01 + decay);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          osc.connect(env);
+          env.connect(masterCompressor);
+          osc.start(now);
+          osc.stop(now + 0.02 + decay);
+
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch (e) {}
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (delay + decay + 0.12) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    // ==================== GENERADOR DE LABERINTOS PERFECTOS (RECURSIVE BACKTRACKER) ====================
+
+    function generateMaze(size = state.gridSize) {
+      state.gridSize = size;
+      state.hasWon = false;
+      state.hintTimer = 0;
+      state.isDragging = false;
+      state.stepCount = 0;
+      state.sparkles = [];
+      state.confetti = [];
+
+      const winOverlay = document.getElementById('win-overlay');
+      if (winOverlay) {
+        winOverlay.classList.add('hidden');
+        winOverlay.classList.remove('flex');
+      }
+
+      // 1. Inicializar grilla N x N con todas las paredes cerradas
+      const cells = Array.from({ length: size }, (_, r) =>
+        Array.from({ length: size }, (__, c) => ({
+          r,
+          c,
+          visited: false,
+          walls: { top: true, right: true, bottom: true, left: true },
+          decorSeed: (r * 17 + c * 31) % 7
+        }))
+      );
+
+      // 2. Recursive Backtracker iterativo para garantizar solución única y sin ciclos cerrados
+      const stack = [cells[0][0]];
+      cells[0][0].visited = true;
+
+      while (stack.length > 0) {
+        const current = stack[stack.length - 1];
+        const neighbors = [];
+
+        if (current.r > 0 && !cells[current.r - 1][current.c].visited) {
+          neighbors.push({ cell: cells[current.r - 1][current.c], dir: 'top', opp: 'bottom' });
+        }
+        if (current.c < size - 1 && !cells[current.r][current.c + 1].visited) {
+          neighbors.push({ cell: cells[current.r][current.c + 1], dir: 'right', opp: 'left' });
+        }
+        if (current.r < size - 1 && !cells[current.r + 1][current.c].visited) {
+          neighbors.push({ cell: cells[current.r + 1][current.c], dir: 'bottom', opp: 'top' });
+        }
+        if (current.c > 0 && !cells[current.r][current.c - 1].visited) {
+          neighbors.push({ cell: cells[current.r][current.c - 1], dir: 'left', opp: 'right' });
+        }
+
+        if (neighbors.length > 0) {
+          const chosen = neighbors[Math.floor(Math.random() * neighbors.length)];
+          current.walls[chosen.dir] = false;
+          chosen.cell.walls[chosen.opp] = false;
+          chosen.cell.visited = true;
+          stack.push(chosen.cell);
+        } else {
+          stack.pop();
+        }
+      }
+
+      state.cells = cells;
+      state.player = {
+        r: 0,
+        c: 0,
+        renderR: 0,
+        renderC: 0,
+        facing: 1,
+        hopAnim: 0
+      };
+      state.goal = { r: size - 1, c: size - 1 };
+      state.visitedTrail = [{ r: 0, c: 0 }];
+
+      // 3. Calcular camino solución con BFS para la Pista Mágica
+      state.solutionPath = solveMazeBFS({ r: 0, c: 0 }, state.goal);
+
+      // 4. Colocar 3 estrellitas coleccionables en callejones sin salida o puntos intermedios
+      const deadEnds = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if ((r === 0 && c === 0) || (r === size - 1 && c === size - 1)) continue;
+          const w = cells[r][c].walls;
+          const openCount = (!w.top ? 1 : 0) + (!w.right ? 1 : 0) + (!w.bottom ? 1 : 0) + (!w.left ? 1 : 0);
+          if (openCount === 1) {
+            deadEnds.push({ r, c });
+          }
+        }
+      }
+
+      // Mezclar callejones y completar con celdas del camino si hiciera falta
+      for (let i = deadEnds.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deadEnds[i], deadEnds[j]] = [deadEnds[j], deadEnds[i]];
+      }
+
+      const starSpots = deadEnds.slice(0, 3);
+      if (starSpots.length < 3 && state.solutionPath.length > 4) {
+        const mid = state.solutionPath[Math.floor(state.solutionPath.length * 0.5)];
+        if (!starSpots.some((s) => s.r === mid.r && s.c === mid.c)) {
+          starSpots.push(mid);
+        }
+      }
+
+      state.collectibleStars = starSpots.map((pt, idx) => ({
+        r: pt.r,
+        c: pt.c,
+        collected: false,
+        bobPhase: idx * 1.4
+      }));
+
+      updateStarsCounterUI();
+    }
+
+    function solveMazeBFS(start, target) {
+      const N = state.gridSize;
+      const queue = [[start]];
+      const seen = new Set([`${start.r},${start.c}`]);
+
+      while (queue.length > 0) {
+        const path = queue.shift();
+        const curr = path[path.length - 1];
+        if (curr.r === target.r && curr.c === target.c) {
+          return path;
+        }
+
+        const w = state.cells[curr.r][curr.c].walls;
+        const moves = [
+          { can: !w.top, r: curr.r - 1, c: curr.c },
+          { can: !w.right, r: curr.r, c: curr.c + 1 },
+          { can: !w.bottom, r: curr.r + 1, c: curr.c },
+          { can: !w.left, r: curr.r, c: curr.c - 1 }
+        ];
+
+        for (const m of moves) {
+          if (!m.can) continue;
+          const key = `${m.r},${m.c}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            queue.push([...path, { r: m.r, c: m.c }]);
+          }
+        }
+      }
+      return [start];
+    }
+
+    function updateStarsCounterUI() {
+      const collected = state.collectibleStars.filter((s) => s.collected).length;
+      const total = state.collectibleStars.length;
+      const el = document.getElementById('stars-counter');
+      if (el) {
+        el.textContent = `${collected} / ${total}`;
+      }
+    }
+
+    // ==================== MOVIMIENTO DEL PERSONAJE CON ASISTENCIA DE ESQUINAS ====================
+
+    function canStepInDirection(r, c, dir) {
+      const cell = state.cells[r]?.[c];
+      if (!cell) return false;
+      if (dir === 'up') return !cell.walls.top;
+      if (dir === 'right') return !cell.walls.right;
+      if (dir === 'down') return !cell.walls.bottom;
+      if (dir === 'left') return !cell.walls.left;
+      return false;
+    }
+
+    /**
+     * Mueve el personaje una casilla en `dir`, con asistencia amigable en esquinas:
+     * si la dirección pedida está bloqueada justo antes de una esquina adyacente abierta,
+     * desliza suavemente hacia el pasillo libre para que los niños no se traben en el celular.
+     */
+    function tryMovePlayer(dir) {
+      if (state.hasWon) return false;
+      const { r, c } = state.player;
+      let nextR = r;
+      let nextC = c;
+
+      if (canStepInDirection(r, c, dir)) {
+        if (dir === 'up') nextR--;
+        else if (dir === 'down') nextR++;
+        else if (dir === 'left') { nextC--; state.player.facing = -1; }
+        else if (dir === 'right') { nextC++; state.player.facing = 1; }
+      } else {
+        // Asistencia en esquinas: buscar celda vecina abierta cuyo paso en `dir` sí esté libre
+        if (dir === 'up' || dir === 'down') {
+          if (canStepInDirection(r, c, 'left') && canStepInDirection(r, c - 1, dir)) {
+            nextC--;
+            state.player.facing = -1;
+          } else if (canStepInDirection(r, c, 'right') && canStepInDirection(r, c + 1, dir)) {
+            nextC++;
+            state.player.facing = 1;
+          } else {
+            return false;
+          }
+        } else {
+          if (canStepInDirection(r, c, 'up') && canStepInDirection(r - 1, c, dir)) {
+            nextR--;
+          } else if (canStepInDirection(r, c, 'down') && canStepInDirection(r + 1, c, dir)) {
+            nextR++;
+          } else {
+            return false;
+          }
+        }
+      }
+
+      state.player.r = nextR;
+      state.player.c = nextC;
+      state.player.hopAnim = 1.0;
+      state.stepCount++;
+
+      // Registrar en el rastro luminoso (si retrocede sobre su propio paso, acortar rastro)
+      const prevIdx = state.visitedTrail.findIndex((pt) => pt.r === nextR && pt.c === nextC);
+      if (prevIdx !== -1) {
+        state.visitedTrail = state.visitedTrail.slice(0, prevIdx + 1);
+      } else {
+        state.visitedTrail.push({ r: nextR, c: nextC });
+      }
+
+      playStepPopSound(state.stepCount);
+
+      // Comprobar si recogió alguna estrellita coleccionable
+      state.collectibleStars.forEach((st) => {
+        if (!st.collected && st.r === nextR && st.c === nextC) {
+          st.collected = true;
+          updateStarsCounterUI();
+          const px = cellToPixelCenter(nextR, nextC);
+          spawnSparkles(px.x, px.y, 14, '#facc15');
+          playChimeSequence('star');
+        }
+      });
+
+      // Comprobar si llegó a la meta
+      if (nextR === state.goal.r && nextC === state.goal.c) {
+        state.hasWon = true;
+        const px = cellToPixelCenter(nextR, nextC);
+        spawnConfetti(px.x, px.y, 48);
+        playChimeSequence('win');
+
+        const collected = state.collectibleStars.filter((s) => s.collected).length;
+        const total = state.collectibleStars.length;
+        const summaryEl = document.getElementById('win-stars-summary');
+        if (summaryEl) {
+          summaryEl.textContent =
+            collected === total
+              ? `¡Genial! Juntaste las ${total} estrellitas ⭐`
+              : `Juntaste ${collected} de ${total} estrellitas ⭐`;
+        }
+
+        const winOverlay = document.getElementById('win-overlay');
+        if (winOverlay) {
+          winOverlay.classList.remove('hidden');
+          winOverlay.classList.add('flex');
+        }
+      }
+
+      return true;
+    }
+
+    // ==================== CANVAS 2D Y GEOMETRÍA ADAPTATIVA ====================
+    const canvas = document.getElementById('maze-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = Math.max(300, window.innerWidth || 380);
+    let viewH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+    const mazeBox = {
+      x: 10,
+      y: 10,
+      size: 300,
+      cell: 42
+    };
+
+    function cellToPixelCenter(r, c) {
+      return {
+        x: mazeBox.x + (c + 0.5) * mazeBox.cell,
+        y: mazeBox.y + (r + 0.5) * mazeBox.cell
+      };
+    }
+
+    function pixelToCellCoord(px, py) {
+      const c = Math.floor((px - mazeBox.x) / mazeBox.cell);
+      const r = Math.floor((py - mazeBox.y) / mazeBox.cell);
+      if (r < 0 || r >= state.gridSize || c < 0 || c >= state.gridSize) return null;
+      return { r, c };
+    }
+
+    /**
+     * Calcula dimensiones reales del canvas con fallback inmediato si rect.width === 0
+     * o rect.height === 0 (usando window.innerWidth y window.innerHeight * 0.72)
+     * y ajusta devicePixelRatio.
+     */
+    function resizeCanvas() {
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+
+      const fallbackW = Math.max(300, window.innerWidth || 380);
+      const fallbackH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+      viewW = rect.width > 10 ? rect.width : fallbackW;
+      viewH = rect.height > 10 ? rect.height : fallbackH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const targetW = Math.floor(viewW * dpr);
+      const targetH = Math.floor(viewH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const pad = 10;
+      const maxBox = Math.max(240, Math.min(viewW - pad * 2, viewH - pad * 2));
+      mazeBox.size = maxBox;
+      mazeBox.cell = maxBox / state.gridSize;
+      mazeBox.x = (viewW - maxBox) * 0.5;
+      mazeBox.y = (viewH - maxBox) * 0.5;
+    }
+
+    function spawnSparkles(x, y, count = 10, color = '#facc15') {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 35 + Math.random() * 85;
+        state.sparkles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 20,
+          r: 2.8 + Math.random() * 2.8,
+          alpha: 1,
+          color
+        });
+      }
+    }
+
+    function spawnConfetti(x, y, count = 36) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 65 + Math.random() * 155;
+        state.confetti.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 80,
+          size: 4.5 + Math.random() * 4.5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 10,
+          color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+          alpha: 1
+        });
+      }
+    }
+
+    // ==================== SIMULACIÓN Y DIBUJO ILUSTRADO EN CANVAS 2D ====================
+
+    function stepSimulation(dt) {
+      // Interpolación suave de la posición visual del personaje
+      state.player.renderR += (state.player.r - state.player.renderR) * Math.min(1, dt * 18);
+      state.player.renderC += (state.player.c - state.player.renderC) * Math.min(1, dt * 18);
+
+      if (state.player.hopAnim > 0.01) {
+        state.player.hopAnim *= Math.pow(0.01, dt);
+      } else {
+        state.player.hopAnim = 0;
+      }
+
+      if (state.hintTimer > 0) {
+        state.hintTimer = Math.max(0, state.hintTimer - dt);
+      }
+
+      for (let i = state.sparkles.length - 1; i >= 0; i--) {
+        const sp = state.sparkles[i];
+        sp.x += sp.vx * dt;
+        sp.y += sp.vy * dt;
+        sp.alpha -= 1.45 * dt;
+        if (sp.alpha <= 0) state.sparkles.splice(i, 1);
+      }
+
+      for (let i = state.confetti.length - 1; i >= 0; i--) {
+        const cf = state.confetti[i];
+        cf.vy += 260 * dt;
+        cf.x += cf.vx * dt;
+        cf.y += cf.vy * dt;
+        cf.rot += cf.vRot * dt;
+        cf.alpha -= 0.92 * dt;
+        if (cf.alpha <= 0 || cf.y > viewH + 20) state.confetti.splice(i, 1);
+      }
+    }
+
+    function drawStarPolygon(x, y, r, fill, stroke = null) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const px = Math.cos(angle) * rad;
+        const py = Math.sin(angle) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 1. Dibuja el laberinto con corredores anchos redondeados, paredes temáticas y rastro luminoso
+     */
+    function drawIllustratedMaze(timeSec) {
+      const theme = MAZE_THEMES[state.themeKey];
+      const { x, y, size, cell } = mazeBox;
+      const N = state.gridSize;
+
+      // Marco redondeado exterior
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.14)';
+      ctx.shadowBlur = 14;
+      ctx.shadowOffsetY = 5;
+      ctx.fillStyle = theme.wallFill;
+      ctx.strokeStyle = theme.frameBorder;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(x - 5, y - 5, size + 10, size + 10, 22);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // Dibujar corredores anchos redondeados conectando cada celda con sus vecinos abiertos
+      const corridorWidth = cell * 0.72;
+      ctx.save();
+      ctx.strokeStyle = theme.pathFill;
+      ctx.lineWidth = corridorWidth;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const p0 = cellToPixelCenter(r, c);
+          const w = state.cells[r][c].walls;
+
+          // Punto central de cada celda
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p0.x + 0.01, p0.y);
+          ctx.stroke();
+
+          if (!w.right && c + 1 < N) {
+            const p1 = cellToPixelCenter(r, c + 1);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p1.x, p1.y);
+            ctx.stroke();
+          }
+          if (!w.bottom && r + 1 < N) {
+            const p2 = cellToPixelCenter(r + 1, c);
+            ctx.beginPath();
+            ctx.moveTo(p0.x, p0.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+
+      // Decoración temática en los bloques de pared (florcitas, estrellitas o burbujas)
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const seed = state.cells[r][c].decorSeed;
+          if (seed % 3 !== 0) continue;
+          const cornerX = x + c * cell;
+          const cornerY = y + r * cell;
+          if (r > 0 && c > 0) {
+            if (state.themeKey === 'forest') {
+              ctx.fillStyle = seed % 2 === 0 ? '#fb7185' : '#facc15';
+              ctx.beginPath();
+              ctx.arc(cornerX, cornerY, Math.max(2.2, cell * 0.07), 0, Math.PI * 2);
+              ctx.fill();
+            } else if (state.themeKey === 'space') {
+              ctx.fillStyle = 'rgba(254, 240, 138, 0.75)';
+              ctx.beginPath();
+              ctx.arc(cornerX, cornerY, Math.max(1.8, cell * 0.05), 0, Math.PI * 2);
+              ctx.fill();
+            } else {
+              ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.arc(cornerX, cornerY, Math.max(2.4, cell * 0.07), 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      // Sendero luminoso de '💡 Pista Mágica' cuando está activo
+      if (state.hintTimer > 0 && state.solutionPath.length > 1) {
+        const currentHintPath = solveMazeBFS({ r: state.player.r, c: state.player.c }, state.goal);
+        if (currentHintPath.length > 1) {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, state.hintTimer * 0.7) * (0.65 + Math.sin(timeSec * 8) * 0.35);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = Math.max(4, cell * 0.16);
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.setLineDash([cell * 0.22, cell * 0.22]);
+          ctx.beginPath();
+          const startPx = cellToPixelCenter(currentHintPath[0].r, currentHintPath[0].c);
+          ctx.moveTo(startPx.x, startPx.y);
+          for (let i = 1; i < currentHintPath.length; i++) {
+            const pt = cellToPixelCenter(currentHintPath[i].r, currentHintPath[i].c);
+            ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Rastro de huellitas/burbujas del recorrido del jugador
+      state.visitedTrail.forEach((pt, idx) => {
+        if (idx === state.visitedTrail.length - 1) return;
+        const px = cellToPixelCenter(pt.r, pt.c);
+        ctx.fillStyle = theme.trailDot;
+        ctx.beginPath();
+        ctx.arc(px.x, px.y, Math.max(3, cell * 0.11), 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    /**
+     * 2. Dibuja la Meta ilustrada (Zanahoria Dorada, Planeta Dulce o Cofre Tesoro) con halo pulsante
+     */
+    function drawThemeGoal(timeSec) {
+      const theme = MAZE_THEMES[state.themeKey];
+      const { x, y } = cellToPixelCenter(state.goal.r, state.goal.c);
+      const r = mazeBox.cell * 0.36;
+      const pulse = 1 + Math.sin(timeSec * 4.5) * 0.1;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Halo pulsante
+      const halo = ctx.createRadialGradient(0, 0, 2, 0, 0, r * 1.65 * pulse);
+      halo.addColorStop(0, theme.goalHalo);
+      halo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.65 * pulse, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.scale(pulse, pulse);
+
+      if (state.themeKey === 'forest') {
+        // Zanahoria Dorada
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.ellipse(-3, -r * 0.75, 3, 6, -0.3, 0, Math.PI * 2);
+        ctx.ellipse(3, -r * 0.75, 3, 6, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fb923c';
+        ctx.strokeStyle = '#9a3412';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.55, -r * 0.45);
+        ctx.lineTo(r * 0.55, -r * 0.45);
+        ctx.lineTo(0, r * 0.9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (state.themeKey === 'space') {
+        // Planeta Dulce con anillo
+        ctx.fillStyle = '#f472b6';
+        ctx.strokeStyle = '#831843';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.72, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 1.15, r * 0.32, -0.3, 0, Math.PI * 2);
+        ctx.stroke();
+      } else {
+        // Cofre del Tesoro dorado
+        ctx.fillStyle = '#facc15';
+        ctx.strokeStyle = '#92400e';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(-r * 0.78, -r * 0.58, r * 1.56, r * 1.16, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.24, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 3. Dibuja el personaje kawaii animado (Conejito, Cohetito o Pececito)
+     */
+    function drawKawaiiHero(timeSec) {
+      const theme = MAZE_THEMES[state.themeKey];
+      const { x, y } = cellToPixelCenter(state.player.renderR, state.player.renderC);
+      const r = mazeBox.cell * 0.35;
+      const idleBob = Math.sin(timeSec * 5) * 2;
+      const hopLift = state.player.hopAnim * (r * 0.45);
+
+      ctx.save();
+      ctx.translate(x, y - idleBob - hopLift);
+      ctx.scale(state.player.facing, 1);
+
+      if (state.themeKey === 'forest') {
+        // Conejito Kawaii
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = theme.heroStroke;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.ellipse(side * r * 0.34, -r * 0.85, r * 0.22, r * 0.48, side * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = theme.heroStroke;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.88, r * 0.76, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (state.themeKey === 'space') {
+        // Cohetito sonriente
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, r * 0.3);
+        ctx.lineTo(-r * 1.0, r * 0.8);
+        ctx.lineTo(-r * 0.3, r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.moveTo(r * 0.7, r * 0.3);
+        ctx.lineTo(r * 1.0, r * 0.8);
+        ctx.lineTo(r * 0.3, r * 0.6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = theme.heroStroke;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.75, r * 0.95, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        // Pececito dorado
+        ctx.fillStyle = theme.heroAccent;
+        ctx.strokeStyle = theme.heroStroke;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.65, 0);
+        ctx.lineTo(-r * 1.15, -r * 0.45);
+        ctx.lineTo(-r * 1.15, r * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = theme.heroMain;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.88, r * 0.68, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Carita kawaii tierna
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-r * 0.24, -r * 0.06, r * 0.11, 0, Math.PI * 2);
+      ctx.arc(r * 0.24, -r * 0.06, r * 0.11, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, r * 0.10, r * 0.18, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * 4. Renderiza toda la escena
+     */
+    function renderScene(timeSec) {
+      drawIllustratedMaze(timeSec);
+
+      // Estrellitas coleccionables en los desvíos
+      state.collectibleStars.forEach((st) => {
+        if (st.collected) return;
+        const { x, y } = cellToPixelCenter(st.r, st.c);
+        const bob = Math.sin(timeSec * 4 + st.bobPhase) * 2.5;
+        drawStarPolygon(x, y + bob, mazeBox.cell * 0.27, '#facc15', '#b45309');
+      });
+
+      drawThemeGoal(timeSec);
+      drawKawaiiHero(timeSec);
+
+      // Destellos dorados
+      state.sparkles.forEach((sp) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.alpha);
+        ctx.fillStyle = sp.color;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Confeti de celebración
+      state.confetti.forEach((cf) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, cf.alpha);
+        ctx.translate(cf.x, cf.y);
+        ctx.rotate(cf.rot);
+        ctx.fillStyle = cf.color;
+        ctx.beginPath();
+        ctx.roundRect(-cf.size * 0.7, -cf.size * 0.4, cf.size * 1.4, cf.size * 0.8, 3);
+        ctx.fill();
+        ctx.restore();
+      });
+    }
+
+    // ==================== BUCLE PRINCIPAL DE ANIMACIÓN A 60 FPS ====================
+    let lastTimestamp = 0;
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      const timeSec = timestamp * 0.001;
+
+      stepSimulation(dt);
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(timeSec);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== INTERACCIONES TÁCTILES Y CONTROLES DE UI ====================
+    function stepTowardPointer(px, py) {
+      const targetCell = pixelToCellCoord(px, py);
+      if (!targetCell) return;
+
+      const dr = targetCell.r - state.player.r;
+      const dc = targetCell.c - state.player.c;
+      if (dr === 0 && dc === 0) return;
+
+      if (Math.abs(dr) >= Math.abs(dc)) {
+        const primaryDir = dr < 0 ? 'up' : 'down';
+        if (!tryMovePlayer(primaryDir) && dc !== 0) {
+          tryMovePlayer(dc < 0 ? 'left' : 'right');
+        }
+      } else {
+        const primaryDir = dc < 0 ? 'left' : 'right';
+        if (!tryMovePlayer(primaryDir) && dr !== 0) {
+          tryMovePlayer(dr < 0 ? 'up' : 'down');
+        }
+      }
+    }
+
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockWebAudioSync();
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        state.isDragging = true;
+        stepTowardPointer(px, py);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.isDragging) return;
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        stepTowardPointer(px, py);
+      });
+
+      const stopDrag = () => {
+        state.isDragging = false;
+      };
+      canvas.addEventListener('pointerup', stopDrag);
+      canvas.addEventListener('pointercancel', stopDrag);
+
+      // Teclado (flechas o WASD)
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); tryMovePlayer('up'); }
+        else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); tryMovePlayer('down'); }
+        else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); tryMovePlayer('left'); }
+        else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); tryMovePlayer('right'); }
+      });
+
+      // Botones direccionales grandes inferiores
+      document.querySelectorAll('.dpad-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          unlockWebAudioSync();
+          const dir = btn.getAttribute('data-dir');
+          if (dir) tryMovePlayer(dir);
+        });
+      });
+
+      // Selector de 3 Temáticas ('🐰 Bosque', '🚀 Espacio', '🐠 Océano')
+      const themeTabs = document.querySelectorAll('.theme-tab');
+      const headerEmoji = document.getElementById('header-emoji');
+
+      themeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.themeKey = tab.getAttribute('data-theme');
+
+          themeTabs.forEach((t) => {
+            if (t.getAttribute('data-theme') === state.themeKey) {
+              t.className = 'theme-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-emerald-400 text-slate-950 shadow-2xs truncate';
+            } else {
+              t.className = 'theme-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate';
+            }
+          });
+
+          if (headerEmoji) {
+            headerEmoji.textContent = MAZE_THEMES[state.themeKey].heroEmoji;
+          }
+          playStepPopSound(3);
+        });
+      });
+
+      // Selector de 3 Niveles de Dificultad ('🌱 Fácil' 7x7, '⭐ Medio' 11x11, '🚀 Desafío' 15x15)
+      const diffTabs = document.querySelectorAll('.diff-tab');
+      diffTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          const newSize = parseInt(tab.getAttribute('data-diff'), 10);
+
+          diffTabs.forEach((t) => {
+            if (parseInt(t.getAttribute('data-diff'), 10) === newSize) {
+              t.className = 'diff-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-slate-950 shadow-2xs';
+            } else {
+              t.className = 'diff-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-bold text-amber-950/80 hover:text-slate-950';
+            }
+          });
+
+          generateMaze(newSize);
+          resizeCanvas();
+          playStepPopSound(4);
+        });
+      });
+
+      // Botones '🔄 Nuevo' y '¡Otro Laberinto! ✨'
+      document.getElementById('btn-new-maze').addEventListener('click', () => {
+        unlockWebAudioSync();
+        generateMaze(state.gridSize);
+        resizeCanvas();
+        playStepPopSound(2);
+      });
+
+      document.getElementById('btn-next-maze').addEventListener('click', () => {
+        unlockWebAudioSync();
+        generateMaze(state.gridSize);
+        resizeCanvas();
+        playStepPopSound(2);
+      });
+
+      // Botón '💡 Pista Mágica ✨'
+      document.getElementById('btn-magic-hint').addEventListener('click', () => {
+        unlockWebAudioSync();
+        state.hintTimer = 3.2;
+        playChimeSequence('hint');
+      });
+
+      // Toggle de Sonido
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', resizeCanvas);
+    }
+
+    // ==================== ARRANQUE INMEDIATO ====================
+    function bootApp() {
+      resizeCanvas();
+      generateMaze(7);
+      resizeCanvas();
+      setupInteractions();
+
+      // Renderizado síncrono inicial antes de iniciar requestAnimationFrame
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(0);
+
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        requestAnimationFrame(renderLoop);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#fff3d5">
+<title>La canasta de los alimentos 🍓</title>
+<style>
+:root {
+  --cream:#fff7e5;
+  --basket:#b96c28;
+  --brown:#78421e;
+  --green:#2f9e44;
+  --pink:#ff6b9d;
+  --yellow:#ffd43b;
+  --ink:#49352a;
+}
+* { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body {
+  margin:0;height:100dvh;background:var(--cream);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  overflow:hidden;
+}
+button { font:inherit;touch-action:manipulation; }
+.app {
+  width:min(100%,650px);height:100dvh;margin:auto;
+  padding:8px 10px max(10px,env(safe-area-inset-bottom));
+  padding-top:max(8px,env(safe-area-inset-top));
+  display:flex;flex-direction:column;justify-content:space-between;gap:6px;
+}
+header {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;
+  background:#fff;border:2.5px solid #ffe08a;border-radius:18px;
+  box-shadow:0 3px 0 #e9bd61;flex-shrink:0;
+}
+h1 {
+  margin:0;font-size:clamp(16px,4.8vw,22px);
+  line-height:1.1;color:#d94875;font-weight:900;white-space:nowrap;
+}
+.stats {
+  display:flex;align-items:center;gap:6px;flex-shrink:0;
+}
+.stat {
+  background:#fff7e5;border:2px solid #f3dfb9;border-radius:99px;
+  padding:4px 9px;font-size:11px;font-weight:900;white-space:nowrap;
+}
+.stat strong { color:#d94875; }
+.progress {
+  height:7px;border-radius:99px;background:#eadcc6;overflow:hidden;flex-shrink:0;
+}
+#progress {
+  height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#69db7c,#20c997);
+  transition:width .3s;
+}
+.basket {
+  position:relative;padding:12px 9px 9px;
+  border:3.5px solid #9d541f;border-radius:26px 26px 18px 18px;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 12px,#8f4b1d33 12px 15px),
+    repeating-linear-gradient(90deg,#d58b43 0 13px,#b96c28 13px 25px);
+  box-shadow:inset 0 4px 0 #f2bd71,inset 0 -4px 0 #8c491c,0 4px 0 #e2bd83;
+  flex-shrink:0;
+}
+.basket::before {
+  content:"";position:absolute;left:10px;right:10px;top:-7px;height:11px;
+  border:4px solid #f0b96b;border-radius:99px;
+  background:#b96c28;box-shadow:0 2px 0 #8f4b1d;
+}
+.basket-label {
+  position:relative;text-align:center;color:#fff8df;
+  font-size:10px;font-weight:900;letter-spacing:.8px;
+  text-shadow:0 1.5px 2px #78421e;margin:0 0 6px;
+}
+#targets {
+  position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:6px;
+}
+.target {
+  position:relative;min-width:0;height:clamp(66px,14dvh,92px);
+  border:2px dashed #ffe4a3;border-radius:14px;
+  background:#fff7dcde;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px;padding:4px 2px;
+  box-shadow:inset 0 2px 4px #8d4b2014;
+  transition:background .15s,transform .15s,border-color .15s;
+}
+.target .food {
+  font-size:clamp(28px,8vw,42px);line-height:1;
+  filter:grayscale(1);opacity:.3;pointer-events:none;
+}
+.target .label {
+  color:#a17b4b;font-size:9px;font-weight:900;text-align:center;
+  pointer-events:none;line-height:1.1;
+}
+.target.over { background:#e7f5ff;border-color:#228be6;transform:scale(1.03); }
+.target.correct { background:#e8f9e9;border:2px solid #40c057; }
+.target.correct .food { filter:none;opacity:1;animation:pop .35s ease-out; }
+.target.correct .label { color:#237a36; }
+.target.correct::after {
+  content:"✓";position:absolute;top:2px;right:5px;
+  font-size:11px;font-weight:900;color:#2b8a3e;
+}
+@keyframes pop {
+  0%{transform:scale(.5) rotate(-10deg)}
+  70%{transform:scale(1.18) rotate(4deg)}
+  100%{transform:scale(1)}
+}
+.tray-label {
+  font-size:11px;font-weight:900;color:#80654e;text-align:center;
+  letter-spacing:.4px;flex-shrink:0;margin:0;
+}
+.tray {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;flex-shrink:0;
+}
+.food-card {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:0;height:clamp(66px,14dvh,92px);padding:4px 2px;gap:2px;
+  border:2px solid #f1e4d2;border-radius:14px;background:white;
+  box-shadow:0 3px 0 #e5d4bd;touch-action:none;cursor:grab;
+}
+.food-card .food {
+  font-size:clamp(30px,8.5vw,44px);line-height:1;pointer-events:none;
+}
+.food-card .name {
+  font-size:10px;font-weight:900;text-align:center;pointer-events:none;line-height:1.1;
+}
+.food-card:active { transform:scale(.96); }
+.food-card.used {
+  opacity:.22;filter:grayscale(1);pointer-events:none;box-shadow:none;
+}
+#message {
+  padding:8px 10px;min-height:38px;
+  background:white;border:2px solid #f1e4d2;border-radius:13px;
+  text-align:center;font-size:11.5px;line-height:1.3;font-weight:800;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.actions {
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;flex-shrink:0;
+}
+.action {
+  border:2px solid #f1e4d2;border-radius:12px;padding:8px 4px;
+  background:white;color:#49352a;font-size:11px;font-weight:900;
+  box-shadow:0 2.5px 0 #e5d4bd;white-space:nowrap;
+}
+.action.primary {
+  background:#ffe066;border-color:#fcc419;box-shadow:0 2.5px 0 #d99a08;
+}
+.action:active { transform:translateY(2px);box-shadow:none; }
+.drag-ghost {
+  position:fixed;z-index:1000;pointer-events:none;
+  display:flex;align-items:center;justify-content:center;
+  width:78px;height:74px;font-size:50px;
+  background:#fff;border:3px solid #f06595;border-radius:20px;
+  box-shadow:0 10px 26px #0003;transform:translate(-50%,-50%) scale(1.05);
+}
+.overlay {
+  position:fixed;inset:0;z-index:200;display:flex;align-items:center;
+  justify-content:center;padding:18px;background:#59391e99;
+}
+.overlay.hidden { display:none; }
+.modal {
+  width:min(340px,100%);padding:22px 18px;text-align:center;
+  background:#fff;border:4px solid #ffe066;border-radius:25px;
+  box-shadow:0 20px 60px #0003;
+}
+.modal .big { font-size:58px; }
+.modal h2 { color:#d94875;font-size:26px;margin:8px 0; }
+.modal p { color:#80654e;font-weight:800;line-height:1.4;font-size:14px; }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>🍓 La canasta</h1>
+    <div class="stats">
+      <div class="stat">⭐ <strong id="score">0</strong>/6</div>
+      <div class="stat">🧺 <strong id="remaining">6</strong></div>
+    </div>
+  </header>
+
+  <div class="progress"><div id="progress"></div></div>
+
+  <section class="basket" aria-label="Canasta para colocar los alimentos">
+    <div class="basket-label">MI CANASTA SALUDABLE 💛</div>
+    <div id="targets"></div>
+  </section>
+
+  <p class="tray-label">🥑 Arrastrá cada alimento a su silueta</p>
+  <section id="tray" class="tray" aria-label="Alimentos disponibles"></section>
+
+  <div id="message" role="status" aria-live="polite">
+    👆 Tocá o arrastrá un alimento hasta su lugar.
+  </div>
+
+  <div class="actions">
+    <button id="repeat" class="action" aria-label="Escuchar">🔊 Voz</button>
+    <button id="hint" class="action" aria-label="Pista">💡 Pista</button>
+    <button id="sound" class="action" aria-label="Sonido">🔈 Mute</button>
+    <button id="restart" class="action primary" aria-label="Reiniciar">🔄 Otra</button>
+  </div>
+</main>
+
+<div id="win" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+  <div class="modal">
+    <div class="big">🧺🍓🎉</div>
+    <h2 id="win-title">¡Canasta completa!</h2>
+    <p>¡Qué bien lo hiciste! Encontraste todos los alimentos. ⭐</p>
+    <div style="font-size:28px;margin:10px">⭐ ⭐ ⭐</div>
+    <button id="play-again" class="action primary" style="width:100%;padding:12px">¡Jugar otra vez!</button>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const foods = [
+  {id:'frutilla', name:'Frutilla', emoji:'🍓',
+   clue:'La frutilla es roja, dulce y tiene pequeñas semillas por fuera.',
+   fact:'La frutilla es una fruta. ¡Podés comerla en una ensalada de frutas!'},
+  {id:'arvejas', name:'Arvejas', emoji:'🫛',
+   clue:'Las arvejas son bolitas verdes que crecen dentro de una vaina.',
+   fact:'Las arvejas son pequeñas y verdes.'},
+  {id:'morrón', name:'Morrón', emoji:'🫑',
+   clue:'El morrón es un vegetal redondeado con un cabito verde arriba.',
+   fact:'El morrón puede ser rojo, amarillo o verde.'},
+  {id:'cebolla', name:'Cebolla', emoji:'🧅',
+   clue:'La cebolla tiene capas y una puntita arriba.',
+   fact:'La cebolla da sabor a muchas comidas.'},
+  {id:'palta', name:'Palta', emoji:'🥑',
+   clue:'La palta es verde, ovalada y tiene una semilla grande.',
+   fact:'La palta tiene una pulpa suave y rica.'},
+  {id:'choclo', name:'Choclo', emoji:'🌽',
+   clue:'El choclo tiene granitos amarillos y hojas verdes.',
+   fact:'El choclo viene de la planta de maíz.'}
+];
+
+const $ = id => document.getElementById(id);
+let matched = new Set();
+let soundOn = true;
+let selectedId = null;
+let lastFood = null;
+let drag = null;
+let audio = null;
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function speak(text) {
+  if (!soundOn || !('speechSynthesis' in window)) return;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'es-AR';
+    u.rate = .9;
+    u.pitch = 1.1;
+    speechSynthesis.speak(u);
+  } catch (_) {}
+}
+
+function tone(freq, duration, type = 'sine') {
+  if (!soundOn) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    if (!audio) audio = new AC();
+    if (audio.state === 'suspended') audio.resume();
+    const osc = audio.createOscillator();
+    const gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(.07, audio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audio.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audio.destination);
+    osc.start();
+    osc.stop(audio.currentTime + duration);
+  } catch (_) {}
+}
+
+function happySound() {
+  tone(523, .13);
+  setTimeout(() => tone(659, .13), 110);
+  setTimeout(() => tone(784, .2), 220);
+}
+
+function updateScore() {
+  $('score').textContent = matched.size;
+  $('remaining').textContent = foods.length - matched.size;
+  $('progress').style.width = (matched.size / foods.length * 100) + '%';
+}
+
+function message(text) {
+  $('message').textContent = text;
+}
+
+function makeTargets() {
+  $('targets').innerHTML = '';
+  shuffle(foods).forEach(food => {
+    const target = document.createElement('button');
+    target.type = 'button';
+    target.className = 'target';
+    target.dataset.id = food.id;
+    target.setAttribute('aria-label', 'Silueta de ' + food.name);
+
+    const icon = document.createElement('span');
+    icon.className = 'food';
+    icon.textContent = food.emoji;
+    icon.setAttribute('aria-hidden', 'true');
+
+    const label = document.createElement('span');
+    label.className = 'label';
+    label.textContent = '¿Quién soy?';
+
+    target.append(icon, label);
+
+    target.addEventListener('click', () => {
+      if (matched.has(food.id)) {
+        speak(food.name + '. ' + food.fact);
+        return;
+      }
+      if (selectedId) {
+        place(selectedId, food.id);
+      } else {
+        lastFood = food;
+        message('💡 ' + food.clue);
+        speak(food.clue);
+      }
+    });
+
+    target.addEventListener('dragover', e => e.preventDefault());
+    $('targets').appendChild(target);
+  });
+}
+
+function makeTray() {
+  $('tray').innerHTML = '';
+  shuffle(foods).forEach(food => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'food-card';
+    card.dataset.id = food.id;
+    card.setAttribute('aria-label', food.name);
+
+    const icon = document.createElement('span');
+    icon.className = 'food';
+    icon.textContent = food.emoji;
+    icon.setAttribute('aria-hidden', 'true');
+
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = food.name;
+
+    card.append(icon, name);
+
+    card.addEventListener('pointerdown', startDrag);
+    card.addEventListener('click', () => {
+      if (drag || matched.has(food.id)) return;
+      selectedId = food.id;
+      lastFood = food;
+      speak(food.name);
+      message('🍓 ' + food.name + '. Tocá su silueta.');
+    });
+
+    $('tray').appendChild(card);
+  });
+}
+
+function startDrag(e) {
+  if (e.button !== undefined && e.button !== 0) return;
+  const card = e.currentTarget;
+  const id = card.dataset.id;
+  if (matched.has(id)) return;
+
+  e.preventDefault();
+  selectedId = id;
+
+  const food = foods.find(f => f.id === id);
+  const ghost = document.createElement('div');
+  ghost.className = 'drag-ghost';
+  ghost.textContent = food.emoji;
+  ghost.style.left = e.clientX + 'px';
+  ghost.style.top = e.clientY + 'px';
+  document.body.appendChild(ghost);
+
+  drag = {
+    id, card, ghost, pointerId:e.pointerId,
+    startX:e.clientX, startY:e.clientY, moved:false
+  };
+}
+
+window.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) {
+    drag.moved = true;
+  }
+  drag.ghost.style.left = e.clientX + 'px';
+  drag.ghost.style.top = e.clientY + 'px';
+
+  drag.ghost.style.display = 'none';
+  const underneath = document.elementFromPoint(e.clientX, e.clientY);
+  drag.ghost.style.display = 'flex';
+
+  document.querySelectorAll('.target.over').forEach(el => el.classList.remove('over'));
+  const target = underneath && underneath.closest('.target');
+  if (target && !matched.has(target.dataset.id)) target.classList.add('over');
+});
+
+window.addEventListener('pointerup', e => {
+  if (!drag || e.pointerId !== drag.pointerId) return;
+  const current = drag;
+  current.ghost.style.display = 'none';
+  const underneath = document.elementFromPoint(e.clientX, e.clientY);
+  const target = underneath && underneath.closest('.target');
+
+  current.ghost.remove();
+  document.querySelectorAll('.target.over').forEach(el => el.classList.remove('over'));
+  drag = null;
+
+  if (target && current.moved) {
+    place(current.id, target.dataset.id);
+  } else if (!current.moved) {
+    const food = foods.find(f => f.id === current.id);
+    selectedId = current.id;
+    lastFood = food;
+    speak(food.name);
+    message('🥑 ' + food.name + '. Arrastralo a su silueta.');
+  }
+});
+
+window.addEventListener('pointercancel', () => {
+  if (!drag) return;
+  drag.ghost.remove();
+  drag = null;
+  document.querySelectorAll('.target.over').forEach(el => el.classList.remove('over'));
+});
+
+function place(foodId, targetId) {
+  if (matched.has(foodId)) return;
+  const food = foods.find(f => f.id === foodId);
+  const target = [...document.querySelectorAll('.target')].find(el => el.dataset.id === targetId);
+  if (!target) return;
+
+  if (foodId !== targetId) {
+    target.animate(
+      [{transform:'translateX(0)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(0)'}],
+      {duration:220}
+    );
+    tone(200, .18, 'triangle');
+    message('😊 ¡Probá otra vez! ' + food.clue);
+    speak('Intentá otra vez. ' + food.clue);
+    selectedId = foodId;
+    return;
+  }
+
+  matched.add(foodId);
+  selectedId = null;
+  lastFood = food;
+
+  target.classList.add('correct');
+  target.querySelector('.food').style.filter = 'none';
+  target.querySelector('.food').style.opacity = '1';
+  target.querySelector('.label').textContent = food.name;
+
+  const card = [...document.querySelectorAll('.food-card')].find(el => el.dataset.id === foodId);
+  if (card) {
+    card.classList.add('used');
+    card.disabled = true;
+  }
+
+  updateScore();
+  happySound();
+  message('🎉 ¡Muy bien! ' + food.name + '. ' + food.fact);
+  speak('¡Muy bien! ' + food.name);
+
+  if (matched.size === foods.length) {
+    setTimeout(() => {
+      $('win').classList.remove('hidden');
+      tone(784, .17);
+      setTimeout(() => tone(988, .17), 150);
+      setTimeout(() => tone(1175, .3), 300);
+      speak('¡Felicitaciones! Completaste toda la canasta de alimentos.');
+      $('play-again').focus();
+    }, 650);
+  }
+}
+
+$('repeat').addEventListener('click', () => {
+  const food = selectedId ? foods.find(f => f.id === selectedId) : lastFood;
+  if (food) {
+    speak(food.name + '. ' + food.fact);
+    message('🔊 ' + food.name + ': ' + food.fact);
+  } else {
+    speak('Elegí un alimento y arrastralo hasta su silueta.');
+    message('👆 Tocá un alimento para escuchar su nombre.');
+  }
+});
+
+$('hint').addEventListener('click', () => {
+  const remaining = foods.filter(f => !matched.has(f.id));
+  if (!remaining.length) return;
+  const food = selectedId ? foods.find(f => f.id === selectedId) : remaining[Math.floor(Math.random() * remaining.length)];
+  lastFood = food;
+  speak('Buscá ' + food.name + '. ' + food.clue);
+  message('💡 ' + food.clue);
+
+  const target = [...document.querySelectorAll('.target')].find(el => el.dataset.id === food.id);
+  if (target) {
+    target.animate([{transform:'scale(1)'},{transform:'scale(1.07)'},{transform:'scale(1)'}], {duration:450});
+  }
+});
+
+$('sound').addEventListener('click', () => {
+  soundOn = !soundOn;
+  $('sound').textContent = soundOn ? '🔈 Mute' : '🔊 Voz';
+  if (!soundOn && 'speechSynthesis' in window) speechSynthesis.cancel();
+  if (soundOn) {
+    tone(660, .12);
+    speak('Sonidos activados');
+  }
+});
+
+function restart() {
+  matched = new Set();
+  selectedId = null;
+  lastFood = null;
+  if (drag) {
+    drag.ghost.remove();
+    drag = null;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  $('win').classList.add('hidden');
+  makeTargets();
+  makeTray();
+  updateScore();
+  message('👆 Tocá o arrastrá un alimento hasta su lugar.');
+}
+
+$('restart').addEventListener('click', restart);
+$('play-again').addEventListener('click', restart);
+
+restart();
+})();
+</script>
+</body>
+</html>

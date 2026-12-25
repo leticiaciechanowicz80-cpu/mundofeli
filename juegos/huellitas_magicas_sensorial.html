@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🐾 Huellitas en la Arena y Nieve Mágica - Lumen Kids</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil tierna -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #fef3c7;
+      touch-action: none;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between select-none touch-none bg-[#fef3c7]">
+
+  <!-- ==================== 1. BARRA SUPERIOR COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/92 backdrop-blur-md border-b border-amber-200/85 shadow-2xs">
+    <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Selector de Tipo de Huella ('🐾 Patitas', '🐤 Pajarito', '⭐ Estrellitas') y Silencio -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg sm:text-xl shrink-0">🐾</span>
+          <h1 class="font-title text-sm sm:text-lg font-bold text-amber-900 tracking-tight truncate">
+            Huellitas Mágicas
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Selector de 3 Tipos de Huella -->
+          <div class="inline-flex rounded-full bg-amber-100/95 p-0.5 border border-amber-300 shadow-2xs">
+            <button data-stamp="paw" class="stamp-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-slate-950 shadow-2xs flex items-center gap-0.5">
+              <span>🐾</span><span>Patitas</span>
+            </button>
+            <button data-stamp="bird" class="stamp-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-bold text-amber-950/80 hover:text-slate-950 flex items-center gap-0.5">
+              <span>🐤</span><span>Pajarito</span>
+            </button>
+            <button data-stamp="star" class="stamp-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-bold text-amber-950/80 hover:text-slate-950 flex items-center gap-0.5">
+              <span>⭐</span><span>Estrellitas</span>
+            </button>
+          </div>
+
+          <!-- Toggle de Sonido -->
+          <button id="btn-mute" aria-label="Silenciar o activar sonido" title="Sonido" class="pill-btn w-8 h-8 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-rose-800 flex items-center justify-center text-sm shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: 3 Escenarios Sensoriales ('🏖️ Arena Dorada', '❄️ Nieve Mágica', '🌸 Arena Pastel') -->
+      <nav aria-label="Escenarios sensoriales" class="grid grid-cols-3 gap-1.5">
+        <button data-terrain="sand" class="terrain-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs truncate">
+          <span>🏖️</span><span>Arena Dorada</span>
+        </button>
+        <button data-terrain="snow" class="terrain-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>❄️</span><span>Nieve Mágica</span>
+        </button>
+        <button data-terrain="pastel" class="terrain-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🌸</span><span>Arena Pastel</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO CENTRAL RESPONSIVE (CANVAS 2D) ==================== -->
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-4xl mx-auto relative overflow-hidden" style="min-height: 300px;">
+    <canvas id="tracks-canvas" class="block w-full h-full touch-none cursor-pointer"></canvas>
+
+    <!-- Guía flotante discreta arriba a la izquierda -->
+    <div id="tracks-hint-pill" class="absolute top-2.5 left-2.5 z-10 px-3 py-1 rounded-full bg-white/88 backdrop-blur-xs border border-amber-200 shadow-2xs flex items-center gap-1.5 pointer-events-none">
+      <span class="text-xs">✨</span>
+      <span id="hint-text" class="text-[11px] font-extrabold text-slate-800">Deslizá el dedo para dejar huellitas y llamar animalitos</span>
+    </div>
+  </main>
+
+  <!-- ==================== 3. BARRA INFERIOR COMPACTA ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3.5 sm:pb-4 bg-white/95 backdrop-blur-md border-t border-amber-200/85 shadow-inner">
+    <div class="max-w-3xl mx-auto flex items-center gap-2">
+      <!-- Botón ancho '🌊 Ola / Brisa Limpia ✨' -->
+      <button id="btn-sweep-clean" class="pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-cyan-200 via-sky-200 to-amber-200 border-b-4 border-sky-400 shadow-xs flex items-center justify-center gap-2">
+        <span id="sweep-icon">🌊</span>
+        <span id="sweep-label">Ola / Brisa Limpia</span>
+        <span>✨</span>
+      </button>
+
+      <!-- Contador de huellitas exploradas 🐾 -->
+      <div class="shrink-0 px-3 py-2 rounded-2xl bg-amber-50 border border-amber-300 shadow-2xs flex items-center gap-1.5" title="Huellitas exploradas">
+        <span class="text-base">🐾</span>
+        <span id="explored-counter" class="font-title text-sm sm:text-base font-bold text-amber-950">0</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * HUELLITAS EN LA ARENA Y NIEVE MÁGICA - LUMEN KIDS
+     * Aplicación web interactiva infantil y sensorial en un único archivo HTML5 autónomo.
+     * - Visibilidad garantizada desde el instante 0: resizeCanvas() con fallback inmediato
+     *   (window.innerWidth y window.innerHeight * 0.72) y renderizado síncrono inicial antes
+     *   del primer requestAnimationFrame, incluyendo un caminito inicial de huellitas y
+     *   dos animalitos curiosos explorando la superficie.
+     * - Superficie sensorial con relieve realista en Canvas 2D:
+     *   * Granulado sutil de textura y sombreado interior/exterior (borde iluminado y centro
+     *     hundido) para cada huella estampada ('🐾 Patitas', '🐤 Pajarito', '⭐ Estrellitas').
+     * - 3 Escenarios Sensoriales:
+     *   * '🏖️ Arena Dorada': Playa cálida con brillo solar, caracolitos y estrellas de mar en los
+     *     bordes, y animalitos playeros (Cangrejito rosado y Tortuguita bebé).
+     *   * '❄️ Nieve Mágica': Nieve suave celeste-blanca con copitos cayendo y destellos de escarcha,
+     *     y animalitos invernales (Pingüinito kawaii y Zorrito blanco).
+     *   * '🌸 Arena Pastel': Arena mágica rosa lavanda con gemas brillantes y un Conejito y Gatito
+     *     pastel que persiguen el caminito dejando destellos arcoíris.
+     * - Mecanismo "deslizás y vienen": al arrastrar el dedo se estampan huellitas orientadas con
+     *   partículas saltando y notas pentatónicas; los animalitos curiosos corren siguiendo el rastro
+     *   punto por punto y al llegar a la última huella dan un saltito feliz con corazones.
+     * - Motor de audio 100% Web Audio API nativa pura (sin Tone.js ni librerías externas).
+     */
+
+    // 1. ESCALA PENTATÓNICA MAYOR (C5..E6)
+    const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+    // 2. CONFIGURACIÓN DE LOS 3 ESCENARIOS SENSORIALES
+    const TERRAINS = {
+      sand: {
+        name: 'Arena Dorada',
+        bgTop: '#fef3c7',
+        bgMid: '#fde68a',
+        bgBot: '#fcd34d',
+        grainLight: 'rgba(255, 255, 255, 0.42)',
+        grainDark: 'rgba(180, 83, 9, 0.14)',
+        indentFill: '#e5b96b',
+        indentShadow: 'rgba(120, 53, 15, 0.34)',
+        indentHighlight: 'rgba(255, 251, 235, 0.85)',
+        particleCols: ['#fde68a', '#f59e0b', '#ffffff', '#fed7aa'],
+        waveColor: 'rgba(56, 189, 248, 0.42)',
+        waveFoam: 'rgba(255, 255, 255, 0.92)',
+        critters: [
+          { id: 'crab',   name: 'Cangrejito', main: '#fb7185', accent: '#fecdd3', stroke: '#9f1239' },
+          { id: 'turtle', name: 'Tortuguita', main: '#4ade80', accent: '#fde047', stroke: '#15803d' }
+        ]
+      },
+      snow: {
+        name: 'Nieve Mágica',
+        bgTop: '#f0f9ff',
+        bgMid: '#e0f2fe',
+        bgBot: '#bae6fd',
+        grainLight: 'rgba(255, 255, 255, 0.78)',
+        grainDark: 'rgba(56, 189, 248, 0.14)',
+        indentFill: '#bae6fd',
+        indentShadow: 'rgba(3, 105, 161, 0.28)',
+        indentHighlight: 'rgba(255, 255, 255, 0.95)',
+        particleCols: ['#ffffff', '#e0f2fe', '#7dd3fc', '#bae6fd'],
+        waveColor: 'rgba(186, 230, 253, 0.55)',
+        waveFoam: 'rgba(255, 255, 255, 0.96)',
+        critters: [
+          { id: 'penguin',   name: 'Pingüinito',     main: '#334155', accent: '#ffffff', stroke: '#0f172a' },
+          { id: 'arcticfox', name: 'Zorrito Blanco', main: '#ffffff', accent: '#bae6fd', stroke: '#0284c7' }
+        ]
+      },
+      pastel: {
+        name: 'Arena Pastel',
+        bgTop: '#fdf2f8',
+        bgMid: '#f5f3ff',
+        bgBot: '#fae8ff',
+        grainLight: 'rgba(255, 255, 255, 0.65)',
+        grainDark: 'rgba(168, 85, 247, 0.12)',
+        indentFill: '#e9d5ff',
+        indentShadow: 'rgba(107, 33, 168, 0.25)',
+        indentHighlight: 'rgba(255, 255, 255, 0.92)',
+        particleCols: ['#f9a8d4', '#d8b4fe', '#fde047', '#7dd3fc'],
+        waveColor: 'rgba(244, 114, 182, 0.35)',
+        waveFoam: 'rgba(255, 255, 255, 0.94)',
+        critters: [
+          { id: 'bunny', name: 'Conejito', main: '#ffffff', accent: '#fbcfe8', stroke: '#db2777' },
+          { id: 'kitty', name: 'Gatito',   main: '#fda4af', accent: '#fff1f2', stroke: '#be123c' }
+        ]
+      }
+    };
+
+    let nextPrintId = 1;
+
+    // Estado global de la aplicación
+    const state = {
+      stampType: 'paw',         // 'paw' ('🐾 Patitas') | 'bird' ('🐤 Pajarito') | 'star' ('⭐ Estrellitas')
+      terrainKey: 'sand',       // 'sand' ('🏖️ Arena Dorada') | 'snow' ('❄️ Nieve Mágica') | 'pastel' ('🌸 Arena Pastel')
+      isMuted: false,
+      exploredCount: 0,
+
+      footprints: [],           // Huellitas estampadas con relieve 3D
+      critters: [],             // 2 Animalitos curiosos que siguen las huellas punto por punto
+      grainDots: [],            // Granulado sutil de textura de fondo
+      edgeDecor: [],            // Caracolitos/estrellas de mar/gemas decorativas en los bordes
+      fallingSnowflakes: [],    // Copitos cayendo en '❄️ Nieve Mágica'
+      particles: [],            // Partículas de arena/nieve saltando y corazones al llegar
+
+      // Ola / Brisa limpia barriendo la pantalla
+      sweepWave: {
+        active: false,
+        progress: 0             // 0..1 desde arriba hacia abajo
+      },
+
+      // Seguimiento de arrastre táctil para orientar y espaciar huellitas
+      activePointerId: null,
+      lastStampX: 0,
+      lastStampY: 0,
+      lastStampAngle: -Math.PI * 0.4,
+      stepParity: 1             // Alterna huella izquierda (-1) y derecha (+1)
+    };
+
+    // ==================== MOTOR DE AUDIO 100% WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let softNoiseBuffer = null;
+    let audioUnlocked = false;
+
+    /**
+     * Desbloqueo síncrono inmediato en pointerdown y touchstart mediante pulso silencioso
+     * de 1 muestra + DynamicsCompressorNode (-18dB, knee 12, ratio 6, attack 0.005s, release 0.15s)
+     * + GainNode (0.75).
+     */
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-18, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+
+          // Buffer corto de ruido blanco para crujido suave de arena/nieve y ola/brisa
+          const sr = audioCtx.sampleRate;
+          const len = Math.floor(sr * 1.4);
+          softNoiseBuffer = audioCtx.createBuffer(1, len, sr);
+          const data = softNoiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuffer;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+          silentSrc.onended = () => {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    /**
+     * 1. Crujido suave filtrado de arena/nieve + nota pentatónica dulce al estampar una huella.
+     * Todos los nodos se desconectan automáticamente en onended y setTimeout de respaldo.
+     */
+    function playFootprintStepSound(noteIdx = 0) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      try {
+        const now = audioCtx.currentTime;
+        const nodes = [];
+
+        // Crujido suave filtrado de arena / nieve
+        if (softNoiseBuffer) {
+          const crunchDur = 0.065;
+          const src = audioCtx.createBufferSource();
+          src.buffer = softNoiseBuffer;
+
+          const bp = audioCtx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.frequency.setValueAtTime(state.terrainKey === 'snow' ? 2200 : 1250, now);
+          bp.Q.setValueAtTime(2.0, now);
+
+          const cEnv = audioCtx.createGain();
+          cEnv.gain.setValueAtTime(0.0001, now);
+          cEnv.gain.linearRampToValueAtTime(0.14, now + 0.008);
+          cEnv.gain.exponentialRampToValueAtTime(0.0001, now + crunchDur);
+
+          src.connect(bp);
+          bp.connect(cEnv);
+          cEnv.connect(masterCompressor);
+          src.start(now, Math.random() * 0.5, crunchDur + 0.01);
+          nodes.push(src, bp, cEnv);
+        }
+
+        // Nota pentatónica suave
+        const freq = PENTATONIC_FREQS[noteIdx % PENTATONIC_FREQS.length];
+        const noteDur = 0.34;
+        const nEnv = audioCtx.createGain();
+        nEnv.gain.setValueAtTime(0.0001, now);
+        nEnv.gain.linearRampToValueAtTime(0.16, now + 0.01);
+        nEnv.gain.exponentialRampToValueAtTime(0.0001, now + noteDur);
+
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        osc.connect(nEnv);
+        nEnv.connect(masterCompressor);
+        osc.start(now);
+        osc.stop(now + noteDur + 0.015);
+        nodes.push(osc, nEnv);
+
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          nodes.forEach((n) => {
+            try { n.disconnect(); } catch (e) {}
+          });
+        };
+        osc.onended = cleanup;
+        setTimeout(cleanup, (noteDur + 0.1) * 1000);
+      } catch (e) {}
+    }
+
+    /**
+     * 2. Campanita feliz cuando un animalito alcanza la última huella del caminito
+     */
+    function playCritterArrivalChime(critterIdx = 0) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      const pair = critterIdx === 0 ? [523.25, 783.99, 1046.50] : [659.25, 880.00, 1318.51];
+      pair.forEach((f, step) => {
+        try {
+          const delay = step * 0.065;
+          const now = audioCtx.currentTime + delay;
+          const decay = 0.52;
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.18, now + 0.01);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.01 + decay);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          osc.connect(env);
+          env.connect(masterCompressor);
+          osc.start(now);
+          osc.stop(now + 0.02 + decay);
+
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch (e) {}
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (delay + decay + 0.12) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    /**
+     * 3. Sonido suave de mar / brisa con ruido blanco filtrado al pulsar '🌊 Ola / Brisa Limpia ✨'
+     */
+    function playSeaWaveOrBreezeSound() {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor || !softNoiseBuffer) return;
+
+      try {
+        const now = audioCtx.currentTime;
+        const dur = 1.25;
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = softNoiseBuffer;
+
+        const lp = audioCtx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.setValueAtTime(320, now);
+        lp.frequency.exponentialRampToValueAtTime(1150, now + dur * 0.48);
+        lp.frequency.exponentialRampToValueAtTime(280, now + dur);
+        lp.Q.setValueAtTime(1.5, now);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.22, now + 0.28);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        src.connect(lp);
+        lp.connect(env);
+        env.connect(masterCompressor);
+
+        src.start(now);
+        src.stop(now + dur + 0.02);
+
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          try {
+            src.disconnect();
+            lp.disconnect();
+            env.disconnect();
+          } catch (e) {}
+        };
+        src.onended = cleanup;
+        setTimeout(cleanup, (dur + 0.12) * 1000);
+      } catch (e) {}
+    }
+
+    // ==================== CANVAS 2D Y GEOMETRÍA ADAPTATIVA ====================
+    const canvas = document.getElementById('tracks-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = Math.max(300, window.innerWidth || 380);
+    let viewH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+    /**
+     * Genera decoraciones de borde (caracolitos, estrellas de mar o gemas)
+     */
+    function regenerateEdgeDecorations() {
+      state.edgeDecor = [];
+      const positions = [
+        { nx: 0.09, ny: 0.16, rot: -0.3 },
+        { nx: 0.89, ny: 0.18, rot: 0.4 },
+        { nx: 0.08, ny: 0.82, rot: 0.25 },
+        { nx: 0.90, ny: 0.84, rot: -0.35 },
+        { nx: 0.48, ny: 0.11, rot: 0.15 },
+        { nx: 0.52, ny: 0.89, rot: -0.2 }
+      ];
+      positions.forEach((p, idx) => {
+        state.edgeDecor.push({
+          ...p,
+          kind: idx % 2 === 0 ? 'shell' : 'star',
+          size: 13 + (idx % 3) * 3
+        });
+      });
+    }
+
+    /**
+     * Inicializa granulado de textura, copitos de nieve, un caminito inicial de huellitas
+     * y los 2 animalitos curiosos explorando la superficie desde el instante 0.
+     */
+    function initSurfaceAndEntities() {
+      // 1. Granulado sutil de textura
+      state.grainDots = [];
+      for (let i = 0; i < 110; i++) {
+        state.grainDots.push({
+          nx: Math.random(),
+          ny: Math.random(),
+          r: 1.0 + Math.random() * 1.8,
+          isLight: i % 2 === 0
+        });
+      }
+
+      // 2. Copitos cayendo en '❄️ Nieve Mágica'
+      state.fallingSnowflakes = [];
+      for (let i = 0; i < 28; i++) {
+        state.fallingSnowflakes.push({
+          nx: Math.random(),
+          ny: Math.random(),
+          r: 2.2 + Math.random() * 2.6,
+          speed: 0.08 + Math.random() * 0.08,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      regenerateEdgeDecorations();
+
+      // 3. Caminito inicial curvo de 6 huellitas para visibilidad inmediata en el instante 0
+      state.footprints = [];
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const px = viewW * (0.28 + t * 0.44);
+        const py = viewH * (0.62 - Math.sin(t * Math.PI) * 0.22);
+        const angle = -0.35 + t * 0.5;
+        const sideOffset = (i % 2 === 0 ? -1 : 1) * 9;
+        state.footprints.push({
+          id: nextPrintId++,
+          type: state.stampType,
+          x: px - Math.sin(angle) * sideOffset,
+          y: py + Math.cos(angle) * sideOffset,
+          angle,
+          scale: 1,
+          visitedBy: new Set(),
+          sparkleGlow: 0.4
+        });
+      }
+
+      // 4. Dos animalitos curiosos explorando la superficie
+      syncCrittersWithTerrain(true);
+    }
+
+    function syncCrittersWithTerrain(resetPositions = false) {
+      const terrain = TERRAINS[state.terrainKey];
+      state.critters = terrain.critters.map((spec, idx) => {
+        const prev = state.critters[idx];
+        const startX = resetPositions || !prev
+          ? viewW * (idx === 0 ? 0.22 : 0.78)
+          : prev.x;
+        const startY = resetPositions || !prev
+          ? viewH * (idx === 0 ? 0.66 : 0.34)
+          : prev.y;
+
+        return {
+          idx,
+          spec,
+          x: startX,
+          y: startY,
+          vx: 0,
+          vy: 0,
+          facing: idx === 0 ? 1 : -1,
+          hopPhase: idx * 1.5,
+          happyJump: 0,
+          wanderX: viewW * (idx === 0 ? 0.34 : 0.66),
+          wanderY: viewH * (idx === 0 ? 0.56 : 0.44),
+          wanderTimer: 1.5 + idx
+        };
+      });
+    }
+
+    /**
+     * Calcula dimensiones reales del canvas con fallback inmediato si rect.width === 0
+     * o rect.height === 0 (usando window.innerWidth y window.innerHeight * 0.72)
+     * y ajusta devicePixelRatio.
+     */
+    function resizeCanvas() {
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+
+      const fallbackW = Math.max(300, window.innerWidth || 380);
+      const fallbackH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+      viewW = rect.width > 10 ? rect.width : fallbackW;
+      viewH = rect.height > 10 ? rect.height : fallbackH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const targetW = Math.floor(viewW * dpr);
+      const targetH = Math.floor(viewH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    // ==================== ESTAMPADO DE HUELLITAS Y SEGUIMIENTO DE ANIMALITOS ====================
+
+    function spawnSurfaceParticles(x, y, count = 7, useHearts = false) {
+      const terrain = TERRAINS[state.terrainKey];
+      const cols = useHearts
+        ? ['#fb7185', '#facc15', '#38bdf8', '#c084fc', '#4ade80']
+        : terrain.particleCols;
+
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 28 + Math.random() * 62;
+        state.particles.push({
+          x: x + (Math.random() - 0.5) * 10,
+          y: y + (Math.random() - 0.5) * 10,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 24,
+          size: useHearts ? 5.5 + Math.random() * 4 : 2.6 + Math.random() * 2.4,
+          alpha: 1,
+          color: cols[i % cols.length],
+          isHeart: useHearts
+        });
+      }
+    }
+
+    /**
+     * Estampa una nueva huella orientada según el ángulo de movimiento con partículas saltando
+     */
+    function stampFootprintAt(x, y, angle, applySideOffset = true) {
+      const clampedX = Math.max(24, Math.min(viewW - 24, x));
+      const clampedY = Math.max(26, Math.min(viewH - 26, y));
+
+      const sideOffset = applySideOffset ? state.stepParity * 8 : 0;
+      state.stepParity *= -1;
+
+      const fx = clampedX - Math.sin(angle) * sideOffset;
+      const fy = clampedY + Math.cos(angle) * sideOffset;
+
+      state.footprints.push({
+        id: nextPrintId++,
+        type: state.stampType,
+        x: fx,
+        y: fy,
+        angle,
+        scale: 0.4,
+        visitedBy: new Set(),
+        sparkleGlow: 1.0
+      });
+
+      // Mantener un máximo de 65 huellitas para conservar 60 FPS fluidos
+      if (state.footprints.length > 65) {
+        state.footprints.shift();
+      }
+
+      state.exploredCount++;
+      const counterEl = document.getElementById('explored-counter');
+      if (counterEl) {
+        counterEl.textContent = String(state.exploredCount);
+      }
+
+      spawnSurfaceParticles(fx, fy, 6, false);
+      playFootprintStepSound(state.exploredCount);
+    }
+
+    /**
+     * Activa '🌊 Ola / Brisa Limpia ✨' que barre la pantalla borrando suavemente las huellas
+     * anteriores y renovando las conchitas/estrellas decorativas.
+     */
+    function triggerCleanSweepWave() {
+      if (state.sweepWave.active) return;
+      state.sweepWave.active = true;
+      state.sweepWave.progress = 0;
+      playSeaWaveOrBreezeSound();
+    }
+
+    /**
+     * Actualiza la simulación: ola limpiadora, copitos de nieve y animalitos siguiendo el rastro
+     */
+    function stepSimulation(dt, timeSec) {
+      // 1. Copitos de nieve cayendo en '❄️ Nieve Mágica'
+      if (state.terrainKey === 'snow') {
+        state.fallingSnowflakes.forEach((sf) => {
+          sf.ny += sf.speed * dt;
+          if (sf.ny > 1.03) {
+            sf.ny = -0.03;
+            sf.nx = Math.random();
+          }
+        });
+      }
+
+      // 2. Ola / Brisa limpia cruzando de arriba hacia abajo
+      if (state.sweepWave.active) {
+        state.sweepWave.progress += dt * 1.15;
+        const waveY = state.sweepWave.progress * (viewH + 60) - 20;
+
+        // Borrar las huellitas que va alcanzando la ola
+        state.footprints = state.footprints.filter((fp) => fp.y > waveY);
+
+        if (state.sweepWave.progress >= 1) {
+          state.sweepWave.active = false;
+          state.sweepWave.progress = 0;
+          state.footprints = [];
+          regenerateEdgeDecorations();
+        }
+      }
+
+      // 3. Animación de aparición de las huellitas
+      state.footprints.forEach((fp) => {
+        fp.scale += (1 - fp.scale) * Math.min(1, dt * 16);
+        if (fp.sparkleGlow > 0.01) fp.sparkleGlow *= Math.pow(0.18, dt);
+        else fp.sparkleGlow = 0;
+      });
+
+      // 4. Animalitos curiosos siguiendo las huellitas recientes punto por punto
+      state.critters.forEach((cr, cIdx) => {
+        cr.hopPhase += dt * 11;
+        if (cr.happyJump > 0.01) cr.happyJump *= Math.pow(0.03, dt);
+        else cr.happyJump = 0;
+
+        // Buscar la huella más antigua aún no visitada por este animalito para seguir el camino en orden
+        let nextTargetPrint = null;
+        let unvisitedCount = 0;
+        for (let i = 0; i < state.footprints.length; i++) {
+          const fp = state.footprints[i];
+          if (!fp.visitedBy.has(cIdx)) {
+            if (!nextTargetPrint) nextTargetPrint = fp;
+            unvisitedCount++;
+          }
+        }
+
+        let goalX = cr.wanderX;
+        let goalY = cr.wanderY;
+        let moveSpeed = 52;
+
+        if (nextTargetPrint) {
+          goalX = nextTargetPrint.x;
+          goalY = nextTargetPrint.y;
+          moveSpeed = 128;
+
+          const distToPrint = Math.hypot(goalX - cr.x, goalY - cr.y);
+          if (distToPrint < 20) {
+            nextTargetPrint.visitedBy.add(cIdx);
+            nextTargetPrint.sparkleGlow = 1.0;
+
+            // Si era la última huella del rastro, dar un saltito feliz con corazones y campanita
+            if (unvisitedCount === 1) {
+              cr.happyJump = 1.0;
+              spawnSurfaceParticles(cr.x, cr.y - 12, 10, true);
+              playCritterArrivalChime(cIdx);
+              cr.wanderX = cr.x + (Math.random() - 0.5) * 40;
+              cr.wanderY = cr.y + (Math.random() - 0.5) * 40;
+            }
+          }
+        } else {
+          // Exploración tranquila cerca del punto actual cuando ya recorrió todas las huellas
+          cr.wanderTimer -= dt;
+          if (cr.wanderTimer <= 0 || Math.hypot(cr.wanderX - cr.x, cr.wanderY - cr.y) < 18) {
+            cr.wanderTimer = 2.2 + Math.random() * 2.0;
+            cr.wanderX = Math.max(42, Math.min(viewW - 42, cr.x + (Math.random() - 0.5) * 140));
+            cr.wanderY = Math.max(44, Math.min(viewH - 44, cr.y + (Math.random() - 0.5) * 140));
+          }
+        }
+
+        const dx = goalX - cr.x;
+        const dy = goalY - cr.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 3) {
+          const desiredVx = (dx / dist) * moveSpeed;
+          const desiredVy = (dy / dist) * moveSpeed;
+          cr.vx += (desiredVx - cr.vx) * Math.min(1, dt * 8);
+          cr.vy += (desiredVy - cr.vy) * Math.min(1, dt * 8);
+          if (Math.abs(dx) > 3) {
+            cr.facing = dx >= 0 ? 1 : -1;
+          }
+        } else {
+          cr.vx *= Math.pow(0.05, dt);
+          cr.vy *= Math.pow(0.05, dt);
+        }
+
+        cr.x = Math.max(28, Math.min(viewW - 28, cr.x + cr.vx * dt));
+        cr.y = Math.max(30, Math.min(viewH - 28, cr.y + cr.vy * dt));
+      });
+
+      // 5. Partículas de arena/nieve y corazones
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        if (!pt.isHeart) pt.vy += 160 * dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.alpha -= 1.35 * dt;
+        if (pt.alpha <= 0) state.particles.splice(i, 1);
+      }
+    }
+
+    // ==================== DIBUJO CON RELIEVE 3D Y ANIMALITOS KAWAII ====================
+
+    function drawStarShape(x, y, r, fill, stroke = null) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const px = Math.cos(angle) * rad;
+        const py = Math.sin(angle) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      if (stroke) {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawHeartShape(x, y, r, fill) {
+      ctx.save();
+      ctx.translate(x, y);
+      const s = r / 16;
+      ctx.fillStyle = fill;
+      ctx.beginPath();
+      ctx.moveTo(0, 12 * s);
+      ctx.bezierCurveTo(-15 * s, 2 * s, -18 * s, -12 * s, -8 * s, -14 * s);
+      ctx.bezierCurveTo(-2 * s, -16 * s, 0, -10 * s, 0, -8 * s);
+      ctx.bezierCurveTo(0, -10 * s, 2 * s, -16 * s, 8 * s, -14 * s);
+      ctx.bezierCurveTo(18 * s, -12 * s, 15 * s, 2 * s, 0, 12 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /**
+     * 1. Fondo sensorial con granulado sutil de textura y decoraciones en los bordes
+     */
+    function drawSensorySurfaceBackdrop(timeSec) {
+      const terrain = TERRAINS[state.terrainKey];
+
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      bgGrad.addColorStop(0, terrain.bgTop);
+      bgGrad.addColorStop(0.55, terrain.bgMid);
+      bgGrad.addColorStop(1, terrain.bgBot);
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Granulado sutil de arena o escarcha de nieve
+      state.grainDots.forEach((gd) => {
+        ctx.fillStyle = gd.isLight ? terrain.grainLight : terrain.grainDark;
+        ctx.beginPath();
+        ctx.arc(gd.nx * viewW, gd.ny * viewH, gd.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Decoraciones en los bordes (caracolitos, estrellas de mar o gemas)
+      state.edgeDecor.forEach((ed) => {
+        const dx = ed.nx * viewW;
+        const dy = ed.ny * viewH;
+        ctx.save();
+        ctx.translate(dx, dy);
+        ctx.rotate(ed.rot);
+
+        if (state.terrainKey === 'pastel') {
+          // Gema brillante pastel
+          ctx.fillStyle = ed.kind === 'shell' ? '#f472b6' : '#38bdf8';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(0, -ed.size);
+          ctx.lineTo(ed.size * 0.85, 0);
+          ctx.lineTo(0, ed.size);
+          ctx.lineTo(-ed.size * 0.85, 0);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (ed.kind === 'shell') {
+          // Caracolito abanico
+          ctx.fillStyle = state.terrainKey === 'snow' ? '#e0f2fe' : '#fbcfe8';
+          ctx.strokeStyle = state.terrainKey === 'snow' ? '#0284c7' : '#be185d';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(0, 4, ed.size, Math.PI, 0, false);
+          ctx.lineTo(0, 8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else {
+          // Estrellita de mar / escarcha
+          drawStarShape(
+            0,
+            0,
+            ed.size,
+            state.terrainKey === 'snow' ? '#bae6fd' : '#fb923c',
+            state.terrainKey === 'snow' ? '#0369a1' : '#9a3412'
+          );
+        }
+
+        ctx.restore();
+      });
+    }
+
+    /**
+     * 2. Dibuja cada huella estampada con relieve 3D realista (borde iluminado inferior y
+     * centro hundido sombreado) según su tipo ('paw', 'bird', 'star').
+     */
+    function drawRelievedFootprint(fp) {
+      const terrain = TERRAINS[state.terrainKey];
+      const s = fp.scale;
+
+      ctx.save();
+      ctx.translate(fp.x, fp.y);
+      // Orientar hacia adelante (+90 grados porque el dibujo apunta hacia arriba -Y)
+      ctx.rotate(fp.angle + Math.PI * 0.5);
+      ctx.scale(s, s);
+
+      const drawIndentedCircle = (cx, cy, rx, ry, rot = 0) => {
+        // 1. Borde iluminado desplazado hacia abajo-derecha (luz solar desde arriba-izquierda)
+        ctx.fillStyle = terrain.indentHighlight;
+        ctx.beginPath();
+        ctx.ellipse(cx + 1.4, cy + 1.8, rx, ry, rot, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 2. Cavidad hundida principal
+        ctx.fillStyle = terrain.indentFill;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, rot, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 3. Sombra interna superior izquierda
+        ctx.strokeStyle = terrain.indentShadow;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(cx, cy, Math.min(rx, ry) * 0.9, Math.PI * 0.95, Math.PI * 1.85);
+        ctx.stroke();
+      };
+
+      if (fp.type === 'paw') {
+        // Almohadilla plantar central + 4 deditos superiores
+        drawIndentedCircle(0, 3, 7.5, 6.2, 0);
+        drawIndentedCircle(-7.5, -5.5, 3.1, 4.0, -0.25);
+        drawIndentedCircle(-2.6, -8.5, 3.1, 4.2, -0.08);
+        drawIndentedCircle(2.6, -8.5, 3.1, 4.2, 0.08);
+        drawIndentedCircle(7.5, -5.5, 3.1, 4.0, 0.25);
+      } else if (fp.type === 'bird') {
+        // Huellita de 3 dedos abiertos hacia adelante + espolón trasero
+        const traceBird = (ox, oy, strokeCol, lw) => {
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = lw;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          // Dedo central
+          ctx.moveTo(ox, oy + 4);
+          ctx.lineTo(ox, oy - 10);
+          // Dedo izquierdo
+          ctx.moveTo(ox, oy + 4);
+          ctx.lineTo(ox - 8, oy - 6);
+          // Dedo derecho
+          ctx.moveTo(ox, oy + 4);
+          ctx.lineTo(ox + 8, oy - 6);
+          // Espolón trasero
+          ctx.moveTo(ox, oy + 4);
+          ctx.lineTo(ox, oy + 10);
+          ctx.stroke();
+        };
+        traceBird(1.4, 1.8, terrain.indentHighlight, 3.6);
+        traceBird(0, 0, terrain.indentFill, 3.6);
+        traceBird(-0.6, -0.6, terrain.indentShadow, 1.5);
+      } else {
+        // Estrellita hundida con relieve
+        drawStarShape(1.5, 2.0, 12.5, terrain.indentHighlight);
+        drawStarShape(0, 0, 12.5, terrain.indentFill, terrain.indentShadow);
+      }
+
+      // Destello mágico suave en arena pastel o al ser visitada
+      if (fp.sparkleGlow > 0.1 || state.terrainKey === 'pastel') {
+        const gAlpha = Math.max(fp.sparkleGlow * 0.7, state.terrainKey === 'pastel' ? 0.35 : 0);
+        ctx.fillStyle = `rgba(255, 255, 255, ${gAlpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 3. Dibuja carita kawaii tierna para los animalitos exploradores
+     */
+    function drawCritterKawaiiFace(x, y, s, isHappy = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.52)';
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.34, s * 0.12, s * 0.13, s * 0.08, 0, 0, Math.PI * 2);
+      ctx.ellipse(s * 0.34, s * 0.12, s * 0.13, s * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isHappy) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-s * 0.22, 0, s * 0.10, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(s * 0.22, 0, s * 0.10, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(-s * 0.22, 0, s * 0.08, 0, Math.PI * 2);
+        ctx.arc(s * 0.22, 0, s * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-s * 0.24, -s * 0.025, s * 0.028, 0, Math.PI * 2);
+        ctx.arc(s * 0.20, -s * 0.025, s * 0.028, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 1.9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.arc(0, s * 0.08, s * 0.12, 0.15, Math.PI - 0.15);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    /**
+     * 4. Dibuja cada uno de los 2 animalitos curiosos del escenario activo
+     */
+    function drawCuriousCritter(cr) {
+      const { spec, x, y, facing, hopPhase, happyJump } = cr;
+      const isMoving = Math.hypot(cr.vx, cr.vy) > 12;
+      const walkBob = isMoving ? Math.abs(Math.sin(hopPhase)) * 5 : 0;
+      const jumpLift = happyJump * 16;
+      const r = 20;
+      const isHappy = happyJump > 0.15;
+
+      // Sombra proyectada en la arena/nieve
+      ctx.save();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 14, r * 0.95, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(x, y - walkBob - jumpLift);
+      ctx.scale(facing, 1);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      const id = spec.id;
+
+      if (id === 'crab') {
+        // Cangrejito rosado con tenacitas arriba y 4 patitas
+        [-1, 1].forEach((side) => {
+          ctx.strokeStyle = spec.stroke;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(side * 12, 4);
+          ctx.lineTo(side * 20, 10 + Math.sin(hopPhase + side) * 2);
+          ctx.moveTo(side * 14, 0);
+          ctx.lineTo(side * 22, 4 - Math.sin(hopPhase + side) * 2);
+          ctx.stroke();
+
+          // Tenacita arriba
+          ctx.fillStyle = spec.main;
+          ctx.strokeStyle = spec.stroke;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(side * 16, -13, 6.5, 0.2 * Math.PI, 1.8 * Math.PI);
+          ctx.lineTo(side * 16, -13);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = spec.main;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 18, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawCritterKawaiiFace(0, 2, 18, isHappy);
+      } else if (id === 'turtle') {
+        // Tortuguita bebé con caparazón amarillo-verde y cabecita asomando
+        ctx.fillStyle = spec.main;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(17, 3, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Patitas
+        [-8, 8].forEach((px) => {
+          ctx.beginPath();
+          ctx.ellipse(px, 11 + Math.sin(hopPhase + px) * 2, 5, 3.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // Caparazón redondeado
+        ctx.fillStyle = spec.accent;
+        ctx.beginPath();
+        ctx.arc(-2, 8, 16, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        drawCritterKawaiiFace(18, 2, 12, isHappy);
+      } else if (id === 'penguin') {
+        // Pingüinito kawaii con pancita blanca y piquito naranja
+        ctx.fillStyle = spec.main;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 16, 19, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = spec.accent;
+        ctx.beginPath();
+        ctx.ellipse(2, 3, 11, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(3, 1, 3.5, 2.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawCritterKawaiiFace(2, -2, 16, isHappy);
+      } else if (id === 'arcticfox' || id === 'kitty') {
+        // Zorrito blanco o Gatito pastel con orejitas puntiagudas
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = spec.main;
+          ctx.strokeStyle = spec.stroke;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(side * 4, -9);
+          ctx.lineTo(side * 14, -20);
+          ctx.lineTo(side * 15, -4);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = spec.main;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 2, 17, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawCritterKawaiiFace(0, 2, 18, isHappy);
+      } else {
+        // Conejito pastel con orejas largas
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = spec.stroke;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.ellipse(side * 6, -13, 4.2, 10, side * 0.1, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 16, 13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawCritterKawaiiFace(0, 4, 17, isHappy);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 5. Renderiza toda la escena sensorial
+     */
+    function renderScene(timeSec) {
+      const terrain = TERRAINS[state.terrainKey];
+
+      drawSensorySurfaceBackdrop(timeSec);
+
+      // Todas las huellitas estampadas con relieve 3D
+      state.footprints.forEach((fp) => {
+        drawRelievedFootprint(fp);
+      });
+
+      // Los 2 animalitos curiosos explorando el camino
+      state.critters.forEach((cr) => {
+        drawCuriousCritter(cr);
+      });
+
+      // Partículas de arena/nieve saltando y corazones al llegar
+      state.particles.forEach((pt) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, pt.alpha);
+        if (pt.isHeart) {
+          drawHeartShape(pt.x, pt.y, pt.size * 1.2, pt.color);
+        } else {
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+
+      // Copitos de nieve cayendo en '❄️ Nieve Mágica'
+      if (state.terrainKey === 'snow') {
+        state.fallingSnowflakes.forEach((sf) => {
+          const sx = sf.nx * viewW + Math.sin(timeSec * 2 + sf.phase) * 8;
+          const sy = sf.ny * viewH;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          ctx.beginPath();
+          ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Ola cristalina / ráfaga de nieve limpia cruzando la pantalla
+      if (state.sweepWave.active) {
+        const waveY = state.sweepWave.progress * (viewH + 60) - 20;
+        const grad = ctx.createLinearGradient(0, waveY - 55, 0, waveY + 12);
+        grad.addColorStop(0, 'rgba(255, 255, 255, 0)');
+        grad.addColorStop(0.75, terrain.waveColor);
+        grad.addColorStop(1, terrain.waveFoam);
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, waveY - 55);
+        ctx.lineTo(viewW, waveY - 55);
+        ctx.lineTo(viewW, waveY);
+        for (let x = viewW; x >= 0; x -= 18) {
+          const wy = waveY + Math.sin(x * 0.04 + timeSec * 10) * 5;
+          ctx.lineTo(x, wy);
+        }
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+
+    // ==================== BUCLE PRINCIPAL DE ANIMACIÓN A 60 FPS ====================
+    let lastTimestamp = 0;
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      const timeSec = timestamp * 0.001;
+
+      stepSimulation(dt, timeSec);
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(timeSec);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== INTERACCIONES TÁCTILES Y CONTROLES DE UI ====================
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockWebAudioSync();
+
+        if (state.activePointerId !== null) return;
+        state.activePointerId = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        state.lastStampX = px;
+        state.lastStampY = py;
+        stampFootprintAt(px, py, state.lastStampAngle, false);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== state.activePointerId) return;
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        const dx = px - state.lastStampX;
+        const dy = py - state.lastStampY;
+        const dist = Math.hypot(dx, dy);
+
+        // Estampar huellitas espaciadas regularmente cada 28px orientadas según el movimiento
+        if (dist >= 28) {
+          const moveAngle = Math.atan2(dy, dx);
+          state.lastStampAngle = moveAngle;
+          stampFootprintAt(px, py, moveAngle, true);
+          state.lastStampX = px;
+          state.lastStampY = py;
+        }
+      });
+
+      const endPointer = (e) => {
+        if (e.pointerId !== state.activePointerId) return;
+        state.activePointerId = null;
+        if (canvas.hasPointerCapture(e.pointerId)) {
+          canvas.releasePointerCapture(e.pointerId);
+        }
+      };
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      // Selector de 3 Tipos de Huella ('🐾 Patitas', '🐤 Pajarito', '⭐ Estrellitas')
+      const stampTabs = document.querySelectorAll('.stamp-tab');
+      stampTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.stampType = tab.getAttribute('data-stamp');
+
+          stampTabs.forEach((t) => {
+            if (t.getAttribute('data-stamp') === state.stampType) {
+              t.className = 'stamp-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-white text-slate-950 shadow-2xs flex items-center gap-0.5';
+            } else {
+              t.className = 'stamp-tab pill-btn px-2 py-0.5 rounded-full text-[11px] font-bold text-amber-950/80 hover:text-slate-950 flex items-center gap-0.5';
+            }
+          });
+
+          playFootprintStepSound(3);
+        });
+      });
+
+      // Selector de 3 Escenarios Sensoriales ('🏖️ Arena Dorada', '❄️ Nieve Mágica', '🌸 Arena Pastel')
+      const terrainTabs = document.querySelectorAll('.terrain-tab');
+      const sweepIcon = document.getElementById('sweep-icon');
+      const sweepLabel = document.getElementById('sweep-label');
+
+      terrainTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.terrainKey = tab.getAttribute('data-terrain');
+
+          terrainTabs.forEach((t) => {
+            if (t.getAttribute('data-terrain') === state.terrainKey) {
+              t.className = 'terrain-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs truncate';
+            } else {
+              t.className = 'terrain-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate';
+            }
+          });
+
+          if (sweepIcon && sweepLabel) {
+            if (state.terrainKey === 'snow') {
+              sweepIcon.textContent = '❄️';
+              sweepLabel.textContent = 'Brisa de Nieve';
+            } else if (state.terrainKey === 'pastel') {
+              sweepIcon.textContent = '🌸';
+              sweepLabel.textContent = 'Brisa de Pétalos';
+            } else {
+              sweepIcon.textContent = '🌊';
+              sweepLabel.textContent = 'Ola Limpia';
+            }
+          }
+
+          syncCrittersWithTerrain(false);
+          playFootprintStepSound(5);
+        });
+      });
+
+      // Botón ancho '🌊 Ola / Brisa Limpia ✨'
+      document.getElementById('btn-sweep-clean').addEventListener('click', () => {
+        unlockWebAudioSync();
+        triggerCleanSweepWave();
+      });
+
+      // Toggle de Sonido
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', resizeCanvas);
+    }
+
+    // ==================== ARRANQUE INMEDIATO ====================
+    function bootApp() {
+      resizeCanvas();
+      initSurfaceAndEntities();
+      resizeCanvas();
+      setupInteractions();
+
+      // Renderizado síncrono inicial antes de iniciar requestAnimationFrame
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(0);
+
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        requestAnimationFrame(renderLoop);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

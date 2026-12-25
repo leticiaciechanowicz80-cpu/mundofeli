@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎲 Lotería de Profesiones Infantil - Lumen Kids</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil cálida y redonda -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #fffbeb;
+      touch-action: manipulation;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+
+    @keyframes bagWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-6deg) scale(1.06); }
+      50% { transform: rotate(6deg) scale(1.09); }
+      75% { transform: rotate(-4deg) scale(1.04); }
+    }
+
+    .bag-shake {
+      animation: bagWiggle 0.42s ease-in-out;
+    }
+
+    @keyframes tokenPopIn {
+      0% { transform: scale(0.35) translateY(18px); opacity: 0; }
+      70% { transform: scale(1.08) translateY(-3px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    .token-appear {
+      animation: tokenPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes pulseMatchSlot {
+      0%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.6);
+      }
+      50% {
+        transform: scale(1.05);
+        box-shadow: 0 0 0 7px rgba(245, 158, 11, 0);
+      }
+    }
+
+    .slot-match-pulse {
+      animation: pulseMatchSlot 1.05s infinite ease-in-out;
+    }
+
+    @keyframes gentleShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    .slot-wrong-shake {
+      animation: gentleShake 0.28s ease-in-out;
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between select-none bg-gradient-to-b from-[#fef3c7] via-[#fffbeb] to-[#e0f2fe]">
+
+  <!-- Canvas superpuesto global para lluvia de confeti y estrellas a 60 FPS -->
+  <canvas id="fx-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-50"></canvas>
+
+  <!-- ==================== 1. BARRA SUPERIOR COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/92 backdrop-blur-md border-b border-amber-200/85 shadow-2xs">
+    <div class="max-w-3xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Selector de Profesión favorita, Voz/Sonido y Nueva Partida -->
+      <div class="flex items-center justify-between gap-1.5">
+        <div class="flex items-center gap-1 min-w-0">
+          <span class="text-lg shrink-0">🎲</span>
+          <h1 class="font-title text-sm sm:text-base font-bold text-amber-950 tracking-tight truncate">
+            Lotería de Profesiones
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <!-- Selector desplegable compacto de tu profesión favorita -->
+          <select id="select-profession" aria-label="Elegir tu profesión" class="px-2 py-1 rounded-full bg-amber-100 border border-amber-300 text-amber-950 text-[11px] font-extrabold outline-none cursor-pointer shadow-2xs">
+            <option value="jardinero">🌱 Jardinero</option>
+            <option value="policia">👮 Policía</option>
+            <option value="bombero">🚒 Bombero</option>
+            <option value="chef">👨‍🍳 Chef</option>
+            <option value="maestro">👩‍🏫 Maestro</option>
+            <option value="enfermero">🩺 Enfermero</option>
+          </select>
+
+          <!-- Botón Nueva Partida -->
+          <button id="btn-new-game" title="Nueva partida" class="pill-btn px-2 py-1 rounded-full bg-emerald-200 hover:bg-emerald-300 border border-emerald-400 text-emerald-950 text-[11px] font-extrabold shadow-2xs">
+            🔄 Nueva
+          </button>
+
+          <!-- Botón Voz en Español -->
+          <button id="btn-voice" aria-label="Activar o silenciar voz" title="Voz en español" class="pill-btn w-7 h-7 rounded-full bg-sky-100 hover:bg-sky-200 border border-sky-300 text-sky-900 flex items-center justify-center text-xs shadow-2xs">
+            <span id="voice-icon">🗣️</span>
+          </button>
+
+          <!-- Botón Sonido -->
+          <button id="btn-mute" aria-label="Silenciar o activar efectos" title="Sonido" class="pill-btn w-7 h-7 rounded-full bg-pink-100 hover:bg-pink-200 border border-pink-300 text-rose-900 flex items-center justify-center text-xs shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: 3 Modos de Juego ('🎲 Lotería vs IA', '👨‍👩‍👦 2 Jugadores', '🧩 ¿De quién es?') -->
+      <nav aria-label="Modos de juego" class="grid grid-cols-3 gap-1.5">
+        <button data-mode="vs_ia" class="mode-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs truncate">
+          <span>🎲</span><span>Lotería vs IA</span>
+        </button>
+        <button data-mode="two_players" class="mode-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>👨‍👩‍👦</span><span>2 Jugadores</span>
+        </button>
+        <button data-mode="quiz" class="mode-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🧩</span><span>¿De quién es?</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO CENTRAL INTERACTIVO ==================== -->
+  <main class="flex-1 min-h-0 w-full max-w-3xl mx-auto px-2.5 py-1.5 flex flex-col justify-between gap-1.5 overflow-hidden">
+
+    <!-- A) VISTA DE LOTERÍA CLÁSICA ('🎲 Lotería vs IA' y '👨‍👩‍👦 2 Jugadores') -->
+    <section id="view-lottery" class="flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+      <!-- Barra compacta del Rival (IA o Jugador 2) + Historial de fichas salidas -->
+      <div class="shrink-0 flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-2xl bg-white/90 border border-slate-200 shadow-2xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="p2-avatar" class="text-xl shrink-0">🚒</span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="p2-title" class="font-title text-xs sm:text-sm font-bold text-slate-800 truncate">Rival IA • Bombero</span>
+              <span id="p2-score-pill" class="px-1.5 py-0.2 rounded-full bg-rose-100 text-rose-900 text-[10px] font-black">0 / 6</span>
+            </div>
+            <!-- Mini-fichas del rival -->
+            <div id="p2-mini-slots" class="flex items-center gap-1 mt-0.5"></div>
+          </div>
+        </div>
+
+        <!-- Últimas fichas salidas en la bandeja -->
+        <div class="shrink-0 flex flex-col items-end">
+          <span class="text-[10px] font-extrabold text-slate-500 uppercase tracking-wider">Salieron (<span id="drawn-count">0</span>/36)</span>
+          <div id="recent-tokens" class="flex items-center gap-1 mt-0.5 h-6"></div>
+        </div>
+      </div>
+
+      <!-- Zona Central: Bolsa Mágica de Fichas + Ficha Extraída en Grande -->
+      <div class="shrink-0 flex items-center justify-center gap-3 py-1 px-2 rounded-3xl bg-white/80 border-2 border-amber-200/90 shadow-2xs">
+        <!-- Bolsa Mágica Interactiva -->
+        <button id="btn-magic-bag" class="pill-btn relative w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-b from-amber-300 to-orange-300 border-b-4 border-amber-600 shadow-sm flex flex-col items-center justify-center shrink-0 cursor-pointer">
+          <span class="text-3xl sm:text-4xl leading-none">🎒</span>
+          <span class="font-title text-[10px] sm:text-xs font-bold text-amber-950 mt-0.5">Bolsa Mágica</span>
+          <span class="absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-rose-500 text-white text-xs font-black flex items-center justify-center shadow-2xs">✨</span>
+        </button>
+
+        <!-- Ficha Redonda Ilustrada Actual -->
+        <div id="drawn-token-stage" class="flex-1 min-w-0 flex items-center justify-center">
+          <div id="drawn-token-card" class="w-full max-w-[230px] h-20 sm:h-24 rounded-3xl bg-gradient-to-br from-white via-amber-50 to-pink-50 border-2 border-dashed border-amber-300 flex items-center justify-center gap-2.5 px-3 shadow-2xs">
+            <span id="drawn-token-emoji" class="text-3xl sm:text-4xl">🎲</span>
+            <div class="min-w-0 text-left">
+              <p id="drawn-token-name" class="font-title text-sm sm:text-base font-bold text-slate-900 truncate">¡Tocá la Bolsa!</p>
+              <p id="drawn-token-sub" class="text-[11px] font-extrabold text-amber-800 leading-tight">Sacá una ficha para empezar</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cartón Principal del Jugador Activo (6 objetos ilustrados de su profesión) -->
+      <div id="p1-board-card" class="flex-1 min-h-0 rounded-3xl p-2.5 sm:p-3 border-4 shadow-sm flex flex-col justify-between transition-colors duration-200 bg-emerald-50 border-emerald-400">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <span id="p1-avatar" class="text-xl sm:text-2xl shrink-0">🌱</span>
+            <h2 id="p1-title" class="font-title text-sm sm:text-base font-bold text-emerald-950 truncate">
+              Tu Cartón • Jardinero
+            </h2>
+          </div>
+          <span id="p1-score-pill" class="shrink-0 px-2.5 py-0.5 rounded-full bg-white/90 border border-black/10 font-title text-xs sm:text-sm font-bold text-slate-900">
+            0 / 6 ⭐
+          </span>
+        </div>
+
+        <!-- Grilla 3x2 de los 6 objetos/herramientas de la profesión -->
+        <div id="p1-slots-grid" class="flex-1 min-h-0 grid grid-cols-3 grid-rows-2 gap-1.5 sm:gap-2"></div>
+      </div>
+    </section>
+
+    <!-- B) VISTA DE ASOCIACIÓN RÁPIDA ('🧩 ¿De quién es?') -->
+    <section id="view-quiz" class="hidden flex-1 min-h-0 flex-col justify-between gap-2">
+      <!-- Tarjeta central del objeto a clasificar -->
+      <div class="shrink-0 rounded-3xl bg-white/95 border-4 border-sky-300 p-3 shadow-sm flex flex-col items-center justify-center text-center">
+        <span class="px-3 py-0.5 rounded-full bg-sky-100 text-sky-900 text-[11px] font-extrabold mb-1">
+          ¿Qué profesión usa esta herramienta?
+        </span>
+        <div id="quiz-item-badge" class="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-gradient-to-b from-amber-100 to-amber-200 border-4 border-amber-400 flex items-center justify-center text-4xl sm:text-5xl shadow-inner my-1">
+          🚿
+        </div>
+        <h2 id="quiz-item-name" class="font-title text-lg sm:text-xl font-bold text-slate-950">REGADERA</h2>
+        <p id="quiz-feedback" class="text-xs font-extrabold text-emerald-700 mt-0.5 h-4">Tocá al personaje correcto abajo</p>
+      </div>
+
+      <!-- Las 6 Profesiones para tocar y equipar -->
+      <div id="quiz-professions-grid" class="flex-1 min-h-0 grid grid-cols-3 grid-rows-2 gap-2"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 3. BARRA INFERIOR COMPACTA ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3.5 sm:pb-4 bg-white/95 backdrop-blur-md border-t border-amber-200/85 shadow-inner">
+    <div class="max-w-3xl mx-auto flex items-center gap-2">
+      <!-- Botón Principal ('✨ Sacar Ficha' / '¡LOTERÍA! 🎉' / 'Siguiente Objeto ✨') -->
+      <button id="btn-primary-action" class="pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-200 border-b-4 border-amber-500 shadow-xs flex items-center justify-center gap-2">
+        <span id="primary-btn-icon">✨</span>
+        <span id="primary-btn-text">Sacar Ficha de la Bolsa</span>
+      </button>
+
+      <!-- Botón de Ayuda / Repetir Voz -->
+      <button id="btn-repeat-voice" title="Escuchar de nuevo el objeto" class="pill-btn shrink-0 px-3 py-2.5 rounded-2xl bg-sky-100 hover:bg-sky-200 border-b-4 border-sky-400 text-sky-950 font-title text-xs sm:text-sm font-bold flex items-center gap-1 shadow-xs">
+        <span>🔊</span>
+        <span class="hidden sm:inline">Escuchar</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ==================== MODAL FESTIVO DE ¡LOTERÍA! / VICTORIA ==================== -->
+  <div id="victory-modal" class="hidden fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-xs items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white border-4 border-amber-400 p-5 text-center shadow-xl flex flex-col items-center gap-3">
+      <div id="victory-emoji" class="text-5xl">🎉</div>
+      <h2 id="victory-title" class="font-title text-2xl font-bold text-slate-950">¡LOTERÍA!</h2>
+      <p id="victory-desc" class="text-sm font-extrabold text-slate-700">¡Completaste todos los objetos de tu profesión!</p>
+      <button id="btn-play-again" class="pill-btn w-full py-3 px-4 rounded-2xl font-title text-base font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 border-b-4 border-emerald-500 shadow-xs">
+        🔄 ¡Jugar Otra Partida! ✨
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * LOTERÍA DE PROFESIONES INFANTIL - LUMEN KIDS
+     * Aplicación web educativa e interactiva en un único archivo HTML5 autónomo.
+     * - 6 Profesiones exactas con su color pastel distintivo y 6 herramientas/objetos cada una
+     *   (36 fichas únicas ilustradas en total):
+     *   1. 🌱 Jardinero (Verde Menta): Regadera, Pala de mano, Maceta con flor, Semillas, Carretilla, Tijera de podar.
+     *   2. 👮 Policía (Azul Cielo): Placa, Patrullero, Silbato, Linterna, Gorra policial, Lupa.
+     *   3. 🚒 Bombero (Rojo Coral): Camión autobomba, Manguera, Casco rojo, Escalera, Matafuegos, Hidrante.
+     *   4. 👨‍🍳 Chef (Naranja Durazno): Gorro de chef, Sartén, Batidor, Olla, Rodillo, Pastel.
+     *   5. 👩‍🏫 Maestro (Amarillo Sol): Pizarrón, Libros, Lápiz, Globo terráqueo, Manzana, Mochila.
+     *   6. 🩺 Enfermero (Turquesa/Rosa Salud): Estetoscopio, Botiquín, Termómetro, Curita, Jeringa, Medicina.
+     * - 3 Modos de juego:
+     *   * '🎲 Lotería vs IA': jugás con tu cartón contra un rival IA.
+     *   * '👨‍👩‍👦 2 Jugadores': turnos alternados en el mismo celular entre Jugador 1 y Jugador 2.
+     *   * '🧩 ¿De quién es?': modo rápido de asociación donde sale una herramienta y tocás al profesional correcto.
+     * - Audio 100% Web Audio API nativa pura con desbloqueo síncrono inmediato en pointerdown/touchstart,
+     *   DynamicsCompressorNode y limpieza automática de nodos, complementado con SpeechSynthesis en español.
+     */
+
+    const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+    const CONFETTI_COLORS = ['#fb7185', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#c084fc'];
+
+    // 1. CATÁLOGO COMPLETO DE LAS 6 PROFESIONES Y SUS 36 OBJETOS ÚNICOS
+    const PROFESSIONS = {
+      jardinero: {
+        id: 'jardinero',
+        name: 'Jardinero',
+        avatar: '🌱',
+        personEmoji: '🧑‍🌾',
+        boardClass: 'bg-emerald-50 border-emerald-400',
+        titleClass: 'text-emerald-950',
+        chipBg: 'bg-emerald-100 border-emerald-300 text-emerald-950',
+        items: [
+          { id: 'jar_1', name: 'REGADERA', emoji: '🚿' },
+          { id: 'jar_2', name: 'PALA DE MANO', emoji: '⛏️' },
+          { id: 'jar_3', name: 'MACETA CON FLOR', emoji: '🪴' },
+          { id: 'jar_4', name: 'SEMILLAS', emoji: '🌰' },
+          { id: 'jar_5', name: 'CARRETILLA', emoji: '🛒' },
+          { id: 'jar_6', name: 'TIJERA DE PODAR', emoji: '✂️' }
+        ]
+      },
+      policia: {
+        id: 'policia',
+        name: 'Policía',
+        avatar: '👮',
+        personEmoji: '👮',
+        boardClass: 'bg-sky-50 border-sky-400',
+        titleClass: 'text-sky-950',
+        chipBg: 'bg-sky-100 border-sky-300 text-sky-950',
+        items: [
+          { id: 'pol_1', name: 'PLACA DORADA', emoji: '🏅' },
+          { id: 'pol_2', name: 'PATRULLERO', emoji: '🚓' },
+          { id: 'pol_3', name: 'SILBATO', emoji: '📣' },
+          { id: 'pol_4', name: 'LINTERNA', emoji: '🔦' },
+          { id: 'pol_5', name: 'GORRA POLICIAL', emoji: '🧢' },
+          { id: 'pol_6', name: 'LUPA DE PISTAS', emoji: '🔍' }
+        ]
+      },
+      bombero: {
+        id: 'bombero',
+        name: 'Bombero',
+        avatar: '🚒',
+        personEmoji: '🧑‍🚒',
+        boardClass: 'bg-rose-50 border-rose-400',
+        titleClass: 'text-rose-950',
+        chipBg: 'bg-rose-100 border-rose-300 text-rose-950',
+        items: [
+          { id: 'bom_1', name: 'CAMIÓN AUTOBOMBA', emoji: '🚒' },
+          { id: 'bom_2', name: 'MANGUERA', emoji: '💦' },
+          { id: 'bom_3', name: 'CASCO ROJO', emoji: '⛑️' },
+          { id: 'bom_4', name: 'ESCALERA', emoji: '🪜' },
+          { id: 'bom_5', name: 'MATAFUEGOS', emoji: '🧯' },
+          { id: 'bom_6', name: 'HIDRANTE', emoji: '🚰' }
+        ]
+      },
+      chef: {
+        id: 'chef',
+        name: 'Chef',
+        avatar: '👨‍🍳',
+        personEmoji: '👨‍🍳',
+        boardClass: 'bg-orange-50 border-orange-400',
+        titleClass: 'text-orange-950',
+        chipBg: 'bg-orange-100 border-orange-300 text-orange-950',
+        items: [
+          { id: 'che_1', name: 'GORRO DE CHEF', emoji: '🍳' },
+          { id: 'che_2', name: 'SARTÉN', emoji: '🥘' },
+          { id: 'che_3', name: 'BATIDOR', emoji: '🥄' },
+          { id: 'che_4', name: 'OLLA HUMEANTE', emoji: '🍲' },
+          { id: 'che_5', name: 'RODILLO', emoji: '🥖' },
+          { id: 'che_6', name: 'PASTEL DULCE', emoji: '🎂' }
+        ]
+      },
+      maestro: {
+        id: 'maestro',
+        name: 'Maestro',
+        avatar: '👩‍🏫',
+        personEmoji: '👩‍🏫',
+        boardClass: 'bg-amber-50 border-amber-400',
+        titleClass: 'text-amber-950',
+        chipBg: 'bg-amber-100 border-amber-300 text-amber-950',
+        items: [
+          { id: 'mae_1', name: 'PIZARRÓN', emoji: '📋' },
+          { id: 'mae_2', name: 'LIBROS', emoji: '📚' },
+          { id: 'mae_3', name: 'LÁPIZ', emoji: '✏️' },
+          { id: 'mae_4', name: 'GLOBO TERRÁQUEO', emoji: '🌍' },
+          { id: 'mae_5', name: 'MANZANA', emoji: '🍎' },
+          { id: 'mae_6', name: 'MOCHILA', emoji: '🎒' }
+        ]
+      },
+      enfermero: {
+        id: 'enfermero',
+        name: 'Enfermero',
+        avatar: '🩺',
+        personEmoji: '🧑‍⚕️',
+        boardClass: 'bg-teal-50 border-teal-400',
+        titleClass: 'text-teal-950',
+        chipBg: 'bg-teal-100 border-teal-300 text-teal-950',
+        items: [
+          { id: 'enf_1', name: 'ESTETOSCOPIO', emoji: '🩺' },
+          { id: 'enf_2', name: 'BOTIQUÍN', emoji: '🧰' },
+          { id: 'enf_3', name: 'TERMÓMETRO', emoji: '🌡️' },
+          { id: 'enf_4', name: 'CURITA', emoji: '🩹' },
+          { id: 'enf_5', name: 'JERINGA', emoji: '💉' },
+          { id: 'enf_6', name: 'MEDICINA', emoji: '🧴' }
+        ]
+      }
+    };
+
+    const PROFESSION_KEYS = Object.keys(PROFESSIONS);
+
+    // Mazo completo de las 36 fichas únicas con referencia a su profesión
+    const ALL_TOKENS = PROFESSION_KEYS.flatMap((profKey) =>
+      PROFESSIONS[profKey].items.map((item) => ({
+        ...item,
+        profKey,
+        profName: PROFESSIONS[profKey].name,
+        profAvatar: PROFESSIONS[profKey].avatar
+      }))
+    );
+
+    // Estado global del juego
+    const state = {
+      mode: 'vs_ia',            // 'vs_ia' | 'two_players' | 'quiz'
+      selectedProfKey: 'jardinero',
+      isMuted: false,
+      voiceEnabled: true,
+
+      // Estado para Lotería Clásica
+      p1ProfKey: 'jardinero',
+      p2ProfKey: 'bombero',
+      activePlayer: 1,          // 1 o 2 (en modo 'two_players' alterna turnos)
+      deck: [],                 // Mazo barajado de 36 fichas
+      drawnHistory: [],         // Fichas que ya salieron
+      currentToken: null,       // Ficha actual recién sacada de la bolsa
+      p1Marked: new Set(),      // IDs de objetos marcados en cartón 1
+      p2Marked: new Set(),      // IDs de objetos marcados en cartón 2
+      waitingForPlayerMark: false,
+      gameOver: false,
+
+      // Estado para Modo '🧩 ¿De quién es?'
+      quizCurrentItem: null,
+      quizStreak: 0,
+
+      // Partículas de confeti en Canvas
+      confetti: []
+    };
+
+    // ==================== MOTOR DE AUDIO 100% WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let audioUnlocked = false;
+
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-18, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuffer;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+          silentSrc.onended = () => {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    /**
+     * 1. Sonido de bolsita mágica al revolver y sacar ficha
+     */
+    function playMagicBagRustleSound() {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      const taps = [0, 0.06, 0.13];
+      taps.forEach((delay, idx) => {
+        try {
+          const now = audioCtx.currentTime + delay;
+          const dur = 0.08;
+          const freq = PENTATONIC_FREQS[(idx * 2) % PENTATONIC_FREQS.length];
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.15, now + 0.008);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq * 0.85, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.25, now + dur);
+
+          osc.connect(env);
+          env.connect(masterCompressor);
+          osc.start(now);
+          osc.stop(now + dur + 0.01);
+
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch (e) {}
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (delay + dur + 0.09) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    /**
+     * 2. Campanita o fanfarria pentatónica al colocar ficha, equivocarse o cantar ¡LOTERÍA!
+     */
+    function playChimeEffect(type = 'match') {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      const freqs = type === 'win'
+        ? [523.25, 659.25, 783.99, 1046.50, 1318.51]
+        : type === 'wrong'
+          ? [392.00, 329.63]
+          : [659.25, 880.00, 1174.66];
+
+      freqs.forEach((f, idx) => {
+        try {
+          const delay = idx * 0.06;
+          const now = audioCtx.currentTime + delay;
+          const decay = type === 'win' ? 0.65 : type === 'wrong' ? 0.24 : 0.42;
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.18, now + 0.01);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.01 + decay);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = type === 'wrong' ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          osc.connect(env);
+          env.connect(masterCompressor);
+          osc.start(now);
+          osc.stop(now + 0.02 + decay);
+
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch (e) {}
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (delay + decay + 0.12) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    /**
+     * Pronuncia el nombre del objeto o celebración en español usando SpeechSynthesis si está disponible
+     */
+    function speakSpanishText(text) {
+      if (!state.voiceEnabled || state.isMuted) return;
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text.toLowerCase());
+        utter.lang = 'es-ES';
+        utter.rate = 1.02;
+        utter.pitch = 1.15;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    // ==================== LÓGICA DE LOTERÍA DE PROFESIONES ====================
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickDistinctRivalProfession(myKey) {
+      const others = PROFESSION_KEYS.filter((k) => k !== myKey);
+      return others[Math.floor(Math.random() * others.length)];
+    }
+
+    /**
+     * Construye un mazo inteligente donde las fichas de los dos jugadores en partida salen con
+     * buen ritmo (intercalando algunas fichas de otras profesiones para emoción de lotería real).
+     */
+    function buildBalancedLotteryDeck(p1Key, p2Key) {
+      const inPlayTokens = shuffleArray(
+        ALL_TOKENS.filter((t) => t.profKey === p1Key || t.profKey === p2Key)
+      );
+      const otherTokens = shuffleArray(
+        ALL_TOKENS.filter((t) => t.profKey !== p1Key && t.profKey !== p2Key)
+      );
+
+      const deck = [];
+      let inIdx = 0;
+      let outIdx = 0;
+      while (inIdx < inPlayTokens.length || outIdx < otherTokens.length) {
+        if (inIdx < inPlayTokens.length) deck.push(inPlayTokens[inIdx++]);
+        if (inIdx < inPlayTokens.length) deck.push(inPlayTokens[inIdx++]);
+        if (outIdx < otherTokens.length) deck.push(otherTokens[outIdx++]);
+      }
+      return deck;
+    }
+
+    function startNewMatch() {
+      state.gameOver = false;
+      state.currentToken = null;
+      state.drawnHistory = [];
+      state.p1Marked = new Set();
+      state.p2Marked = new Set();
+      state.waitingForPlayerMark = false;
+      state.activePlayer = 1;
+
+      const modal = document.getElementById('victory-modal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      if (state.mode === 'quiz') {
+        document.getElementById('view-lottery').classList.add('hidden');
+        document.getElementById('view-quiz').classList.remove('hidden');
+        document.getElementById('view-quiz').classList.add('flex');
+        nextQuizRound();
+        updatePrimaryActionButton();
+        return;
+      }
+
+      document.getElementById('view-quiz').classList.add('hidden');
+      document.getElementById('view-quiz').classList.remove('flex');
+      document.getElementById('view-lottery').classList.remove('hidden');
+
+      state.p1ProfKey = state.selectedProfKey;
+      state.p2ProfKey = pickDistinctRivalProfession(state.p1ProfKey);
+      state.deck = buildBalancedLotteryDeck(state.p1ProfKey, state.p2ProfKey);
+
+      // Resetear tarjeta de ficha extraída
+      document.getElementById('drawn-token-emoji').textContent = '🎲';
+      document.getElementById('drawn-token-name').textContent = '¡Tocá la Bolsa!';
+      document.getElementById('drawn-token-sub').textContent = 'Sacá una ficha para empezar';
+
+      renderLotteryBoards();
+      updatePrimaryActionButton();
+    }
+
+    function getActiveCartonState() {
+      if (state.mode === 'two_players' && state.activePlayer === 2) {
+        return {
+          playerNum: 2,
+          prof: PROFESSIONS[state.p2ProfKey],
+          markedSet: state.p2Marked,
+          otherProf: PROFESSIONS[state.p1ProfKey],
+          otherMarkedSet: state.p1Marked
+        };
+      }
+      return {
+        playerNum: 1,
+        prof: PROFESSIONS[state.p1ProfKey],
+        markedSet: state.p1Marked,
+        otherProf: PROFESSIONS[state.p2ProfKey],
+        otherMarkedSet: state.p2Marked
+      };
+    }
+
+    function renderLotteryBoards() {
+      const active = getActiveCartonState();
+      const myProf = active.prof;
+      const myMarked = active.markedSet;
+      const rivalProf = active.otherProf;
+      const rivalMarked = active.otherMarkedSet;
+
+      // 1. Actualizar barra del Rival / Otro jugador
+      const rivalLabel = state.mode === 'two_players'
+        ? `Jugador ${active.playerNum === 1 ? '2' : '1'} • ${rivalProf.name}`
+        : `Rival IA • ${rivalProf.name}`;
+
+      document.getElementById('p2-avatar').textContent = rivalProf.avatar;
+      document.getElementById('p2-title').textContent = rivalLabel;
+      document.getElementById('p2-score-pill').textContent = `${rivalMarked.size} / 6`;
+
+      const miniSlotsEl = document.getElementById('p2-mini-slots');
+      miniSlotsEl.innerHTML = '';
+      rivalProf.items.forEach((it) => {
+        const dot = document.createElement('span');
+        const isDone = rivalMarked.has(it.id);
+        dot.className = isDone
+          ? 'w-5 h-5 rounded-full bg-amber-300 border border-amber-500 text-[11px] flex items-center justify-center shadow-2xs'
+          : 'w-5 h-5 rounded-full bg-slate-100 border border-slate-300 text-[10px] flex items-center justify-center opacity-60';
+        dot.textContent = isDone ? '⭐' : it.emoji;
+        miniSlotsEl.appendChild(dot);
+      });
+
+      // 2. Actualizar historial de últimas fichas salidas
+      document.getElementById('drawn-count').textContent = String(state.drawnHistory.length);
+      const recentEl = document.getElementById('recent-tokens');
+      recentEl.innerHTML = '';
+      state.drawnHistory.slice(-4).forEach((tk) => {
+        const badge = document.createElement('span');
+        badge.className = 'w-6 h-6 rounded-full bg-amber-100 border border-amber-300 text-xs flex items-center justify-center shadow-2xs';
+        badge.textContent = tk.emoji;
+        badge.title = tk.name;
+        recentEl.appendChild(badge);
+      });
+
+      // 3. Actualizar Cartón Principal visible abajo
+      const boardCard = document.getElementById('p1-board-card');
+      boardCard.className = `flex-1 min-h-0 rounded-3xl p-2.5 sm:p-3 border-4 shadow-sm flex flex-col justify-between transition-colors duration-200 ${myProf.boardClass}`;
+
+      const boardOwnerPrefix = state.mode === 'two_players'
+        ? `Cartón Jugador ${active.playerNum}`
+        : 'Tu Cartón';
+
+      document.getElementById('p1-avatar').textContent = myProf.avatar;
+      document.getElementById('p1-title').textContent = `${boardOwnerPrefix} • ${myProf.name}`;
+      document.getElementById('p1-title').className = `font-title text-sm sm:text-base font-bold truncate ${myProf.titleClass}`;
+      document.getElementById('p1-score-pill').textContent = `${myMarked.size} / 6 ⭐`;
+
+      const gridEl = document.getElementById('p1-slots-grid');
+      gridEl.innerHTML = '';
+
+      myProf.items.forEach((item) => {
+        const isMarked = myMarked.has(item.id);
+        const isMatchingCurrent =
+          state.waitingForPlayerMark &&
+          state.currentToken &&
+          state.currentToken.id === item.id;
+
+        const slotBtn = document.createElement('button');
+        slotBtn.type = 'button';
+
+        if (isMarked) {
+          slotBtn.className =
+            'relative rounded-2xl bg-gradient-to-b from-amber-100 to-amber-200 border-2 border-amber-500 p-1.5 flex flex-col items-center justify-center shadow-2xs';
+          slotBtn.innerHTML = `
+            <span class="text-2xl sm:text-3xl opacity-45">${item.emoji}</span>
+            <span class="text-[10px] sm:text-[11px] font-black text-amber-950 leading-tight text-center mt-0.5 line-clamp-1">${item.name}</span>
+            <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <span class="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-amber-400/95 border-2 border-white shadow-sm flex items-center justify-center text-xl sm:text-2xl">⭐</span>
+            </div>
+          `;
+        } else {
+          slotBtn.className = `relative rounded-2xl bg-white/95 hover:bg-white border-2 ${
+            isMatchingCurrent ? 'border-amber-500 slot-match-pulse bg-amber-50' : 'border-slate-200'
+          } p-1.5 flex flex-col items-center justify-center shadow-2xs cursor-pointer transition-transform`;
+
+          slotBtn.innerHTML = `
+            <span class="text-2xl sm:text-3xl">${item.emoji}</span>
+            <span class="text-[10px] sm:text-[11px] font-extrabold text-slate-800 leading-tight text-center mt-0.5 line-clamp-1">${item.name}</span>
+          `;
+
+          slotBtn.addEventListener('click', () => {
+            unlockWebAudioSync();
+            handleSlotTap(item, slotBtn);
+          });
+        }
+
+        gridEl.appendChild(slotBtn);
+      });
+    }
+
+    function updatePrimaryActionButton() {
+      const iconEl = document.getElementById('primary-btn-icon');
+      const textEl = document.getElementById('primary-btn-text');
+      const btnEl = document.getElementById('btn-primary-action');
+
+      if (state.mode === 'quiz') {
+        iconEl.textContent = '✨';
+        textEl.textContent = 'Cambiar Herramienta';
+        btnEl.className = 'pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-sky-200 via-amber-200 to-pink-200 border-b-4 border-sky-400 shadow-xs flex items-center justify-center gap-2';
+        return;
+      }
+
+      const active = getActiveCartonState();
+      if (active.markedSet.size >= 6) {
+        iconEl.textContent = '🎉';
+        textEl.textContent = '¡CANTAR LOTERÍA!';
+        btnEl.className = 'pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-emerald-300 via-yellow-200 to-amber-300 border-b-4 border-emerald-500 shadow-xs flex items-center justify-center gap-2';
+      } else if (state.waitingForPlayerMark && state.currentToken) {
+        iconEl.textContent = '👆';
+        textEl.textContent = `Tocá "${state.currentToken.name}" en tu cartón`;
+        btnEl.className = 'pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-xs sm:text-sm font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-200 border-b-4 border-amber-500 shadow-xs flex items-center justify-center gap-2';
+      } else {
+        const turnPrefix = state.mode === 'two_players' ? `Turno J${state.activePlayer}: ` : '';
+        iconEl.textContent = '✨';
+        textEl.textContent = `${turnPrefix}Sacar Ficha de la Bolsa`;
+        btnEl.className = 'pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-amber-300 via-yellow-200 to-pink-200 border-b-4 border-amber-500 shadow-xs flex items-center justify-center gap-2';
+      }
+    }
+
+    /**
+     * Saca la siguiente ficha de la Bolsa Mágica
+     */
+    function drawNextTokenFromBag() {
+      if (state.gameOver || state.mode === 'quiz') return;
+
+      // Si el jugador aún tiene pendiente marcar su ficha que acaba de salir, recordárselo suavemente
+      if (state.waitingForPlayerMark && state.currentToken) {
+        playChimeEffect('wrong');
+        speakSpanishText(`Buscá ${state.currentToken.name} en tu cartón`);
+        return;
+      }
+
+      if (state.deck.length === 0) {
+        state.deck = buildBalancedLotteryDeck(state.p1ProfKey, state.p2ProfKey);
+      }
+
+      const token = state.deck.pop();
+      state.currentToken = token;
+      state.drawnHistory.push(token);
+
+      // Animar la bolsa mágica y la ficha extraída
+      const bagBtn = document.getElementById('btn-magic-bag');
+      bagBtn.classList.remove('bag-shake');
+      void bagBtn.offsetWidth;
+      bagBtn.classList.add('bag-shake');
+
+      const tokenCard = document.getElementById('drawn-token-card');
+      tokenCard.classList.remove('token-appear');
+      void tokenCard.offsetWidth;
+      tokenCard.classList.add('token-appear');
+
+      document.getElementById('drawn-token-emoji').textContent = token.emoji;
+      document.getElementById('drawn-token-name').textContent = token.name;
+
+      playMagicBagRustleSound();
+      speakSpanishText(token.name);
+
+      const active = getActiveCartonState();
+
+      // 1. ¿Pertenece al cartón activo?
+      if (token.profKey === active.prof.id && !active.markedSet.has(token.id)) {
+        state.waitingForPlayerMark = true;
+        document.getElementById('drawn-token-sub').textContent = `¡Es de ${active.prof.name}! Tocalo en tu cartón`;
+        renderLotteryBoards();
+        updatePrimaryActionButton();
+        return;
+      }
+
+      // 2. En modo 'vs_ia', ¿pertenece al Rival IA?
+      if (state.mode === 'vs_ia' && token.profKey === state.p2ProfKey && !state.p2Marked.has(token.id)) {
+        state.p2Marked.add(token.id);
+        document.getElementById('drawn-token-sub').textContent = `¡Lo marcó el Rival (${PROFESSIONS[state.p2ProfKey].name})!`;
+        playChimeEffect('match');
+        renderLotteryBoards();
+        updatePrimaryActionButton();
+
+        if (state.p2Marked.size >= 6) {
+          triggerVictoryCelebration(
+            PROFESSIONS[state.p2ProfKey].avatar,
+            `¡Ganó ${PROFESSIONS[state.p2ProfKey].name} (IA)!`,
+            'El rival completó sus 6 herramientas. ¿Jugamos la revancha?'
+          );
+        }
+        return;
+      }
+
+      // 3. En modo 'two_players', alternar turno al otro jugador si no le tocó
+      if (state.mode === 'two_players') {
+        if (token.profKey === active.otherProf.id && !active.otherMarkedSet.has(token.id)) {
+          state.activePlayer = state.activePlayer === 1 ? 2 : 1;
+          state.waitingForPlayerMark = true;
+          document.getElementById('drawn-token-sub').textContent = `¡Es para Jugador ${state.activePlayer} (${active.otherProf.name})!`;
+          renderLotteryBoards();
+          updatePrimaryActionButton();
+          return;
+        } else {
+          state.activePlayer = state.activePlayer === 1 ? 2 : 1;
+          document.getElementById('drawn-token-sub').textContent = `De ${token.profName} • Turno Jugador ${state.activePlayer}`;
+          renderLotteryBoards();
+          updatePrimaryActionButton();
+          return;
+        }
+      }
+
+      // 4. Pertenece a otra profesión que no está en juego
+      document.getElementById('drawn-token-sub').textContent = `Herramienta de ${token.profName} • Sacá otra`;
+      renderLotteryBoards();
+      updatePrimaryActionButton();
+    }
+
+    /**
+     * Al tocar una casilla del cartón del jugador activo
+     */
+    function handleSlotTap(item, slotBtn) {
+      if (state.gameOver) return;
+      const active = getActiveCartonState();
+
+      if (state.waitingForPlayerMark && state.currentToken && state.currentToken.id === item.id) {
+        active.markedSet.add(item.id);
+        state.waitingForPlayerMark = false;
+
+        const rect = slotBtn.getBoundingClientRect();
+        spawnConfettiBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 16);
+        playChimeEffect('match');
+
+        document.getElementById('drawn-token-sub').textContent = `¡Excelente! Colocaste ${item.name} ⭐`;
+
+        if (state.mode === 'two_players' && active.markedSet.size < 6) {
+          state.activePlayer = state.activePlayer === 1 ? 2 : 1;
+        }
+
+        renderLotteryBoards();
+        updatePrimaryActionButton();
+
+        if (active.markedSet.size >= 6) {
+          const winnerName = state.mode === 'two_players'
+            ? `¡LOTERÍA Jugador ${active.playerNum}!`
+            : '¡LOTERÍA! 🎉';
+          triggerVictoryCelebration(
+            active.prof.avatar,
+            winnerName,
+            `¡Completaste las 6 herramientas de ${active.prof.name}!`
+          );
+        }
+      } else {
+        // Casilla incorrecta: sacudida suave y sonido amable
+        slotBtn.classList.remove('slot-wrong-shake');
+        void slotBtn.offsetWidth;
+        slotBtn.classList.add('slot-wrong-shake');
+        playChimeEffect('wrong');
+      }
+    }
+
+    // ==================== MODO RÁPIDO: '🧩 ¿DE QUIÉN ES?' ====================
+
+    function nextQuizRound() {
+      const randomToken = ALL_TOKENS[Math.floor(Math.random() * ALL_TOKENS.length)];
+      state.quizCurrentItem = randomToken;
+
+      document.getElementById('quiz-item-badge').textContent = randomToken.emoji;
+      document.getElementById('quiz-item-name').textContent = randomToken.name;
+      document.getElementById('quiz-feedback').textContent = `Aciertos seguidos: ${state.quizStreak} ⭐`;
+      document.getElementById('quiz-feedback').className = 'text-xs font-extrabold text-sky-800 mt-0.5 h-4';
+
+      const gridEl = document.getElementById('quiz-professions-grid');
+      gridEl.innerHTML = '';
+
+      PROFESSION_KEYS.forEach((pKey) => {
+        const prof = PROFESSIONS[pKey];
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `pill-btn rounded-2xl border-2 ${prof.chipBg} p-2 flex flex-col items-center justify-center shadow-2xs cursor-pointer`;
+        card.innerHTML = `
+          <span class="text-3xl sm:text-4xl">${prof.avatar}</span>
+          <span class="font-title text-xs sm:text-sm font-bold mt-1">${prof.name}</span>
+        `;
+
+        card.addEventListener('click', () => {
+          unlockWebAudioSync();
+          if (!state.quizCurrentItem) return;
+
+          if (pKey === state.quizCurrentItem.profKey) {
+            state.quizStreak++;
+            const rect = card.getBoundingClientRect();
+            spawnConfettiBurst(rect.left + rect.width * 0.5, rect.top + rect.height * 0.5, 22);
+            playChimeEffect('match');
+            speakSpanishText(`¡Muy bien! Es de ${prof.name}`);
+
+            document.getElementById('quiz-feedback').textContent = `¡Sí! ${state.quizCurrentItem.name} es de ${prof.name} 🎉`;
+            document.getElementById('quiz-feedback').className = 'text-xs font-extrabold text-emerald-700 mt-0.5 h-4';
+
+            setTimeout(() => {
+              if (state.mode === 'quiz') nextQuizRound();
+            }, 850);
+          } else {
+            state.quizStreak = 0;
+            card.classList.remove('slot-wrong-shake');
+            void card.offsetWidth;
+            card.classList.add('slot-wrong-shake');
+            playChimeEffect('wrong');
+            document.getElementById('quiz-feedback').textContent = `Probá con otro personaje 💡`;
+            document.getElementById('quiz-feedback').className = 'text-xs font-extrabold text-rose-700 mt-0.5 h-4';
+          }
+        });
+
+        gridEl.appendChild(card);
+      });
+    }
+
+    function triggerVictoryCelebration(emoji, title, desc) {
+      state.gameOver = true;
+      spawnConfettiBurst(window.innerWidth * 0.5, window.innerHeight * 0.4, 65);
+      playChimeEffect('win');
+      speakSpanishText('¡Lotería! ¡Felicitaciones!');
+
+      document.getElementById('victory-emoji').textContent = emoji;
+      document.getElementById('victory-title').textContent = title;
+      document.getElementById('victory-desc').textContent = desc;
+
+      const modal = document.getElementById('victory-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // ==================== CANVAS DE CONFETI A 60 FPS ====================
+    const fxCanvas = document.getElementById('fx-canvas');
+    const fctx = fxCanvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeFxCanvas() {
+      const w = Math.max(300, window.innerWidth || 380);
+      const h = Math.max(300, window.innerHeight || 640);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      fxCanvas.width = Math.floor(w * dpr);
+      fxCanvas.height = Math.floor(h * dpr);
+      fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawnConfettiBurst(x, y, count = 24) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 75 + Math.random() * 165;
+        state.confetti.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 90,
+          size: 5 + Math.random() * 5,
+          rot: Math.random() * Math.PI * 2,
+          vRot: (Math.random() - 0.5) * 10,
+          color: CONFETTI_COLORS[i % CONFETTI_COLORS.length],
+          alpha: 1
+        });
+      }
+    }
+
+    let lastFxTs = 0;
+    function fxRenderLoop(ts) {
+      if (!lastFxTs) lastFxTs = ts;
+      const dt = Math.min((ts - lastFxTs) / 1000, 0.05);
+      lastFxTs = ts;
+
+      const w = fxCanvas.width / dpr;
+      const h = fxCanvas.height / dpr;
+      fctx.clearRect(0, 0, w, h);
+
+      for (let i = state.confetti.length - 1; i >= 0; i--) {
+        const cf = state.confetti[i];
+        cf.vy += 280 * dt;
+        cf.x += cf.vx * dt;
+        cf.y += cf.vy * dt;
+        cf.rot += cf.vRot * dt;
+        cf.alpha -= 0.92 * dt;
+
+        if (cf.alpha <= 0 || cf.y > h + 20) {
+          state.confetti.splice(i, 1);
+        } else {
+          fctx.save();
+          fctx.globalAlpha = Math.max(0, cf.alpha);
+          fctx.translate(cf.x, cf.y);
+          fctx.rotate(cf.rot);
+          fctx.fillStyle = cf.color;
+          fctx.beginPath();
+          fctx.roundRect(-cf.size * 0.7, -cf.size * 0.4, cf.size * 1.4, cf.size * 0.8, 3);
+          fctx.fill();
+          fctx.restore();
+        }
+      }
+
+      requestAnimationFrame(fxRenderLoop);
+    }
+
+    // ==================== EVENTOS Y CONTROLES DE UI ====================
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      // Bolsa Mágica y Botón Principal Inferior
+      document.getElementById('btn-magic-bag').addEventListener('click', () => {
+        unlockWebAudioSync();
+        drawNextTokenFromBag();
+      });
+
+      document.getElementById('btn-primary-action').addEventListener('click', () => {
+        unlockWebAudioSync();
+        if (state.mode === 'quiz') {
+          nextQuizRound();
+          playMagicBagRustleSound();
+          return;
+        }
+        const active = getActiveCartonState();
+        if (active.markedSet.size >= 6) {
+          triggerVictoryCelebration(
+            active.prof.avatar,
+            '¡LOTERÍA! 🎉',
+            `¡Completaste las 6 herramientas de ${active.prof.name}!`
+          );
+        } else {
+          drawNextTokenFromBag();
+        }
+      });
+
+      // Repetir voz del objeto actual
+      document.getElementById('btn-repeat-voice').addEventListener('click', () => {
+        unlockWebAudioSync();
+        if (state.mode === 'quiz' && state.quizCurrentItem) {
+          speakSpanishText(state.quizCurrentItem.name);
+        } else if (state.currentToken) {
+          speakSpanishText(state.currentToken.name);
+        } else {
+          speakSpanishText('Tocá la bolsa mágica para sacar una ficha');
+        }
+      });
+
+      // Selector de profesión favorita
+      document.getElementById('select-profession').addEventListener('change', (e) => {
+        unlockWebAudioSync();
+        state.selectedProfKey = e.target.value;
+        startNewMatch();
+        playChimeEffect('match');
+      });
+
+      // Selector de 3 Modos de Juego
+      const modeTabs = document.querySelectorAll('.mode-tab');
+      modeTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.mode = tab.getAttribute('data-mode');
+
+          modeTabs.forEach((t) => {
+            if (t.getAttribute('data-mode') === state.mode) {
+              t.className = 'mode-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-amber-400 text-slate-950 shadow-2xs truncate';
+            } else {
+              t.className = 'mode-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate';
+            }
+          });
+
+          startNewMatch();
+          playMagicBagRustleSound();
+        });
+      });
+
+      // Nueva Partida / Jugar Otra Partida
+      document.getElementById('btn-new-game').addEventListener('click', () => {
+        unlockWebAudioSync();
+        startNewMatch();
+        playMagicBagRustleSound();
+      });
+
+      document.getElementById('btn-play-again').addEventListener('click', () => {
+        unlockWebAudioSync();
+        startNewMatch();
+        playMagicBagRustleSound();
+      });
+
+      // Toggle Voz y Toggle Efectos
+      document.getElementById('btn-voice').addEventListener('click', () => {
+        state.voiceEnabled = !state.voiceEnabled;
+        document.getElementById('voice-icon').textContent = state.voiceEnabled ? '🗣️' : '🤐';
+      });
+
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resizeFxCanvas);
+    }
+
+    // ==================== ARRANQUE INMEDIATO ====================
+    function bootApp() {
+      resizeFxCanvas();
+      setupInteractions();
+      startNewMatch();
+      requestAnimationFrame(fxRenderLoop);
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

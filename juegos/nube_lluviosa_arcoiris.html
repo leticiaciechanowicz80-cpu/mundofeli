@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🌧️ Nube Lluviosa y Arcoíris Mágico - Lumen Kids</title>
+
+  <!-- Tailwind CSS v3 vía CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Fredoka y Nunito para tipografía infantil cálida -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: 'Nunito', sans-serif;
+      background-color: #e0f2fe;
+      touch-action: none;
+    }
+
+    .font-title {
+      font-family: 'Fredoka', cursive, sans-serif;
+    }
+
+    .pill-btn {
+      transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.93);
+    }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between select-none touch-none bg-[#e0f2fe]">
+
+  <!-- ==================== 1. BARRA SUPERIOR COMPACTA ==================== -->
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-white/92 backdrop-blur-md border-b border-sky-200/85 shadow-2xs">
+    <div class="max-w-4xl mx-auto flex flex-col gap-1.5">
+      <!-- Fila 1: Título, Reiniciar Jardín y Sonido -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg sm:text-xl shrink-0">🌧️</span>
+          <h1 class="font-title text-sm sm:text-lg font-bold text-sky-900 tracking-tight truncate">
+            Nube Lluviosa y Arcoíris
+          </h1>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Botón para volver a sembrar brotes nuevos -->
+          <button id="btn-reseed" title="Sembrar brotes nuevos" class="pill-btn px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 text-emerald-950 flex items-center gap-1 shadow-2xs">
+            <span>🌱</span><span>Sembrar</span>
+          </button>
+
+          <!-- Toggle de Sonido -->
+          <button id="btn-mute" aria-label="Silenciar o activar sonido" title="Sonido" class="pill-btn w-8 h-8 rounded-full bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 flex items-center justify-center text-sm shadow-2xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: 3 Ambientes ('🌤️ Mañana Dulce', '🌸 Pradera Pastel', '🌙 Lluvia Nocturna') -->
+      <nav aria-label="Ambientes del cielo" class="grid grid-cols-3 gap-1.5">
+        <button data-env="morning" class="env-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-sky-400 text-slate-950 shadow-2xs truncate">
+          <span>🌤️</span><span>Mañana Dulce</span>
+        </button>
+        <button data-env="pastel" class="env-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🌸</span><span>Pradera Pastel</span>
+        </button>
+        <button data-env="night" class="env-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate">
+          <span>🌙</span><span>Lluvia Nocturna</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ==================== 2. ESCENARIO CENTRAL RESPONSIVE (CANVAS 2D) ==================== -->
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-4xl mx-auto relative overflow-hidden" style="min-height: 300px;">
+    <canvas id="rain-canvas" class="block w-full h-full touch-none cursor-pointer"></canvas>
+
+    <!-- Guía flotante discreta arriba a la derecha -->
+    <div id="rain-hint-pill" class="absolute top-2.5 right-2.5 z-10 px-3 py-1 rounded-full bg-white/88 backdrop-blur-xs border border-sky-200 shadow-2xs flex items-center gap-1.5 pointer-events-none">
+      <span class="text-xs">💧</span>
+      <span id="hint-text" class="text-[11px] font-extrabold text-slate-800">Mové la nube o tocá una flor para regarla</span>
+    </div>
+  </main>
+
+  <!-- ==================== 3. BARRA INFERIOR COMPACTA ==================== -->
+  <footer class="shrink-0 z-20 px-2.5 pt-1.5 pb-3.5 sm:pb-4 bg-white/95 backdrop-blur-md border-t border-sky-200/85 shadow-inner">
+    <div class="max-w-3xl mx-auto flex items-center gap-2">
+      <!-- Botón ancho '🌈 ¡Lluvia Arcoíris! ✨' -->
+      <button id="btn-rainbow-rain" class="pill-btn flex-1 py-2.5 px-4 rounded-2xl font-title text-sm sm:text-base font-bold text-slate-950 bg-gradient-to-r from-pink-200 via-amber-200 to-sky-200 border-b-4 border-sky-400 shadow-xs flex items-center justify-center gap-2">
+        <span>🌈</span>
+        <span>¡Lluvia Arcoíris!</span>
+        <span>✨</span>
+      </button>
+
+      <!-- Contador de flores abiertas (0/7) -->
+      <div class="shrink-0 px-3 py-2 rounded-2xl bg-pink-50 border border-pink-300 shadow-2xs flex items-center gap-1.5" title="Flores abiertas">
+        <span class="text-base">🌺</span>
+        <span id="bloom-counter" class="font-title text-sm sm:text-base font-bold text-rose-900">1 / 7</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * NUBE LLUVIOSA Y ARCOÍRIS MÁGICO - LUMEN KIDS
+     * Aplicación web interactiva infantil y sensorial en un único archivo HTML5 autónomo.
+     * - Visibilidad garantizada desde el instante 0: resizeCanvas() con fallback inmediato
+     *   (window.innerWidth y window.innerHeight * 0.72) y renderizado síncrono inicial antes
+     *   de iniciar requestAnimationFrame.
+     * - Escenario vivo en Canvas 2D:
+     *   * 3 Ambientes: '🌤️ Mañana Dulce', '🌸 Pradera Pastel' y '🌙 Lluvia Nocturna' (con
+     *     luciérnagas luminosas y gotitas brillantes).
+     *   * Solcito Kawaii en la esquina superior izquierda que sonríe más grande y gira sus
+     *     rayos cuando se completa el Arcoíris Mágico.
+     *   * Arcoíris Mágico translúcido de 7 colores que aparece progresivamente en el cielo a
+     *     medida que crecen las 7 plantitas, brillando al 100% con lluvia de estrellitas doradas
+     *     y fanfarria pentatónica cuando florecen las 7 plantas.
+     *   * Nubecita Kawaii esponjosa que se desliza suavemente hacia el dedo (o viaja encima de
+     *     cualquier plantita que toques) soltando gotitas celestes o arcoíris.
+     *   * 7 Plantitas Kawaii en la pradera ondulada (Margarita, Tulipán, Girasol, Flor Estrella,
+     *     Campanilla, Rosa Pastel y Honguito Mágico) que crecen al recibir gotitas y abren sus
+     *     pétalos con carita sonriente y acorde brillante.
+     * - Audio 100% Web Audio API nativa pura (sin Tone.js ni librerías externas).
+     */
+
+    // 1. ESCALA PENTATÓNICA MAYOR (C5..E6)
+    const PENTATONIC_FREQS = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1174.66, 1318.51];
+
+    // 2. CONFIGURACIÓN DE LOS 3 AMBIENTES DEL CIELO
+    const SKY_ENVIRONMENTS = {
+      morning: {
+        name: 'Mañana Dulce',
+        skyTop: '#bae6fd',
+        skyMid: '#e0f2fe',
+        skyBot: '#fef9c3',
+        hillBack: '#a7f3d0',
+        meadowTop: '#86efac',
+        meadowBot: '#22c55e',
+        meadowStroke: '#15803d',
+        dropFill: '#38bdf8',
+        dropHighlight: '#e0f2fe',
+        isNight: false
+      },
+      pastel: {
+        name: 'Pradera Pastel',
+        skyTop: '#fce7f3',
+        skyMid: '#f3e8ff',
+        skyBot: '#e0f2fe',
+        hillBack: '#fbcfe8',
+        meadowTop: '#bbf7d0',
+        meadowBot: '#34d399',
+        meadowStroke: '#059669',
+        dropFill: '#f472b6',
+        dropHighlight: '#fdf2f8',
+        isNight: false
+      },
+      night: {
+        name: 'Lluvia Nocturna',
+        skyTop: '#0b112b',
+        skyMid: '#18224f',
+        skyBot: '#1c3a4f',
+        hillBack: '#112938',
+        meadowTop: '#065f46',
+        meadowBot: '#022c22',
+        meadowStroke: '#10b981',
+        dropFill: '#7dd3fc',
+        dropHighlight: '#ffffff',
+        isNight: true
+      }
+    };
+
+    // 3. LAS 7 PLANTITAS Y FLORES KAWAII DE LA PRADERA
+    const PLANTS_CATALOG = [
+      { id: 'daisy',    name: 'Margarita',    petal: '#ffffff', center: '#facc15', stroke: '#ca8a04', stem: '#16a34a', maxH: 76 },
+      { id: 'tulip',    name: 'Tulipán',      petal: '#fb7185', center: '#fecdd3', stroke: '#be123c', stem: '#15803d', maxH: 82 },
+      { id: 'sunflower',name: 'Girasol',      petal: '#facc15', center: '#78350f', stroke: '#b45309', stem: '#16a34a', maxH: 88 },
+      { id: 'starflow', name: 'Flor Estrella',petal: '#38bdf8', center: '#fef08a', stroke: '#0369a1', stem: '#0d9488', maxH: 80 },
+      { id: 'bell',     name: 'Campanilla',   petal: '#c084fc', center: '#f3e8ff', stroke: '#6b21a8', stem: '#15803d', maxH: 78 },
+      { id: 'pinkrose', name: 'Rosa Pastel',  petal: '#f472b6', center: '#fde047', stroke: '#9d174d', stem: '#16a34a', maxH: 84 },
+      { id: 'mushroom', name: 'Honguito',     petal: '#fb923c', center: '#ffffff', stroke: '#9a3412', stem: '#fef3c7', maxH: 72 }
+    ];
+
+    const RAINBOW_BANDS = [
+      'rgba(251, 113, 133, 0.72)', // Rojo coral
+      'rgba(251, 146, 60, 0.72)',  // Naranja
+      'rgba(250, 204, 21, 0.72)',  // Amarillo
+      'rgba(74, 222, 128, 0.72)',  // Verde menta
+      'rgba(56, 189, 248, 0.72)',  // Celeste
+      'rgba(129, 140, 248, 0.72)', // Índigo
+      'rgba(192, 132, 252, 0.72)'  // Violeta
+    ];
+
+    // Estado global de la aplicación
+    const state = {
+      envKey: 'morning',        // 'morning' | 'pastel' | 'night'
+      isMuted: false,
+
+      // Nubecita Kawaii interactiva
+      cloud: {
+        x: 190,
+        y: 88,
+        targetX: 190,
+        targetY: 88,
+        isRaining: true,
+        autoRainTimer: 1.8,     // Llueve suavemente al iniciar para mostrar el efecto
+        rainbowRainTimer: 0,    // > 0 cuando está activa la '🌈 ¡Lluvia Arcoíris!'
+        dropSpawnAccum: 0,
+        squishAnim: 0
+      },
+
+      plants: [],               // 7 plantitas (growth 0..1; >= 1 = flor abierta)
+      raindrops: [],            // Gotitas de lluvia cayendo
+      splashes: [],             // Ondas de agua en el pasto al caer cada gotita
+      sparkles: [],             // Destellos y estrellitas de celebración
+      fireflies: [],            // Luciérnagas en '🌙 Lluvia Nocturna'
+      bgClouds: [],             // Nubecitas decorativas lejanas
+
+      rainbowProgress: 0,       // 0..1 suavizado según flores abiertas
+      allBloomedCelebrated: false,
+      pointerActive: false,
+      lastDropSoundTime: 0
+    };
+
+    // ==================== MOTOR DE AUDIO 100% WEB AUDIO API NATIVA PURA ====================
+    let audioCtx = null;
+    let masterCompressor = null;
+    let masterGain = null;
+    let audioUnlocked = false;
+
+    /**
+     * Desbloqueo síncrono inmediato en pointerdown y touchstart mediante buffer silencioso
+     * de 1 muestra + DynamicsCompressorNode (-18dB, knee 12, ratio 6, attack 0.005s, release 0.15s)
+     * + GainNode (0.75).
+     */
+    function unlockWebAudioSync() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterCompressor.threshold.setValueAtTime(-18, audioCtx.currentTime);
+          masterCompressor.knee.setValueAtTime(12, audioCtx.currentTime);
+          masterCompressor.ratio.setValueAtTime(6, audioCtx.currentTime);
+          masterCompressor.attack.setValueAtTime(0.005, audioCtx.currentTime);
+          masterCompressor.release.setValueAtTime(0.15, audioCtx.currentTime);
+
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.75, audioCtx.currentTime);
+
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+
+        if (!audioUnlocked && audioCtx) {
+          const silentBuffer = audioCtx.createBuffer(1, 1, audioCtx.sampleRate);
+          const silentSrc = audioCtx.createBufferSource();
+          silentSrc.buffer = silentBuffer;
+          silentSrc.connect(audioCtx.destination);
+          silentSrc.start(0);
+          silentSrc.onended = () => {
+            try { silentSrc.disconnect(); } catch (e) {}
+          };
+          audioUnlocked = true;
+        }
+      } catch (err) {
+        console.warn('Error desbloqueando Web Audio API:', err);
+      }
+    }
+
+    /**
+     * 1. Gotita de lluvia melódica en escala pentatónica mayor (C5–E6) con filtro pasa-banda
+     * resonante suave. Todos los nodos se desconectan automáticamente en onended.
+     */
+    function playRaindropMelodyNote(noteIdx = 0, gainScale = 1) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      try {
+        const now = audioCtx.currentTime;
+        const freq = PENTATONIC_FREQS[noteIdx % PENTATONIC_FREQS.length];
+        const dur = 0.24;
+
+        const bp = audioCtx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(freq * 1.15, now);
+        bp.frequency.exponentialRampToValueAtTime(freq * 1.85, now + dur);
+        bp.Q.setValueAtTime(2.2, now);
+
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(0.16 * gainScale, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq * 0.72, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.48, now + dur * 0.9);
+
+        osc.connect(bp);
+        bp.connect(env);
+        env.connect(masterCompressor);
+
+        osc.start(now);
+        osc.stop(now + dur + 0.015);
+
+        const nodes = [osc, bp, env];
+        let cleaned = false;
+        const cleanup = () => {
+          if (cleaned) return;
+          cleaned = true;
+          nodes.forEach((n) => {
+            try { n.disconnect(); } catch (e) {}
+          });
+        };
+        osc.onended = cleanup;
+        setTimeout(cleanup, (dur + 0.1) * 1000);
+      } catch (e) {}
+    }
+
+    /**
+     * 2. Acorde brillante de arpa pentatónica al abrir completamente cada flor
+     */
+    function playFlowerBloomChord(plantIdx = 0) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      const root = PENTATONIC_FREQS[plantIdx % 5];
+      const chord = [root, root * 1.25, root * 1.5, root * 2];
+
+      chord.forEach((f, step) => {
+        try {
+          const delay = step * 0.055;
+          const now = audioCtx.currentTime + delay;
+          const decay = 0.72;
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.18, now + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.012 + decay);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          osc.connect(env);
+          env.connect(masterCompressor);
+          osc.start(now);
+          osc.stop(now + 0.02 + decay);
+
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch (e) {}
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (delay + decay + 0.12) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    /**
+     * 3. Fanfarria suave de arpa pentatónica al completar las 7 flores y encender el Arcoíris
+     */
+    function playRainbowFanfareArpeggio() {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+
+      PENTATONIC_FREQS.forEach((f, idx) => {
+        try {
+          const delay = idx * 0.085;
+          const now = audioCtx.currentTime + delay;
+          const decay = idx === PENTATONIC_FREQS.length - 1 ? 1.2 : 0.65;
+
+          const env = audioCtx.createGain();
+          env.gain.setValueAtTime(0.0001, now);
+          env.gain.linearRampToValueAtTime(0.20, now + 0.012);
+          env.gain.exponentialRampToValueAtTime(0.0001, now + 0.012 + decay);
+
+          const osc = audioCtx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now);
+
+          osc.connect(env);
+          env.connect(masterCompressor);
+          osc.start(now);
+          osc.stop(now + 0.02 + decay);
+
+          let cleaned = false;
+          const cleanup = () => {
+            if (cleaned) return;
+            cleaned = true;
+            try {
+              osc.disconnect();
+              env.disconnect();
+            } catch (e) {}
+          };
+          osc.onended = cleanup;
+          setTimeout(cleanup, (delay + decay + 0.14) * 1000);
+        } catch (e) {}
+      });
+    }
+
+    // ==================== CANVAS 2D Y GEOMETRÍA ADAPTATIVA ====================
+    const canvas = document.getElementById('rain-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let viewW = Math.max(300, window.innerWidth || 380);
+    let viewH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+    function getMeadowY(x) {
+      return viewH * 0.82 + Math.sin(x * 0.015) * 8 + Math.cos(x * 0.028) * 4;
+    }
+
+    function updateBloomCounterUI() {
+      const bloomed = state.plants.filter((p) => p.isBloomed).length;
+      const el = document.getElementById('bloom-counter');
+      if (el) {
+        el.textContent = `${bloomed} / 7`;
+      }
+    }
+
+    /**
+     * Inicializa las 7 plantitas de la pradera en distintos estados iniciales (1 abierta + 6 brotes
+     * listos para regar), la Nube Kawaii con gotitas iniciales y luciérnagas nocturnas.
+     */
+    function initGardenAndCloud(allSprouts = false) {
+      state.allBloomedCelebrated = false;
+      state.raindrops = [];
+      state.splashes = [];
+      state.sparkles = [];
+
+      // Nubecitas lejanas decorativas
+      state.bgClouds = [
+        { nx: 0.76, ny: 0.16, scale: 0.85, speed: 0.006 },
+        { nx: 0.36, ny: 0.22, scale: 0.72, speed: 0.005 }
+      ];
+
+      // Luciérnagas para '🌙 Lluvia Nocturna'
+      state.fireflies = [];
+      for (let i = 0; i < 16; i++) {
+        state.fireflies.push({
+          nx: Math.random(),
+          ny: 0.25 + Math.random() * 0.52,
+          r: 2.2 + (i % 3) * 0.8,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.5 + Math.random() * 1.8
+        });
+      }
+
+      // Las 7 plantitas distribuidas armoniosamente a lo ancho de la pradera
+      const initialGrowths = allSprouts
+        ? [0.18, 0.15, 0.20, 0.15, 0.18, 0.16, 0.18]
+        : [1.0, 0.35, 0.20, 0.45, 0.25, 0.30, 0.18];
+
+      state.plants = PLANTS_CATALOG.map((spec, idx) => {
+        const nx = 0.10 + (idx / 6) * 0.80;
+        const bx = nx * viewW;
+        const by = getMeadowY(bx) + 4;
+        const g = initialGrowths[idx];
+        return {
+          idx,
+          spec,
+          nx,
+          baseX: bx,
+          baseY: by,
+          growth: g,
+          isBloomed: g >= 1.0,
+          bloomPopAnim: 0,
+          swayPhase: idx * 1.15
+        };
+      });
+
+      // Posicionar la Nube Kawaii arriba a la izquierda/centro con gotitas iniciales visibles
+      state.cloud.x = viewW * 0.34;
+      state.cloud.y = Math.max(66, viewH * 0.22);
+      state.cloud.targetX = state.cloud.x;
+      state.cloud.targetY = state.cloud.y;
+      state.cloud.autoRainTimer = 1.6;
+      state.cloud.rainbowRainTimer = 0;
+
+      // Sembrar 6 gotitas iniciales cayendo debajo de la nube para visibilidad en el instante 0
+      for (let i = 0; i < 6; i++) {
+        spawnRaindrop(
+          state.cloud.x + (i - 2.5) * 14,
+          state.cloud.y + 34 + i * 26,
+          false
+        );
+      }
+
+      updateBloomCounterUI();
+    }
+
+    /**
+     * Calcula dimensiones reales del canvas con fallback inmediato si rect.width === 0
+     * o rect.height === 0 (usando window.innerWidth y window.innerHeight * 0.72)
+     * y ajusta devicePixelRatio.
+     */
+    function resizeCanvas() {
+      const stage = document.getElementById('canvas-stage');
+      const rect = stage ? stage.getBoundingClientRect() : { width: 0, height: 0 };
+
+      const fallbackW = Math.max(300, window.innerWidth || 380);
+      const fallbackH = Math.max(300, Math.round((window.innerHeight || 640) * 0.72));
+
+      viewW = rect.width > 10 ? rect.width : fallbackW;
+      viewH = rect.height > 10 ? rect.height : fallbackH;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      const targetW = Math.floor(viewW * dpr);
+      const targetH = Math.floor(viewH * dpr);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // Recalcular bases de las 7 plantitas y límites de la nube
+      state.plants.forEach((pl) => {
+        pl.baseX = pl.nx * viewW;
+        pl.baseY = getMeadowY(pl.baseX) + 4;
+      });
+      state.cloud.x = Math.max(54, Math.min(viewW - 54, state.cloud.x));
+      state.cloud.y = Math.max(56, Math.min(viewH * 0.52, state.cloud.y));
+      state.cloud.targetX = Math.max(54, Math.min(viewW - 54, state.cloud.targetX));
+      state.cloud.targetY = Math.max(56, Math.min(viewH * 0.52, state.cloud.targetY));
+    }
+
+    // ==================== LLUVIA, CRECIMIENTO DE FLORES Y CELEBRACIÓN ====================
+
+    function spawnRaindrop(x, y, isRainbow = false) {
+      const rbColor = RAINBOW_BANDS[Math.floor(Math.random() * RAINBOW_BANDS.length)];
+      state.raindrops.push({
+        x,
+        y,
+        vy: 230 + Math.random() * 65,
+        r: 4.5 + Math.random() * 1.5,
+        isRainbow,
+        rainbowColor: rbColor
+      });
+
+      if (state.raindrops.length > 85) {
+        state.raindrops.shift();
+      }
+    }
+
+    function spawnWaterSplash(x, y, color = '#38bdf8') {
+      state.splashes.push({
+        x,
+        y,
+        rx: 4,
+        maxRx: 22,
+        alpha: 0.9,
+        color
+      });
+    }
+
+    function spawnCelebrationStars(x, y, count = 10) {
+      const cols = ['#fde047', '#fb7185', '#38bdf8', '#4ade80', '#c084fc'];
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 38 + Math.random() * 78;
+        state.sparkles.push({
+          x,
+          y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 26,
+          size: 5 + Math.random() * 4.5,
+          alpha: 1,
+          color: cols[i % cols.length]
+        });
+      }
+    }
+
+    /**
+     * Activa '🌈 ¡Lluvia Arcoíris! ✨': hace llover gotas multicolor sobre todo el jardín
+     * haciendo crecer y abrir las flores con un arpegio pentatónico alegre.
+     */
+    function triggerRainbowRainBurst() {
+      state.cloud.rainbowRainTimer = 2.4;
+      state.cloud.squishAnim = 1.0;
+
+      for (let i = 0; i < 28; i++) {
+        const rx = viewW * (0.08 + Math.random() * 0.84);
+        const ry = 36 + Math.random() * (viewH * 0.32);
+        spawnRaindrop(rx, ry, true);
+      }
+
+      playRainbowFanfareArpeggio();
+    }
+
+    /**
+     * Registra el impacto de una gotita sobre una plantita para hacerla crecer y florecer
+     */
+    function waterPlantWithDrop(pl, drop) {
+      const gain = drop.isRainbow ? 0.24 : 0.16;
+      pl.growth = Math.min(1.0, pl.growth + gain);
+
+      if (pl.growth >= 1.0 && !pl.isBloomed) {
+        pl.isBloomed = true;
+        pl.bloomPopAnim = 1.0;
+        updateBloomCounterUI();
+
+        const topY = pl.baseY - pl.spec.maxH;
+        spawnCelebrationStars(pl.baseX, topY, 14);
+        playFlowerBloomChord(pl.idx);
+
+        // Comprobar si florecieron las 7 plantas completas
+        const bloomedCount = state.plants.filter((p) => p.isBloomed).length;
+        if (bloomedCount >= 7 && !state.allBloomedCelebrated) {
+          state.allBloomedCelebrated = true;
+          setTimeout(() => {
+            for (let i = 0; i < 5; i++) {
+              spawnCelebrationStars(viewW * (0.2 + i * 0.15), viewH * 0.35, 10);
+            }
+            playRainbowFanfareArpeggio();
+          }, 320);
+        }
+      } else {
+        // Nota de gotita musical con limitador suave para no saturar
+        const now = performance.now();
+        if (now - state.lastDropSoundTime > 75) {
+          state.lastDropSoundTime = now;
+          playRaindropMelodyNote(pl.idx, 0.85);
+        }
+      }
+    }
+
+    function stepSimulation(dt, timeSec) {
+      // 1. Nubecitas de fondo
+      state.bgClouds.forEach((bc) => {
+        bc.nx += bc.speed * dt;
+        if (bc.nx > 1.2) bc.nx = -0.2;
+      });
+
+      // 2. Movimiento elástico suave de la Nube Kawaii hacia su objetivo
+      const cl = state.cloud;
+      cl.x += (cl.targetX - cl.x) * Math.min(1, dt * 8.5);
+      cl.y += (cl.targetY - cl.y) * Math.min(1, dt * 8.5);
+
+      if (cl.squishAnim > 0.01) cl.squishAnim *= Math.pow(0.03, dt);
+      else cl.squishAnim = 0;
+
+      if (cl.autoRainTimer > 0) cl.autoRainTimer = Math.max(0, cl.autoRainTimer - dt);
+      if (cl.rainbowRainTimer > 0) cl.rainbowRainTimer = Math.max(0, cl.rainbowRainTimer - dt);
+
+      const isCurrentlyRaining = state.pointerActive || cl.autoRainTimer > 0 || cl.rainbowRainTimer > 0;
+      cl.isRaining = isCurrentlyRaining;
+
+      // Soltar gotitas debajo de la nube mientras llueve
+      if (isCurrentlyRaining) {
+        cl.dropSpawnAccum += dt * (cl.rainbowRainTimer > 0 ? 22 : 13);
+        while (cl.dropSpawnAccum >= 1) {
+          cl.dropSpawnAccum -= 1;
+          const offsetX = (Math.random() - 0.5) * 62;
+          spawnRaindrop(cl.x + offsetX, cl.y + 28, cl.rainbowRainTimer > 0);
+        }
+      }
+
+      // 3. Caída de gotitas y colisión con las 7 plantitas o el pasto
+      for (let i = state.raindrops.length - 1; i >= 0; i--) {
+        const d = state.raindrops[i];
+        d.y += d.vy * dt;
+
+        // Comprobar si regó alguna plantita
+        let hitPlant = false;
+        for (let j = 0; j < state.plants.length; j++) {
+          const pl = state.plants[j];
+          const topY = pl.baseY - pl.spec.maxH * Math.max(0.25, pl.growth);
+          if (Math.abs(d.x - pl.baseX) < 28 && d.y >= topY && d.y <= pl.baseY + 8) {
+            hitPlant = true;
+            spawnWaterSplash(d.x, pl.baseY - 2, d.isRainbow ? d.rainbowColor : '#38bdf8');
+            waterPlantWithDrop(pl, d);
+            break;
+          }
+        }
+
+        if (hitPlant) {
+          state.raindrops.splice(i, 1);
+          continue;
+        }
+
+        const groundY = getMeadowY(d.x);
+        if (d.y >= groundY) {
+          spawnWaterSplash(d.x, groundY, d.isRainbow ? d.rainbowColor : '#38bdf8');
+          const now = performance.now();
+          if (now - state.lastDropSoundTime > 95) {
+            state.lastDropSoundTime = now;
+            const noteIdx = Math.floor((d.x / Math.max(1, viewW)) * PENTATONIC_FREQS.length);
+            playRaindropMelodyNote(noteIdx, 0.72);
+          }
+          state.raindrops.splice(i, 1);
+        }
+      }
+
+      // 4. Animaciones de las 7 plantitas y progreso suave del Arcoíris Mágico
+      let totalGrowthSum = 0;
+      state.plants.forEach((pl) => {
+        totalGrowthSum += pl.growth;
+        if (pl.bloomPopAnim > 0.01) pl.bloomPopAnim *= Math.pow(0.03, dt);
+        else pl.bloomPopAnim = 0;
+      });
+
+      const targetRainbow = totalGrowthSum / state.plants.length;
+      state.rainbowProgress += (targetRainbow - state.rainbowProgress) * Math.min(1, dt * 4);
+
+      // 5. Ondas de agua en el pasto y estrellitas
+      for (let i = state.splashes.length - 1; i >= 0; i--) {
+        const sp = state.splashes[i];
+        sp.rx += (sp.maxRx - sp.rx) * Math.min(1, dt * 10);
+        sp.alpha -= 2.1 * dt;
+        if (sp.alpha <= 0) state.splashes.splice(i, 1);
+      }
+
+      for (let i = state.sparkles.length - 1; i >= 0; i--) {
+        const st = state.sparkles[i];
+        st.x += st.vx * dt;
+        st.y += st.vy * dt;
+        st.alpha -= 1.35 * dt;
+        if (st.alpha <= 0) state.sparkles.splice(i, 1);
+      }
+    }
+
+    // ==================== DIBUJO VECTORIAL KAWAII EN CANVAS 2D ====================
+
+    function drawStar(x, y, r, fill) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = (i * Math.PI) / 5 - Math.PI / 2;
+        const rad = i % 2 === 0 ? r : r * 0.45;
+        const px = Math.cos(angle) * rad;
+        const py = Math.sin(angle) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /**
+     * Dibuja carita kawaii tierna con ojitos brillantes y mejillas rosadas
+     */
+    function drawKawaiiFace(x, y, s, isSmilingBig = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-s * 0.36, s * 0.12, s * 0.14, s * 0.08, 0, 0, Math.PI * 2);
+      ctx.ellipse(s * 0.36, s * 0.12, s * 0.14, s * 0.08, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-s * 0.22, 0, s * 0.08, 0, Math.PI * 2);
+      ctx.arc(s * 0.22, 0, s * 0.08, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-s * 0.24, -s * 0.025, s * 0.028, 0, Math.PI * 2);
+      ctx.arc(s * 0.20, -s * 0.025, s * 0.028, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (isSmilingBig) {
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, s * 0.06, s * 0.14, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = Math.max(1.8, s * 0.05);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(0, s * 0.08, s * 0.13, 0.15, Math.PI - 0.15);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 1. Cielo pastel, Arcoíris Mágico progresivo, Solcito Kawaii y pradera ondulada
+     */
+    function drawSkyRainbowAndMeadow(timeSec) {
+      const env = SKY_ENVIRONMENTS[state.envKey];
+
+      // Cielo con degradado suave
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
+      skyGrad.addColorStop(0, env.skyTop);
+      skyGrad.addColorStop(0.58, env.skyMid);
+      skyGrad.addColorStop(1, env.skyBot);
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, viewW, viewH);
+
+      // Arcoíris Mágico translúcido de 7 colores que aparece progresivamente al regar las flores
+      if (state.rainbowProgress > 0.02) {
+        const rbAlpha = Math.min(1, state.rainbowProgress);
+        const cx = viewW * 0.5;
+        const cy = viewH * 0.84;
+        const outerR = Math.min(viewW * 0.46, viewH * 0.72);
+        const bandW = Math.max(6, outerR * 0.068);
+
+        ctx.save();
+        ctx.globalAlpha = rbAlpha * 0.92;
+        RAINBOW_BANDS.forEach((col, i) => {
+          const r = outerR - i * bandW;
+          if (r > 10) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = bandW + 0.6;
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, Math.PI, 0, false);
+            ctx.stroke();
+          }
+        });
+        ctx.restore();
+      }
+
+      // Solcito Kawaii (o Luna dulce en '🌙 Lluvia Nocturna') arriba a la izquierda
+      const sunX = 56;
+      const sunY = 58;
+      const sunR = state.allBloomedCelebrated ? 29 : 25;
+
+      ctx.save();
+      ctx.translate(sunX, sunY);
+      if (env.isNight) {
+        // Luna creciente en noche lluviosa
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, sunR, 0.25 * Math.PI, 1.75 * Math.PI, false);
+        ctx.arc(sunR * 0.42, 0, sunR * 0.76, 1.65 * Math.PI, 0.35 * Math.PI, true);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        drawKawaiiFace(-sunR * 0.44, 0, sunR * 0.65, state.allBloomedCelebrated);
+      } else {
+        // Rayos giratorios del Solcito Kawaii
+        ctx.save();
+        ctx.rotate(timeSec * (state.allBloomedCelebrated ? 0.9 : 0.35));
+        ctx.strokeStyle = '#facc15';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(ang) * (sunR + 5), Math.sin(ang) * (sunR + 5));
+          ctx.lineTo(Math.cos(ang) * (sunR + 12), Math.sin(ang) * (sunR + 12));
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = '#fde047';
+        ctx.strokeStyle = '#ea580c';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.arc(0, 0, sunR, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        drawKawaiiFace(0, 1, sunR * 0.95, state.allBloomedCelebrated);
+      }
+      ctx.restore();
+
+      // Nubecitas decorativas lejanas
+      state.bgClouds.forEach((bc) => {
+        const bx = bc.nx * viewW;
+        const by = bc.ny * viewH;
+        const r = 20 * bc.scale;
+        ctx.save();
+        ctx.fillStyle = env.isNight ? 'rgba(165, 180, 252, 0.16)' : 'rgba(255, 255, 255, 0.68)';
+        ctx.beginPath();
+        ctx.arc(bx - r * 0.65, by + r * 0.12, r * 0.55, 0, Math.PI * 2);
+        ctx.arc(bx, by - r * 0.08, r * 0.72, 0, Math.PI * 2);
+        ctx.arc(bx + r * 0.65, by + r * 0.12, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Luciérnagas en '🌙 Lluvia Nocturna'
+      if (env.isNight) {
+        state.fireflies.forEach((ff) => {
+          const alpha = 0.35 + (Math.sin(timeSec * ff.speed + ff.phase) * 0.5 + 0.5) * 0.65;
+          ctx.fillStyle = `rgba(254, 240, 138, ${alpha.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(ff.nx * viewW, ff.ny * viewH, ff.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Colina trasera suave
+      ctx.fillStyle = env.hillBack;
+      ctx.beginPath();
+      ctx.moveTo(0, viewH);
+      ctx.lineTo(0, viewH * 0.78);
+      ctx.quadraticCurveTo(viewW * 0.35, viewH * 0.71, viewW * 0.72, viewH * 0.79);
+      ctx.quadraticCurveTo(viewW * 0.88, viewH * 0.82, viewW, viewH * 0.76);
+      ctx.lineTo(viewW, viewH);
+      ctx.closePath();
+      ctx.fill();
+
+      // Pradera delantera ondulada
+      const meadowGrad = ctx.createLinearGradient(0, viewH * 0.78, 0, viewH);
+      meadowGrad.addColorStop(0, env.meadowTop);
+      meadowGrad.addColorStop(1, env.meadowBot);
+
+      ctx.fillStyle = meadowGrad;
+      ctx.strokeStyle = env.meadowStroke;
+      ctx.lineWidth = 2.8;
+      ctx.beginPath();
+      ctx.moveTo(0, viewH);
+      for (let x = 0; x <= viewW; x += 16) {
+        ctx.lineTo(x, getMeadowY(x));
+      }
+      ctx.lineTo(viewW, viewH);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    /**
+     * 2. Dibuja cada una de las 7 plantitas (creciendo desde brote hasta flor kawaii abierta)
+     */
+    function drawGrowingKawaiiPlant(pl, timeSec) {
+      const { spec, baseX, baseY, growth, isBloomed, bloomPopAnim, swayPhase } = pl;
+      const swayX = Math.sin(timeSec * 2.0 + swayPhase) * (4 * growth);
+      const curH = spec.maxH * Math.max(0.22, growth);
+      const topX = baseX + swayX;
+      const topY = baseY - curH;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Tallo verde articulado
+      ctx.strokeStyle = spec.stem;
+      ctx.lineWidth = spec.id === 'mushroom' ? 9 : 4.5;
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      ctx.quadraticCurveTo(baseX + swayX * 0.4, baseY - curH * 0.5, topX, topY);
+      ctx.stroke();
+
+      // Dos hojitas laterales a media altura (excepto en el honguito)
+      if (spec.id !== 'mushroom' && growth > 0.25) {
+        const leafScale = Math.min(1, growth * 1.15);
+        const midX = (baseX + topX) * 0.5;
+        const midY = (baseY + topY) * 0.52;
+        [-1, 1].forEach((side) => {
+          ctx.fillStyle = '#4ade80';
+          ctx.strokeStyle = '#15803d';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.ellipse(midX + side * 10 * leafScale, midY, 10 * leafScale, 5 * leafScale, side * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      // Cabeza floral (capullo cerrado si growth < 1, o flor kawaii sonriente si isBloomed)
+      const headScale = (0.42 + growth * 0.58) * (1 + bloomPopAnim * 0.22);
+      ctx.translate(topX, topY);
+      ctx.scale(headScale, headScale);
+
+      if (!isBloomed) {
+        // Capullo tierno cerrado esperando más gotitas
+        ctx.fillStyle = spec.petal;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.ellipse(0, -4, 11, 14, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Sépalos verdes abrazando el capullo
+        ctx.fillStyle = '#4ade80';
+        ctx.beginPath();
+        ctx.arc(0, 4, 10, 0, Math.PI, false);
+        ctx.fill();
+      } else if (spec.id === 'mushroom') {
+        // Sombrerito de Honguito Mágico con lunares blancos y carita
+        ctx.fillStyle = spec.petal;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 4, 24, Math.PI, 0, false);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(-11, -6, 4.5, 0, Math.PI * 2);
+        ctx.arc(11, -6, 4.5, 0, Math.PI * 2);
+        ctx.arc(0, -13, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawKawaiiFace(0, 14, 15, true);
+      } else {
+        // Flor Kawaii abierta con pétalos redondeados y carita sonriente en el centro
+        const petalCount = spec.id === 'sunflower' ? 10 : 6;
+        for (let i = 0; i < petalCount; i++) {
+          const ang = (i / petalCount) * Math.PI * 2;
+          ctx.save();
+          ctx.rotate(ang);
+          ctx.fillStyle = spec.petal;
+          ctx.strokeStyle = spec.stroke;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.ellipse(0, -15, 7.5, 11, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = spec.center;
+        ctx.strokeStyle = spec.stroke;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        drawKawaiiFace(0, 1, 16, true);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 3. Dibuja la Nubecita Kawaii esponjosa con expresiones que cambian al llover
+     */
+    function drawKawaiiRainCloud(timeSec) {
+      const cl = state.cloud;
+      const bobY = Math.sin(timeSec * 3.0) * 3.5;
+      const squish = 1 + cl.squishAnim * 0.14;
+
+      ctx.save();
+      ctx.translate(cl.x, cl.y + bobY);
+      ctx.scale(squish, 2 - squish);
+
+      // Resplandor arcoíris cuando está activa la '🌈 ¡Lluvia Arcoíris!'
+      if (cl.rainbowRainTimer > 0) {
+        ctx.shadowColor = '#f472b6';
+        ctx.shadowBlur = 22;
+      }
+
+      // Pompones esponjosos de la nube
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.arc(-32, 6, 22, 0, Math.PI * 2);
+      ctx.arc(-14, -10, 26, 0, Math.PI * 2);
+      ctx.arc(16, -10, 26, 0, Math.PI * 2);
+      ctx.arc(34, 6, 22, 0, Math.PI * 2);
+      ctx.roundRect(-34, 2, 68, 26, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      // Relleno blanco limpio interior para unir los pompones sin líneas internas
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(-31, 6, 20.5, 0, Math.PI * 2);
+      ctx.arc(-14, -9, 24.5, 0, Math.PI * 2);
+      ctx.arc(16, -9, 24.5, 0, Math.PI * 2);
+      ctx.arc(33, 6, 20.5, 0, Math.PI * 2);
+      ctx.roundRect(-33, 2, 66, 24, 12);
+      ctx.fill();
+
+      // Carita kawaii de la nube (ojitos felices '^ ^' y boquita 'o' cuando llueve)
+      ctx.fillStyle = 'rgba(251, 113, 133, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(-20, 11, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(20, 11, 6, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (cl.isRaining) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(-12, 5, 4.5, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(12, 5, 4.5, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        // Boquita alegre cantando mientras llueve
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(0, 11, 4.5, 0, Math.PI, false);
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        drawKawaiiFace(0, 6, 32, false);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 4. Renderiza toda la escena
+     */
+    function renderScene(timeSec) {
+      const env = SKY_ENVIRONMENTS[state.envKey];
+
+      drawSkyRainbowAndMeadow(timeSec);
+
+      // Las 7 plantitas de la pradera
+      state.plants.forEach((pl) => {
+        drawGrowingKawaiiPlant(pl, timeSec);
+      });
+
+      // Ondas de agua en el pasto
+      state.splashes.forEach((sp) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, sp.alpha);
+        ctx.strokeStyle = sp.color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.ellipse(sp.x, sp.y, sp.rx, sp.rx * 0.35, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      // Gotitas de lluvia cayendo
+      state.raindrops.forEach((d) => {
+        ctx.save();
+        ctx.translate(d.x, d.y);
+        ctx.fillStyle = d.isRainbow ? d.rainbowColor : env.dropFill;
+        ctx.beginPath();
+        ctx.moveTo(0, -d.r * 1.5);
+        ctx.bezierCurveTo(d.r * 1.1, -d.r * 0.2, d.r * 1.1, d.r * 1.1, 0, d.r * 1.1);
+        ctx.bezierCurveTo(-d.r * 1.1, d.r * 1.1, -d.r * 1.1, -d.r * 0.2, 0, -d.r * 1.5);
+        ctx.fill();
+
+        // Brillo blanco en cada gota
+        ctx.fillStyle = env.dropHighlight;
+        ctx.beginPath();
+        ctx.arc(-d.r * 0.28, d.r * 0.2, d.r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // Nubecita Kawaii esponjosa
+      drawKawaiiRainCloud(timeSec);
+
+      // Estrellitas de celebración al florecer
+      state.sparkles.forEach((st) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, st.alpha);
+        drawStar(st.x, st.y, st.size, st.color);
+        ctx.restore();
+      });
+    }
+
+    // ==================== BUCLE PRINCIPAL DE ANIMACIÓN A 60 FPS ====================
+    let lastTimestamp = 0;
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      const timeSec = timestamp * 0.001;
+
+      stepSimulation(dt, timeSec);
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(timeSec);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // ==================== INTERACCIONES TÁCTILES Y CONTROLES DE UI ====================
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      document.addEventListener('pointerdown', unlockWebAudioSync, { passive: true });
+
+      const moveCloudToTouch = (px, py, isTap = false) => {
+        // Si tocó directamente una plantita en la pradera, la nube viaja justo encima de ella
+        for (let i = 0; i < state.plants.length; i++) {
+          const pl = state.plants[i];
+          if (Math.hypot(px - pl.baseX, py - (pl.baseY - 26)) < 38) {
+            state.cloud.targetX = Math.max(54, Math.min(viewW - 54, pl.baseX));
+            state.cloud.targetY = Math.max(62, Math.min(viewH * 0.44, pl.baseY - pl.spec.maxH - 64));
+            if (isTap) {
+              state.cloud.autoRainTimer = 1.6;
+              state.cloud.squishAnim = 0.85;
+            }
+            return;
+          }
+        }
+
+        // De lo contrario, mover la nube hacia el dedo en la zona del cielo
+        state.cloud.targetX = Math.max(54, Math.min(viewW - 54, px));
+        state.cloud.targetY = Math.max(56, Math.min(viewH * 0.52, py));
+        if (isTap) {
+          state.cloud.autoRainTimer = 1.4;
+          state.cloud.squishAnim = 0.85;
+        }
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        unlockWebAudioSync();
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        state.pointerActive = true;
+        moveCloudToTouch(px, py, true);
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.pointerActive && e.buttons === 0 && e.pointerType === 'mouse') return;
+
+        const rect = canvas.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+
+        moveCloudToTouch(px, py, false);
+      });
+
+      const endPointer = () => {
+        state.pointerActive = false;
+      };
+
+      canvas.addEventListener('pointerup', endPointer);
+      canvas.addEventListener('pointercancel', endPointer);
+
+      // Selector de 3 Ambientes ('🌤️ Mañana Dulce', '🌸 Pradera Pastel', '🌙 Lluvia Nocturna')
+      const envTabs = document.querySelectorAll('.env-tab');
+      envTabs.forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync();
+          state.envKey = tab.getAttribute('data-env');
+
+          envTabs.forEach((t) => {
+            if (t.getAttribute('data-env') === state.envKey) {
+              t.className = 'env-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-extrabold flex items-center justify-center gap-1 bg-sky-400 text-slate-950 shadow-2xs truncate';
+            } else {
+              t.className = 'env-tab pill-btn py-1 px-1.5 rounded-xl text-[11px] sm:text-xs font-bold flex items-center justify-center gap-1 bg-white/85 hover:bg-white text-slate-700 border border-slate-200 truncate';
+            }
+          });
+
+          playRaindropMelodyNote(4, 0.9);
+        });
+      });
+
+      // Botón '🌱 Sembrar'
+      document.getElementById('btn-reseed').addEventListener('click', () => {
+        unlockWebAudioSync();
+        initGardenAndCloud(true);
+        playRaindropMelodyNote(2, 0.9);
+      });
+
+      // Botón ancho '🌈 ¡Lluvia Arcoíris! ✨'
+      document.getElementById('btn-rainbow-rain').addEventListener('click', () => {
+        unlockWebAudioSync();
+        triggerRainbowRainBurst();
+      });
+
+      // Toggle de Sonido
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted;
+        document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', resizeCanvas);
+    }
+
+    // ==================== ARRANQUE INMEDIATO ====================
+    function bootApp() {
+      resizeCanvas();
+      initGardenAndCloud(false);
+      resizeCanvas();
+      setupInteractions();
+
+      // Renderizado síncrono inicial antes de iniciar requestAnimationFrame
+      ctx.clearRect(0, 0, viewW, viewH);
+      renderScene(0);
+
+      requestAnimationFrame(() => {
+        resizeCanvas();
+        requestAnimationFrame(renderLoop);
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', bootApp);
+    } else {
+      bootApp();
+    }
+  </script>
+</body>
+</html>

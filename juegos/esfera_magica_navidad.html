@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Esfera Mágica de Navidad</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden; font-family: 'Nunito', sans-serif; background-color: #0b132b; touch-action: none; }
+    .font-title { font-family: 'Fredoka', cursive, sans-serif; }
+    .pill-btn { transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s ease, box-shadow 0.2s ease; }
+    .pill-btn:active { transform: scale(0.93); }
+  </style>
+</head>
+<body class="h-dvh w-full overflow-hidden flex flex-col justify-between bg-gradient-to-b from-[#090d24] via-[#131d47] to-[#1e295e]">
+
+  <header class="shrink-0 z-20 px-2.5 pt-2 pb-1.5 bg-slate-950/45 backdrop-blur-md border-b border-indigo-300/20">
+    <div class="max-w-2xl mx-auto flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="text-lg sm:text-xl shrink-0">🔮</span>
+          <h1 class="font-title text-sm sm:text-lg font-bold text-amber-200 tracking-tight truncate">
+            Esfera Mágica de Navidad
+          </h1>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-carol" class="pill-btn px-2.5 py-1 rounded-full bg-rose-500/90 hover:bg-rose-500 text-white text-xs font-extrabold shadow-xs border border-rose-300/40 flex items-center gap-1">
+            <span id="carol-icon">🎵</span>
+            <span id="carol-label">Villancico</span>
+          </button>
+          <button id="btn-mute" aria-label="Activar o silenciar sonido" title="Sonido" class="pill-btn w-8 h-8 rounded-full bg-indigo-900/80 hover:bg-indigo-800 border border-indigo-300/30 text-amber-100 flex items-center justify-center text-sm shadow-xs">
+            <span id="mute-icon">🔊</span>
+          </button>
+        </div>
+      </div>
+
+      <nav aria-label="Paisajes navideños" class="grid grid-cols-3 gap-1.5">
+        <button data-scene="snowman" class="scene-tab pill-btn py-1 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1 bg-amber-300 text-slate-950 shadow-xs">
+          <span>⛄</span><span>Muñeco</span>
+        </button>
+        <button data-scene="cabin" class="scene-tab pill-btn py-1 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1 bg-indigo-950/70 hover:bg-indigo-900 text-indigo-100 border border-indigo-400/25">
+          <span>🏠</span><span>Cabaña</span>
+        </button>
+        <button data-scene="reindeer" class="scene-tab pill-btn py-1 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1 bg-indigo-950/70 hover:bg-indigo-900 text-indigo-100 border border-indigo-400/25">
+          <span>🦌</span><span>Renito</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="canvas-stage" class="flex-1 min-h-0 w-full max-w-2xl mx-auto relative overflow-hidden">
+    <canvas id="globe-canvas" class="block w-full h-full cursor-pointer"></canvas>
+  </main>
+
+  <footer class="shrink-0 z-20 px-3 pt-1.5 pb-3.5 sm:pb-4 bg-slate-950/45 backdrop-blur-md border-t border-indigo-300/20">
+    <div class="max-w-md mx-auto flex flex-col items-center gap-1">
+      <button id="btn-shake" class="pill-btn w-full py-2.5 px-5 rounded-2xl font-title text-base sm:text-lg font-bold text-slate-950 bg-gradient-to-r from-amber-200 via-yellow-300 to-amber-300 border-b-4 border-amber-500 shadow-lg shadow-amber-400/20 flex items-center justify-center gap-2">
+        <span>❄️</span>
+        <span>¡Agitar Esfera!</span>
+        <span>✨</span>
+      </button>
+      <p class="text-[10px] sm:text-xs font-bold text-indigo-200/80 tracking-wide">
+        Desliza el dedo dentro del cristal o agita tu celular
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    const NOTE_FREQS = {
+      'E4': 329.63, 'G4': 392.00, 'A4': 440.00, 'B4': 493.88,
+      'C5': 523.25, 'D5': 587.33, 'E5': 659.25, 'F5': 698.46,
+      'G5': 783.99, 'A5': 880.00, 'B5': 987.77, 'C6': 1046.50,
+      'D6': 1174.66, 'E6': 1318.51, 'G6': 1567.98
+    };
+
+    const CAROLS = [
+      {
+        name: 'Noche de Paz',
+        tempoSec: 0.46,
+        notes: [
+          { n: 'G4', d: 1.5 }, { n: 'A4', d: 0.5 }, { n: 'G4', d: 1 }, { n: 'E4', d: 3 },
+          { n: 'G4', d: 1.5 }, { n: 'A4', d: 0.5 }, { n: 'G4', d: 1 }, { n: 'E4', d: 3 },
+          { n: 'D5', d: 2 }, { n: 'D5', d: 1 }, { n: 'B4', d: 3 },
+          { n: 'C5', d: 2 }, { n: 'C5', d: 1 }, { n: 'G4', d: 3 },
+          { n: 'A4', d: 2 }, { n: 'A4', d: 1 }, { n: 'C5', d: 1.5 }, { n: 'B4', d: 0.5 }, { n: 'A4', d: 1 },
+          { n: 'G4', d: 1.5 }, { n: 'A4', d: 0.5 }, { n: 'G4', d: 1 }, { n: 'E4', d: 3 }
+        ]
+      },
+      {
+        name: 'Cascabeles',
+        tempoSec: 0.34,
+        notes: [
+          { n: 'E5', d: 1 }, { n: 'E5', d: 1 }, { n: 'E5', d: 2 },
+          { n: 'E5', d: 1 }, { n: 'E5', d: 1 }, { n: 'E5', d: 2 },
+          { n: 'E5', d: 1 }, { n: 'G5', d: 1 }, { n: 'C5', d: 1.5 }, { n: 'D5', d: 0.5 }, { n: 'E5', d: 3 },
+          { n: 'F5', d: 1 }, { n: 'F5', d: 1 }, { n: 'F5', d: 1.5 }, { n: 'F5', d: 0.5 },
+          { n: 'F5', d: 1 }, { n: 'E5', d: 1 }, { n: 'E5', d: 1 }, { n: 'E5', d: 0.5 }, { n: 'E5', d: 0.5 },
+          { n: 'E5', d: 1 }, { n: 'D5', d: 1 }, { n: 'D5', d: 1 }, { n: 'E5', d: 1 }, { n: 'D5', d: 2 }, { n: 'G5', d: 2 }
+        ]
+      }
+    ];
+
+    const state = {
+      scene: 'snowman',
+      snowflakes: [], glitters: [], bgStars: [], smokePuffs: [],
+      shakeAmp: 0, shakePhase: 0, swirlEnergy: 0,
+      isMuted: false, isPlayingCarol: false, carolIndex: 0, carolStep: 0, carolTimer: 0,
+      isPointerDown: false, lastPointerX: 0, lastPointerY: 0,
+      lastMotionShake: 0, lastTouchSparkleTime: 0
+    };
+
+    // Imágenes opcionales dentro de la esfera (guardarlas en /img/)
+    const sceneImages = { snowman: new Image(), cabin: new Image(), reindeer: new Image() };
+    const sceneImageReady = { snowman: false, cabin: false, reindeer: false };
+    const sceneImageFiles = {
+      snowman: '../img/esfera_muneco.webp',
+      cabin: '../img/esfera_cabana.webp',
+      reindeer: '../img/esfera_renito.webp'
+    };
+    Object.keys(sceneImageFiles).forEach((key) => {
+      sceneImages[key].onload = () => { sceneImageReady[key] = true; };
+      sceneImages[key].onerror = () => { sceneImageReady[key] = false; };
+      sceneImages[key].src = sceneImageFiles[key];
+    });
+
+    // Motor de Audio Web Audio API nativa
+    let audioCtx = null, masterCompressor = null, masterGain = null, audioUnlocked = false;
+    let motionPermissionRequested = false;
+
+    function requestMotionPermissionSync() {
+      if (motionPermissionRequested) return;
+      motionPermissionRequested = true;
+      if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+        DeviceMotionEvent.requestPermission().catch(() => {});
+      }
+    }
+
+    function unlockWebAudioSync() {
+      requestMotionPermissionSync();
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+          audioCtx = new AudioContextClass();
+          masterCompressor = audioCtx.createDynamicsCompressor();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.setValueAtTime(0.92, audioCtx.currentTime);
+          masterCompressor.connect(masterGain);
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        audioUnlocked = true;
+      } catch (err) {}
+    }
+
+    function playCelestaNote(noteName, durationSec = 0.85, startDelay = 0, volume = 0.22) {
+      if (state.isMuted) return;
+      unlockWebAudioSync();
+      if (!audioCtx || !masterCompressor) return;
+      const freq = NOTE_FREQS[noteName] || 523.25;
+      try {
+        const now = audioCtx.currentTime + startDelay;
+        const decay = Math.max(0.35, durationSec);
+        const env = audioCtx.createGain();
+        env.gain.setValueAtTime(0.0001, now);
+        env.gain.linearRampToValueAtTime(volume, now + 0.012);
+        env.gain.exponentialRampToValueAtTime(0.0001, now + 0.012 + decay);
+        const osc = audioCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.connect(env);
+        env.connect(masterCompressor);
+        osc.start(now);
+        osc.stop(now + 0.02 + decay);
+      } catch (e) {}
+    }
+
+    function playShakeChime() {
+      if (state.isMuted) return;
+      ['C5', 'E5', 'G5', 'B5', 'D6', 'G6'].forEach((n, idx) => {
+        playCelestaNote(n, 0.75, idx * 0.055, 0.16);
+      });
+    }
+
+    function playTouchSparkleNote() {
+      if (state.isMuted) return;
+      const scale = ['C5', 'D5', 'E5', 'G5', 'A5', 'C6', 'E6'];
+      playCelestaNote(scale[Math.floor(Math.random() * scale.length)], 0.65, 0, 0.15);
+    }
+
+    // Canvas y Partículas
+    const canvas = document.getElementById('globe-canvas');
+    const ctx = canvas.getContext('2d');
+    let dpr = Math.min(window.devicePixelRatio || 1, 2), viewW = 380, viewH = 540;
+    let globe = { cx: 190, cy: 230, r: 155, baseTopY: 365, baseBotY: 445, baseTopW: 190, baseBotW: 245, snowFloorY: 325 };
+
+    function initParticles() {
+      state.snowflakes = [];
+      for (let i = 0; i < 180; i++) {
+        const a = Math.random() * Math.PI * 2, rad = Math.sqrt(Math.random()) * 0.94;
+        state.snowflakes.push({ nx: Math.cos(a) * rad, ny: Math.sin(a) * rad, vx: (Math.random() - 0.5) * 0.004, vy: 0.002 + Math.random() * 0.005, size: 1.6 + Math.random() * 3.4, alpha: 0.65 + Math.random() * 0.35, wobblePhase: Math.random() * Math.PI * 2, wobbleSpeed: 1.5 + Math.random() * 2.5, settled: false });
+      }
+      state.glitters = [];
+      for (let i = 0; i < 45; i++) {
+        const a = Math.random() * Math.PI * 2, rad = Math.sqrt(Math.random()) * 0.9;
+        state.glitters.push({ nx: Math.cos(a) * rad, ny: Math.sin(a) * rad, vx: (Math.random() - 0.5) * 0.005, vy: 0.0015 + Math.random() * 0.004, size: 2.2 + Math.random() * 2.8, twinklePhase: Math.random() * Math.PI * 2, twinkleSpeed: 4 + Math.random() * 5 });
+      }
+      state.bgStars = [];
+      for (let i = 0; i < 38; i++) {
+        state.bgStars.push({ nx: Math.random(), ny: Math.random(), r: 1 + Math.random() * 2.2, phase: Math.random() * Math.PI * 2, speed: 0.02 + Math.random() * 0.03 });
+      }
+      state.smokePuffs = [{ offset: 0, phase: 0 }, { offset: 0.33, phase: 2.1 }, { offset: 0.66, phase: 4.2 }];
+    }
+
+    function resizeCanvas() {
+      const rect = document.getElementById('canvas-stage').getBoundingClientRect();
+      viewW = Math.max(280, rect.width); viewH = Math.max(300, rect.height);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(viewW * dpr); canvas.height = Math.floor(viewH * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const cx = viewW * 0.5, padTop = Math.max(10, viewH * 0.025), padBot = Math.max(12, viewH * 0.03);
+      const r = Math.min(viewW * 0.43, (viewH - padTop - padBot) * 0.39, 205);
+      const cy = padTop + r + 4, baseTopY = cy + r * 0.84;
+      globe = { cx, cy, r, baseTopY, baseBotY: baseTopY + r * 0.48, baseTopW: r * 1.24, baseBotW: r * 1.64, snowFloorY: cy + r * 0.54 };
+    }
+
+    function shakeSnowGlobe(intensity = 1) {
+      state.shakeAmp = Math.min(14, 10 * intensity);
+      state.shakePhase = 0;
+      state.swirlEnergy = Math.min(1.4, state.swirlEnergy + 0.95 * intensity);
+      state.snowflakes.forEach((f) => { f.settled = false; f.vx += (Math.random() - 0.5) * 0.025 * intensity; f.vy = -(0.012 + Math.random() * 0.026) * intensity; });
+      state.glitters.forEach((g) => { g.vx += (Math.random() - 0.5) * 0.03 * intensity; g.vy = -(0.015 + Math.random() * 0.028) * intensity; });
+      playShakeChime();
+    }
+
+    function swirlAtPoint(px, py) {
+      const nx = (px - globe.cx) / globe.r, ny = (py - globe.cy) / globe.r;
+      if (nx * nx + ny * ny > 1.05) return;
+      state.snowflakes.forEach((f) => {
+        const dx = f.nx - nx, dy = f.ny - ny, dist = Math.hypot(dx, dy);
+        if (dist < 0.45) { f.settled = false; const force = (0.45 - dist) * 0.055; f.vx += (dx / (dist + 0.05)) * force; f.vy -= force * 1.25; }
+      });
+    }
+
+    function drawHelperStar(x, y, r, fill, stroke = null) {
+      ctx.save(); ctx.translate(x, y); ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i * Math.PI) / 5 - Math.PI / 2, rad = i % 2 === 0 ? r : r * 0.45;
+        if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad); else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke(); }
+      ctx.restore();
+    }
+
+    function drawNightBackdrop() {
+      const bgGrad = ctx.createRadialGradient(globe.cx, globe.cy, globe.r * 0.4, globe.cx, globe.cy, Math.max(viewW, viewH) * 0.85);
+      bgGrad.addColorStop(0, '#1e2b6b'); bgGrad.addColorStop(0.55, '#111942'); bgGrad.addColorStop(1, '#080c21');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, viewW, viewH);
+      state.bgStars.forEach((st) => {
+        st.phase += st.speed;
+        ctx.fillStyle = `rgba(254, 249, 195, ${(0.25 + (Math.sin(st.phase) * 0.5 + 0.5) * 0.65).toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(st.nx * viewW, st.ny * viewH, st.r, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawWoodenPedestal() {
+      const { cx, baseTopY, baseBotY, baseTopW, baseBotW } = globe, h = baseBotY - baseTopY;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.42)'; ctx.beginPath(); ctx.ellipse(cx, baseBotY + 4, baseBotW * 0.54, 12, 0, 0, Math.PI * 2); ctx.fill();
+      const woodGrad = ctx.createLinearGradient(cx - baseBotW * 0.5, 0, cx + baseBotW * 0.5, 0);
+      woodGrad.addColorStop(0, '#5c2414'); woodGrad.addColorStop(0.22, '#9a3412'); woodGrad.addColorStop(0.5, '#b45309'); woodGrad.addColorStop(0.78, '#9a3412'); woodGrad.addColorStop(1, '#451a03');
+      ctx.fillStyle = woodGrad; ctx.strokeStyle = '#3b1206'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(cx - baseTopW * 0.5, baseTopY); ctx.lineTo(cx + baseTopW * 0.5, baseTopY);
+      ctx.bezierCurveTo(cx + baseTopW * 0.55, baseTopY + h * 0.45, cx + baseBotW * 0.5, baseTopY + h * 0.65, cx + baseBotW * 0.5, baseBotY - 8);
+      ctx.quadraticCurveTo(cx + baseBotW * 0.5, baseBotY, cx + baseBotW * 0.5 - 10, baseBotY);
+      ctx.lineTo(cx - baseBotW * 0.5 + 10, baseBotY);
+      ctx.quadraticCurveTo(cx - baseBotW * 0.5, baseBotY, cx - baseBotW * 0.5, baseBotY - 8);
+      ctx.bezierCurveTo(cx - baseBotW * 0.5, baseTopY + h * 0.65, cx - baseTopW * 0.55, baseTopY + h * 0.45, cx - baseTopW * 0.5, baseTopY);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fbbf24'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(cx - baseTopW * 0.52, baseTopY - 4, baseTopW * 1.04, 11, 5); ctx.fill(); ctx.stroke();
+      const plaqueW = baseTopW * 0.72, plaqueH = h * 0.40, plaqueY = baseTopY + h * 0.30;
+      const goldGrad = ctx.createLinearGradient(cx - plaqueW * 0.5, plaqueY, cx + plaqueW * 0.5, plaqueY + plaqueH);
+      goldGrad.addColorStop(0, '#fef08a'); goldGrad.addColorStop(0.5, '#facc15'); goldGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = goldGrad; ctx.strokeStyle = '#78350f';
+      ctx.beginPath(); ctx.roundRect(cx - plaqueW * 0.5, plaqueY, plaqueW, plaqueH, 8); ctx.fill(); ctx.stroke();
+      ctx.font = `900 ${Math.max(11, Math.round(plaqueH * 0.52))}px 'Fredoka', sans-serif`;
+      ctx.fillStyle = '#451a03'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('Navidad Mágica', cx, plaqueY + plaqueH * 0.52);
+      ctx.restore();
+    }
+
+    function drawInsideGlobe(timeSec) {
+      const { cx, cy, r, snowFloorY } = globe, s = r / 165;
+      ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.clip();
+
+      // Si existe la imagen PNG/JPG en ../img/, la dibuja cubriendo toda la esfera
+      if (sceneImageReady[state.scene]) {
+        const img = sceneImages[state.scene], size = r * 2, aspect = img.naturalWidth / img.naturalHeight;
+        let dw = size, dh = size, dx = cx - r, dy = cy - r;
+        if (aspect > 1) { dw = size * aspect; dx = cx - dw * 0.5; } else { dh = size / aspect; dy = cy - dh * 0.5; }
+        ctx.drawImage(img, dx, dy, dw, dh);
+        updateAndDrawSnowParticles();
+        ctx.restore();
+        return;
+      }
+
+      // Escenario de respaldo dibujado por código
+      const innerSky = ctx.createLinearGradient(0, cy - r, 0, cy + r);
+      innerSky.addColorStop(0, state.scene === 'cabin' ? '#1e1b4b' : '#1e3a8a');
+      innerSky.addColorStop(0.65, state.scene === 'cabin' ? '#312e81' : '#3b82f6');
+      innerSky.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = innerSky; ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+      ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(cx + r * 0.45, cy - r * 0.46, 18 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.moveTo(cx - r, snowFloorY - 8 * s); ctx.quadraticCurveTo(cx, snowFloorY - 30 * s, cx + r, snowFloorY - 6 * s);
+      ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx - r, cy + r); ctx.closePath(); ctx.fill();
+
+      // Emoji grande y simpático de respaldo
+      ctx.font = `${Math.round(96 * s)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(state.scene === 'snowman' ? '⛄' : state.scene === 'cabin' ? '🏠' : '🦌', cx, cy + 12 * s);
+
+      const floorGrad = ctx.createLinearGradient(0, snowFloorY, 0, cy + r);
+      floorGrad.addColorStop(0, '#ffffff'); floorGrad.addColorStop(1, '#cbd5e1');
+      ctx.fillStyle = floorGrad;
+      ctx.beginPath(); ctx.moveTo(cx - r, snowFloorY + 6 * s); ctx.quadraticCurveTo(cx, snowFloorY - 6 * s, cx + r, snowFloorY + 6 * s);
+      ctx.lineTo(cx + r, cy + r); ctx.lineTo(cx - r, cy + r); ctx.closePath(); ctx.fill();
+
+      updateAndDrawSnowParticles();
+      ctx.restore();
+    }
+
+    function updateAndDrawSnowParticles() {
+      const { cx, cy, r } = globe;
+      state.swirlEnergy = state.swirlEnergy > 0.005 ? state.swirlEnergy * 0.985 : 0;
+      state.snowflakes.forEach((f) => {
+        f.wobblePhase += f.wobbleSpeed * 0.016;
+        if (!f.settled) {
+          f.vx = f.vx * 0.96 + Math.sin(f.wobblePhase) * 0.00035 + state.swirlEnergy * -f.ny * 0.0014;
+          f.vy = Math.min(0.0065, f.vy * 0.97 + 0.00024 + state.swirlEnergy * f.nx * 0.0007);
+          f.nx += f.vx; f.ny += f.vy;
+          const dist = Math.hypot(f.nx, f.ny);
+          if (dist > 0.95) { f.nx = (f.nx / dist) * 0.95; f.ny = (f.ny / dist) * 0.95; }
+          if (f.ny > 0.64 && f.vy > 0 && state.swirlEnergy < 0.08) { f.ny = 0.64 + Math.random() * 0.08; f.vx = 0; f.vy = 0; f.settled = true; }
+        }
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.alpha.toFixed(2)})`;
+        ctx.beginPath(); ctx.arc(cx + f.nx * r, cy + f.ny * r, f.size, 0, Math.PI * 2); ctx.fill();
+      });
+      state.glitters.forEach((g) => {
+        g.twinklePhase += g.twinkleSpeed * 0.016;
+        g.vx = g.vx * 0.96 + Math.cos(g.twinklePhase * 0.7) * 0.0004;
+        g.vy = Math.min(0.0055, g.vy * 0.97 + 0.0002);
+        g.nx += g.vx; g.ny += g.vy;
+        const dist = Math.hypot(g.nx, g.ny);
+        if (dist > 0.93) { g.nx = (g.nx / dist) * 0.93; g.ny = (g.ny / dist) * 0.93; g.vy = -Math.abs(g.vy) * 0.5; }
+        if (g.ny > 0.66) { g.ny = 0.66; g.vy = 0; }
+        ctx.save(); ctx.globalAlpha = 0.35 + (Math.sin(g.twinklePhase) * 0.5 + 0.5) * 0.65;
+        drawHelperStar(cx + g.nx * r, cy + g.ny * r, g.size, '#fde047'); ctx.restore();
+      });
+    }
+
+    function drawGlassReflections() {
+      const { cx, cy, r } = globe;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = Math.max(5, r * 0.045); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(cx, cy, r * 0.86, Math.PI * 1.12, Math.PI * 1.42); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    let lastTimestamp = 0;
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+      lastTimestamp = timestamp;
+      if (state.isPlayingCarol && !state.isMuted) {
+        const carol = CAROLS[state.carolIndex], stepObj = carol.notes[state.carolStep % carol.notes.length];
+        state.carolTimer += dt;
+        const stepDur = carol.tempoSec * stepObj.d;
+        if (state.carolTimer >= stepDur) { state.carolTimer = 0; playCelestaNote(stepObj.n, Math.max(0.45, stepDur * 1.3), 0, 0.21); state.carolStep = (state.carolStep + 1) % carol.notes.length; }
+      }
+      let shakeOffsetX = 0, shakeRot = 0;
+      if (state.shakeAmp > 0.1) { state.shakePhase += dt * 38; state.shakeAmp *= Math.pow(0.03, dt); shakeOffsetX = Math.sin(state.shakePhase) * state.shakeAmp; shakeRot = Math.sin(state.shakePhase) * (state.shakeAmp * 0.004); }
+      ctx.clearRect(0, 0, viewW, viewH);
+      drawNightBackdrop();
+      ctx.save(); ctx.translate(globe.cx + shakeOffsetX, globe.baseBotY); ctx.rotate(shakeRot); ctx.translate(-globe.cx, -globe.baseBotY);
+      drawInsideGlobe(timestamp * 0.001); drawGlassReflections(); drawWoodenPedestal(); ctx.restore();
+      requestAnimationFrame(renderLoop);
+    }
+
+    function setupInteractions() {
+      document.addEventListener('touchstart', unlockWebAudioSync, { passive: true });
+      canvas.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); unlockWebAudioSync();
+        const rect = canvas.getBoundingClientRect();
+        state.isPointerDown = true; state.lastPointerX = e.clientX - rect.left; state.lastPointerY = e.clientY - rect.top;
+        swirlAtPoint(state.lastPointerX, state.lastPointerY); playTouchSparkleNote();
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.isPointerDown) return;
+        const rect = canvas.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+        if (Math.hypot(px - state.lastPointerX, py - state.lastPointerY) > 6) {
+          swirlAtPoint(px, py); state.lastPointerX = px; state.lastPointerY = py;
+          if (performance.now() - state.lastTouchSparkleTime > 175) { playTouchSparkleNote(); state.lastTouchSparkleTime = performance.now(); }
+        }
+      });
+      window.addEventListener('pointerup', () => { state.isPointerDown = false; });
+      document.getElementById('btn-shake').addEventListener('click', () => { unlockWebAudioSync(); shakeSnowGlobe(1.1); });
+      document.querySelectorAll('.scene-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          unlockWebAudioSync(); state.scene = tab.getAttribute('data-scene');
+          document.querySelectorAll('.scene-tab').forEach((t) => {
+            t.className = t.getAttribute('data-scene') === state.scene
+              ? 'scene-tab pill-btn py-1 px-2 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-1 bg-amber-300 text-slate-950 shadow-xs'
+              : 'scene-tab pill-btn py-1 px-2 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-1 bg-indigo-950/70 hover:bg-indigo-900 text-indigo-100 border border-indigo-400/25';
+          });
+          shakeSnowGlobe(0.85);
+        });
+      });
+      const btnCarol = document.getElementById('btn-carol');
+      btnCarol.addEventListener('click', () => {
+        unlockWebAudioSync();
+        if (!state.isPlayingCarol) { state.isPlayingCarol = true; state.carolStep = 0; state.carolTimer = 0.5; document.getElementById('carol-icon').textContent = '⏸️'; document.getElementById('carol-label').textContent = CAROLS[state.carolIndex].name; }
+        else if (state.carolIndex === 0) { state.carolIndex = 1; state.carolStep = 0; state.carolTimer = 0.5; document.getElementById('carol-label').textContent = CAROLS[1].name; }
+        else { state.isPlayingCarol = false; state.carolIndex = 0; document.getElementById('carol-icon').textContent = '🎵'; document.getElementById('carol-label').textContent = 'Villancico'; }
+      });
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        state.isMuted = !state.isMuted; document.getElementById('mute-icon').textContent = state.isMuted ? '🔇' : '🔊';
+      });
+      // Detección de agitado físico en móvil (devicemotion)
+      window.addEventListener('devicemotion', (e) => {
+        const acc = e.accelerationIncludingGravity || e.acceleration;
+        if (!acc) return;
+        const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+        const now = performance.now();
+        // Umbral más sensible (16) para detectar sacudidas suaves
+        if (mag > 16 && now - state.lastMotionShake > 800) {
+          state.lastMotionShake = now;
+          shakeSnowGlobe(1.05);
+        }
+      });
+      window.addEventListener('resize', resizeCanvas);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => { initParticles(); resizeCanvas(); setupInteractions(); requestAnimationFrame(renderLoop); });
+  </script>
+</body>
+</html>

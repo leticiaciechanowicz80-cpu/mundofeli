@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#e0f2fe">
+<title>Dibuja y Pinta Mágico</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{--ink:#1e293b;--blue:#38bdf8;--green:#4ade80;--yellow:#facc15}
+body{
+  height:100vh;height:100dvh;width:100%;overflow:hidden;position:fixed;
+  background:#e0f2fe;color:var(--ink);font-family:'Fredoka',Arial,sans-serif;touch-action:none;
+}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#paintCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.hud-top{
+  position:fixed;z-index:10;top:max(10px,env(safe-area-inset-top));left:0;right:0;
+  padding:0 12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;
+}
+.hud-left{display:flex;flex-direction:column;gap:8px}
+.icon-btn{
+  width:46px;height:46px;border:3px solid #fff;border-radius:16px;background:#fff;
+  display:grid;place-items:center;box-shadow:0 4px 0 rgba(30,41,59,.15),0 6px 14px rgba(0,0,0,.08);pointer-events:auto;font-size:20px;
+}
+.icon-btn:active,.action-btn:active,.lvl-btn:active,.swatch:active{transform:scale(.93)}
+.icon-btn svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.hud-center{display:flex;flex-direction:column;align-items:center;gap:6px;max-width:64%;pointer-events:auto}
+.level-title{
+  font-size:clamp(18px,4.8vw,26px);font-weight:700;letter-spacing:.5px;text-align:center;
+  color:#0f172a;text-shadow:0 2px 0 #fff;
+}
+.chat-bubble{
+  background:#fff;border:2px solid #e2e8f0;border-radius:30px;padding:4px 12px 4px 6px;
+  display:flex;align-items:center;gap:7px;box-shadow:0 4px 12px rgba(0,0,0,.08);max-width:100%;
+}
+.avatar{width:34px;height:34px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;font-size:19px}
+#chat-text{font-size:clamp(12px,3.3vw,15px);font-weight:700;color:#334155}
+.progress-wrap{
+  position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 96px);left:50%;
+  transform:translateX(-50%);width:min(210px,50vw);height:9px;border-radius:10px;
+  background:rgba(255,255,255,.85);border:2px solid #fff;overflow:hidden;z-index:9;pointer-events:none;
+  box-shadow:0 2px 6px rgba(0,0,0,.08);
+}
+#progress{height:100%;width:0;background:linear-gradient(90deg,#4ade80,#22c55e);border-radius:inherit;transition:width .15s}
+
+.palette-bar{
+  position:fixed;bottom:calc(max(78px,env(safe-area-inset-bottom) + 74px));left:50%;
+  transform:translateX(-50%);z-index:16;display:none;gap:8px;padding:6px 10px;
+  background:rgba(255,255,255,.92);border-radius:999px;border:3px solid #fff;
+  box-shadow:0 6px 18px rgba(0,0,0,.14);
+}
+.palette-bar.show{display:flex}
+.swatch{
+  width:32px;height:32px;border-radius:50%;border:3px solid #fff;
+  box-shadow:0 2px 5px rgba(0,0,0,.2);transition:transform .12s;
+}
+.swatch.active{transform:scale(1.18);box-shadow:0 0 0 3px var(--ink)}
+
+.bottom-tools{
+  position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:0;right:0;z-index:15;
+  display:flex;justify-content:center;gap:10px;padding:0 10px;pointer-events:none;
+}
+.action-btn{
+  pointer-events:auto;min-height:48px;padding:0 18px;border:3px solid var(--ink);
+  border-radius:18px;font-size:clamp(13px,3.6vw,16px);font-weight:700;
+  box-shadow:0 4px 0 var(--ink);background:#fff;
+}
+.action-btn.primary{background:var(--yellow)}
+.confirm-container{
+  position:fixed;bottom:calc(max(128px,env(safe-area-inset-bottom) + 124px));right:18px;z-index:18;display:none;
+}
+.confirm-container.show{display:block;animation:pop .25s ease}
+.check-btn{
+  width:62px;height:62px;border:4px solid var(--ink);border-radius:50%;
+  background:#4ade80;box-shadow:0 5px 0 var(--ink);display:grid;place-items:center;
+}
+.check-btn svg{width:34px;height:34px;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.levels-modal,.completed-overlay{position:fixed;inset:0;z-index:40;display:none}
+.levels-modal.open{display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.55);backdrop-filter:blur(5px);padding:18px}
+.levels-card{
+  width:min(360px,100%);padding:22px 18px;border:4px solid #fff;border-radius:28px;
+  background:#f8fafc;text-align:center;box-shadow:0 16px 38px rgba(0,0,0,.25);
+}
+.levels-card h2{font-size:24px;margin-bottom:6px;color:#0f172a}
+.levels-card p{font-size:14px;color:#64748b}
+.levels-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:18px 0}
+.lvl-btn{
+  padding:12px 6px;border:3px solid var(--ink);border-radius:16px;background:#fff;
+  box-shadow:0 3px 0 var(--ink);font-weight:700;font-size:14px;
+}
+.lvl-btn.active{background:var(--yellow)}
+.completed-overlay{
+  background:rgba(255,255,255,.22);z-index:35;flex-direction:column;justify-content:space-between;
+  align-items:center;padding-bottom:max(24px,env(safe-area-inset-bottom));
+}
+.completed-overlay.show{display:flex;animation:fade .25s ease}
+.win-banner{
+  width:100%;min-height:118px;background:linear-gradient(180deg,#38bdf8,#0284c7);
+  color:#fff;display:grid;place-items:center;text-align:center;
+  box-shadow:0 8px 24px rgba(2,132,199,.35);
+}
+.win-banner h2{font-size:clamp(28px,8vw,40px);font-weight:700;text-shadow:0 3px 0 #0369a1}
+.win-banner p{font-size:15px;font-weight:600;margin-top:4px}
+.completed-actions{display:flex;gap:16px;align-items:center}
+.retry-btn,.next-btn{
+  height:60px;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);
+  display:grid;place-items:center;font-size:21px;font-weight:700;
+}
+.retry-btn{width:60px;border-radius:50%;background:#fff}
+.next-btn{padding:0 24px;border-radius:35px;background:var(--green)}
+@keyframes pop{from{opacity:0;transform:scale(.75)}to{opacity:1;transform:scale(1)}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<div class="hud-top">
+  <div class="hud-left">
+    <button class="icon-btn" id="btn-grid" aria-label="Elegir dibujo">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-switch-tool" aria-label="Cambiar herramienta">✏️</button>
+  </div>
+  <div class="hud-center">
+    <div class="level-title" id="lbl-level">NIVEL 1</div>
+    <div class="chat-bubble">
+      <div class="avatar" id="chat-avatar">❤️</div>
+      <span id="chat-text">¡Tocá para delinear!</span>
+    </div>
+  </div>
+  <button class="icon-btn" id="btn-restart" aria-label="Reiniciar">↻</button>
+</div>
+
+<div class="progress-wrap"><div id="progress"></div></div>
+<canvas id="paintCanvas"></canvas>
+
+<div class="palette-bar" id="palette-bar"></div>
+
+<div class="bottom-tools">
+  <button class="action-btn" id="btn-mode">✏️ Delinear</button>
+  <button class="action-btn primary" id="btn-hint">💡 Ayuda</button>
+</div>
+
+<div class="confirm-container" id="confirm-box">
+  <button class="check-btn" id="btn-check" aria-label="Terminar dibujo">
+    <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+  </button>
+</div>
+
+<div class="completed-overlay" id="completed-screen">
+  <div class="win-banner"><div><h2>¡TERMINADO!</h2><p id="win-caption">¡Tu dibujo quedó hermoso!</p></div></div>
+  <div class="completed-actions">
+    <button class="retry-btn" id="btn-completed-retry">↻</button>
+    <button class="next-btn" id="btn-completed-next">SIGUIENTE ➜</button>
+  </div>
+</div>
+
+<div class="levels-modal" id="levels-modal">
+  <div class="levels-card">
+    <h2>🎨 Elegí un dibujo</h2><p>¿Qué querés pintar hoy?</p>
+    <div class="levels-grid" id="levels-grid"></div>
+    <button class="lvl-btn" id="btn-close-levels" style="width:100%">Cerrar</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+const Sound = {
+  ctx:null,
+  init(){
+    try{
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      if(!this.ctx)this.ctx=new AC();
+      if(this.ctx.state==="suspended")this.ctx.resume();
+    }catch(e){}
+  },
+  tone(freq,duration=.06,volume=.025,delay=0){
+    if(!this.ctx)return;
+    try{
+      const start=this.ctx.currentTime+delay;
+      const osc=this.ctx.createOscillator();
+      const gain=this.ctx.createGain();
+      osc.frequency.value=freq;
+      gain.gain.setValueAtTime(volume,start);
+      gain.gain.exponentialRampToValueAtTime(.001,start+duration);
+      osc.connect(gain);gain.connect(this.ctx.destination);
+      osc.start(start);osc.stop(start+duration);
+    }catch(e){}
+  },
+  tap(){this.tone(620)},
+  paint(){this.tone(380+Math.random()*120,.045,.008)},
+  win(){[523,659,784,1046].forEach((n,i)=>this.tone(n,.22,.05,i*.11))}
+};
+
+function addLine(points,a,b,steps=10){
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    points.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+  }
+}
+function addBezier(points,p0,p1,p2,p3,steps=14){
+  for(let i=1;i<=steps;i++){
+    const t=i/steps,u=1-t;
+    points.push({
+      x:u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x,
+      y:u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y
+    });
+  }
+}
+function buildPath(start,segments,steps=14){
+  const points=[{x:start[0],y:start[1]}];
+  let current={x:start[0],y:start[1]};
+  segments.forEach(s=>{
+    if(s[0]==="L"){
+      const end={x:s[1],y:s[2]};
+      addLine(points,current,end,Math.max(4,Math.ceil(steps/2)));
+      current=end;
+    }else{
+      const c1={x:s[1],y:s[2]},c2={x:s[3],y:s[4]},end={x:s[5],y:s[6]};
+      addBezier(points,current,c1,c2,end,steps);
+      current=end;
+    }
+  });
+  return points;
+}
+
+function heartPath(){
+  return buildPath([0,78],[
+    ["B",-65,30,-105,-18,-105,-58],
+    ["B",-105,-105,-55,-125,0,-68],
+    ["B",55,-125,105,-105,105,-58],
+    ["B",105,-18,65,30,0,78]
+  ],20);
+}
+function starPath(){
+  const pts=[];
+  const total=10;
+  const rOut=102,rIn=50;
+  for(let i=0;i<=total;i++){
+    const a=-Math.PI/2+(i*Math.PI)/5;
+    const r=i%2===0?rOut:rIn;
+    const p={x:Math.cos(a)*r,y:Math.sin(a)*r};
+    if(i===0)pts.push(p);
+    else addLine(pts,pts[pts.length-1],p,12);
+  }
+  return pts;
+}
+function flowerPath(){
+  const points=[];
+  const count=320;
+  for(let i=0;i<=count;i++){
+    const a=(i/count)*Math.PI*2-Math.PI/2;
+    const r=72+24*Math.cos(6*a);
+    points.push({x:Math.cos(a)*r,y:Math.sin(a)*r-12});
+  }
+  return points;
+}
+function cloudPath(){
+  return buildPath([-72,42],[
+    ["B",-112,42,-112,-14,-72,-18],
+    ["B",-66,-68,-8,-86,20,-50],
+    ["B",62,-74,108,-36,92,4],
+    ["B",116,12,110,42,74,42],
+    ["L",-72,42]
+  ],16);
+}
+function iceCreamPath(){
+  return buildPath([-56,-14],[
+    ["B",-66,-76,-20,-108,0,-108],
+    ["B",20,-108,66,-76,56,-14],
+    ["B",64,-2,48,14,0,14],
+    ["B",-48,14,-64,-2,-56,-14]
+  ],18);
+}
+
+const PALETTE=["#ff4d6d","#38bdf8","#facc15","#4ade80","#c084fc","#fb923c"];
+
+function makeLevels(){
+  return [
+    { name:"Corazón",emoji:"❤️",prompt:"¡Dibujá el corazón!",color:"#e11d48",fill:"#ff4d6d",bg:"#ffe4e6",start:{x:0,y:78},path:heartPath() },
+    { name:"Estrella",emoji:"⭐",prompt:"¡Pintá la estrella!",color:"#d97706",fill:"#facc15",bg:"#fef9c3",start:{x:0,y:-102},path:starPath() },
+    { name:"Globo",emoji:"🎈",prompt:"¡Dibujá el globo!",color:"#2563eb",fill:"#38bdf8",bg:"#e0f2fe",start:{x:0,y:40},
+      path:buildPath([0,40],[
+        ["B",-26,24,-80,-16,-80,-66],
+        ["B",-80,-122,-44,-154,0,-154],
+        ["B",44,-154,80,-122,80,-66],
+        ["B",80,-16,26,24,0,40]
+      ],18)
+    },
+    { name:"Helado",emoji:"🍦",prompt:"¡Pintá el helado!",color:"#db2777",fill:"#f472b6",bg:"#fce7f3",start:{x:-56,y:-14},path:iceCreamPath() },
+    { name:"Flor",emoji:"🌼",prompt:"¡Pintá la flor!",color:"#ea580c",fill:"#fb923c",bg:"#ffedd5",start:{x:0,y:-96},path:flowerPath() },
+    { name:"Nube",emoji:"☁️",prompt:"¡Coloreá la nube!",color:"#0284c7",fill:"#7dd3fc",bg:"#e0f2fe",start:{x:-72,y:42},path:cloudPath() }
+  ];
+}
+
+const LEVELS=makeLevels();
+const canvas=document.getElementById("paintCanvas");
+const ctx=canvas.getContext("2d");
+const $=id=>document.getElementById(id);
+
+let w=0,h=0,dpr=1,cx=0,cy=0,scale=1;
+let levelIndex=0,level=LEVELS[0];
+let activeColor=LEVELS[0].fill;
+let mode="outline",outlineProgress=0,outlineStarted=false;
+let strokes=[],activeStroke=[],drawing=false,paintProgress=0,finished=false;
+let marker={x:0,y:0,tx:0,ty:0};
+let animationFrame=null,lastSound=0,pathLength=0;
+
+function getPathLength(points){
+  let total=0;
+  for(let i=1;i<points.length;i++)total+=Math.hypot(points[i].x-points[i-1].x,points[i].y-points[i-1].y);
+  return total;
+}
+function pointAtDistance(points,distance){
+  if(!points.length)return{x:0,y:0};
+  if(distance<=0)return points[0];
+  let passed=0;
+  for(let i=1;i<points.length;i++){
+    const a=points[i-1],b=points[i];
+    const len=Math.hypot(b.x-a.x,b.y-a.y);
+    if(passed+len>=distance){
+      const t=len?(distance-passed)/len:0;
+      return{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t};
+    }
+    passed+=len;
+  }
+  return points[points.length-1];
+}
+function drawPolyline(points,close=false){
+  if(!points.length)return;
+  ctx.beginPath();
+  ctx.moveTo(points[0].x,points[0].y);
+  for(let i=1;i<points.length;i++)ctx.lineTo(points[i].x,points[i].y);
+  if(close)ctx.closePath();
+}
+function setProgress(value){$("progress").style.width=Math.max(0,Math.min(100,value))+"%";}
+
+function buildPalette(){
+  const bar=$("palette-bar");
+  bar.innerHTML="";
+  PALETTE.forEach(col=>{
+    const b=document.createElement("button");
+    b.className="swatch"+(col===activeColor?" active":"");
+    b.style.background=col;
+    b.addEventListener("click",()=>{
+      Sound.init();Sound.tap();
+      activeColor=col;
+      Array.from(bar.children).forEach(el=>el.classList.remove("active"));
+      b.classList.add("active");
+      render();
+    });
+    bar.appendChild(b);
+  });
+}
+
+function resizeCanvas(){
+  w=window.innerWidth;h=window.innerHeight;
+  dpr=Math.min(window.devicePixelRatio||1,2);
+  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+  canvas.style.width=w+"px";canvas.style.height=h+"px";
+  cx=w/2;
+  cy=Math.max(205,Math.min(h*.48,h-215));
+  const minX=Math.min(...level.path.map(p=>p.x));
+  const maxX=Math.max(...level.path.map(p=>p.x));
+  const minY=Math.min(...level.path.map(p=>p.y));
+  const maxY=Math.max(...level.path.map(p=>p.y));
+  const shapeW=maxX-minX,shapeH=maxY-minY;
+  scale=Math.min(w*.68/shapeW,Math.max(150,h*.36)/shapeH,1.45);
+  marker.x=cx+level.start.x*scale;
+  marker.y=cy+level.start.y*scale;
+  marker.tx=marker.x;marker.ty=marker.y;
+  render();
+}
+
+function resetLevel(index=levelIndex){
+  levelIndex=(index+LEVELS.length)%LEVELS.length;
+  level=LEVELS[levelIndex];
+  activeColor=level.fill;
+  mode="outline";outlineProgress=0;outlineStarted=false;
+  strokes=[];activeStroke=[];drawing=false;paintProgress=0;finished=false;
+  pathLength=getPathLength(level.path);
+  $("lbl-level").textContent="NIVEL "+(levelIndex+1)+" • "+level.name.toUpperCase();
+  $("chat-avatar").textContent=level.emoji;
+  $("chat-avatar").style.background=level.bg;
+  $("chat-text").textContent=level.prompt;
+  $("btn-mode").textContent="✏️ Delinear";
+  $("btn-switch-tool").textContent="✏️";
+  $("palette-bar").classList.remove("show");
+  $("confirm-box").classList.remove("show");
+  $("completed-screen").classList.remove("show");
+  setProgress(0);
+  buildPalette();
+  if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=null;}
+  resizeCanvas();
+}
+
+/* Fondo alegre tipo taller de dibujo infantil con hoja blanca */
+function drawBackground(){
+  const grad=ctx.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,"#bae6fd");
+  grad.addColorStop(0.68,"#e0f2fe");
+  grad.addColorStop(0.681,"#fde68a");
+  grad.addColorStop(1,"#fcd34d");
+  ctx.fillStyle=grad;
+  ctx.fillRect(0,0,w,h);
+
+  // Lunares pastel suaves en la pared
+  ctx.fillStyle="rgba(255,255,255,0.45)";
+  const step=42;
+  for(let x=20;x<w;x+=step){
+    for(let y=20;y<h*0.66;y+=step){
+      ctx.beginPath();
+      ctx.arc(x+((y/step)%2)*20,y,4,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  // Hoja de dibujo central con sombra suave
+  const padX=Math.max(16,w*0.06);
+  const sheetW=Math.min(w-padX*2,430);
+  const sheetH=Math.min(h*0.58,470);
+  const sx=(w-sheetW)/2;
+  const sy=cy-sheetH/2;
+  ctx.save();
+  ctx.fillStyle="rgba(15,23,42,0.12)";
+  ctx.beginPath();
+  ctx.roundRect(sx+6,sy+10,sheetW,sheetH,26);
+  ctx.fill();
+  ctx.fillStyle="#ffffff";
+  ctx.strokeStyle="#e2e8f0";
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.roundRect(sx,sy,sheetW,sheetH,26);
+  ctx.fill();
+  ctx.stroke();
+
+  // Cinta adhesiva de colores arriba de la hoja
+  ctx.fillStyle="rgba(251,191,36,0.75)";
+  ctx.translate(cx,sy);
+  ctx.rotate(-0.04);
+  ctx.fillRect(-38,-11,76,22);
+  ctx.restore();
+}
+
+function drawOutline(){
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  ctx.lineWidth=5;ctx.lineCap="round";ctx.lineJoin="round";
+  ctx.setLineDash([4,8]);ctx.strokeStyle="#cbd5e1";
+  drawPolyline(level.path,true);ctx.stroke();ctx.setLineDash([]);
+  if(outlineStarted&&outlineProgress>0){
+    const distance=Math.min(pathLength,outlineProgress);
+    const partial=[level.path[0]];
+    let walked=0;
+    for(let i=1;i<level.path.length;i++){
+      const a=level.path[i-1],b=level.path[i];
+      const len=Math.hypot(b.x-a.x,b.y-a.y);
+      if(walked+len<=distance){partial.push(b);walked+=len;}
+      else{
+        const remain=distance-walked;
+        if(remain>0)partial.push({x:a.x+(b.x-a.x)*remain/len,y:a.y+(b.y-a.y)*remain/len});
+        break;
+      }
+    }
+    ctx.strokeStyle=level.color;ctx.lineWidth=6.5;
+    drawPolyline(partial);ctx.stroke();
+  }
+  if(!outlineStarted){
+    const p=level.path[0];
+    ctx.fillStyle=level.color;
+    ctx.beginPath();ctx.arc(p.x,p.y,11,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#fff";
+    ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawCuteFace(x,y,s=1){
+  ctx.save();
+  ctx.translate(x,y);ctx.scale(s,s);
+  ctx.fillStyle="#1e293b";
+  ctx.beginPath();ctx.arc(-20,0,7,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(20,0,7,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="#fff";
+  ctx.beginPath();ctx.arc(-22,-2.5,2.6,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.arc(18,-2.5,2.6,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle="rgba(251,113,133,0.55)";
+  ctx.beginPath();ctx.ellipse(-34,10,9,5.5,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(34,10,9,5.5,0,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle="#1e293b";ctx.lineWidth=3.5;ctx.lineCap="round";
+  ctx.beginPath();ctx.arc(0,4,10,0.2,Math.PI-0.2);ctx.stroke();
+  ctx.restore();
+}
+
+function drawDetails(){
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  if(level.name==="Corazón"){
+    ctx.fillStyle="rgba(255,255,255,0.45)";
+    ctx.beginPath();ctx.ellipse(-45,-56,12,24,0.6,0,Math.PI*2);ctx.fill();
+    drawCuteFace(0,-18,0.95);
+  }else if(level.name==="Estrella"){
+    drawCuteFace(0,6,0.9);
+  }else if(level.name==="Globo"){
+    ctx.fillStyle=activeColor;ctx.beginPath();ctx.moveTo(-10,38);ctx.lineTo(0,55);ctx.lineTo(10,38);ctx.closePath();ctx.fill();
+    ctx.strokeStyle="#475569";ctx.lineWidth=2.5;ctx.beginPath();ctx.moveTo(0,55);ctx.bezierCurveTo(14,80,-14,104,0,126);ctx.stroke();
+    ctx.fillStyle="rgba(255,255,255,0.5)";ctx.beginPath();ctx.ellipse(30,-94,11,24,-0.4,0,Math.PI*2);ctx.fill();
+    drawCuteFace(0,-62,0.85);
+  }else if(level.name==="Helado"){
+    // Cono de barquillo debajo
+    ctx.fillStyle="#f59e0b";ctx.strokeStyle="#92400e";ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-42,10);ctx.lineTo(0,118);ctx.lineTo(42,10);ctx.closePath();ctx.fill();ctx.stroke();
+    // Cereza arriba
+    ctx.fillStyle="#e11d48";ctx.beginPath();ctx.arc(0,-116,13,0,Math.PI*2);ctx.fill();
+    drawCuteFace(0,-42,0.85);
+  }else if(level.name==="Flor"){
+    ctx.strokeStyle="#22c55e";ctx.lineWidth=12;ctx.lineCap="round";
+    ctx.beginPath();ctx.moveTo(0,56);ctx.lineTo(0,122);ctx.stroke();
+    ctx.fillStyle="#4ade80";
+    ctx.beginPath();ctx.ellipse(-26,88,24,11,-0.45,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(26,102,24,11,0.45,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#facc15";ctx.beginPath();ctx.arc(0,-12,32,0,Math.PI*2);ctx.fill();
+    drawCuteFace(0,-12,0.75);
+  }else if(level.name==="Nube"){
+    drawCuteFace(0,0,0.95);
+  }
+  ctx.restore();
+}
+
+function drawPaint(){
+  if(!strokes.length&&!activeStroke.length)return;
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  drawPolyline(level.path,true);ctx.clip();
+  ctx.lineWidth=26;ctx.lineCap="round";ctx.lineJoin="round";
+  function drawS(s){
+    if(s.points.length<2)return;
+    ctx.strokeStyle=s.color;
+    ctx.beginPath();ctx.moveTo((s.points[0].x-cx)/scale,(s.points[0].y-cy)/scale);
+    for(let i=1;i<s.points.length;i++)ctx.lineTo((s.points[i].x-cx)/scale,(s.points[i].y-cy)/scale);
+    ctx.stroke();
+  }
+  strokes.forEach(drawS);
+  if(activeStroke.length>1)drawS({color:activeColor,points:activeStroke});
+  ctx.restore();
+
+  ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+  ctx.strokeStyle="#1e293b";ctx.lineWidth=5;ctx.lineJoin="round";ctx.lineCap="round";
+  drawPolyline(level.path,true);ctx.stroke();ctx.restore();
+}
+
+function drawMarker(){
+  if(finished)return;
+  if(mode==="outline"&&outlineStarted){
+    marker.x=marker.tx;
+    marker.y=marker.ty;
+  }else{
+    marker.x+=(marker.tx-marker.x)*.35;
+    marker.y+=(marker.ty-marker.y)*.35;
+  }
+  ctx.save();ctx.translate(marker.x,marker.y);
+  ctx.rotate(mode==="outline"?.18:.36);
+  ctx.fillStyle="rgba(0,0,0,.14)";ctx.beginPath();ctx.ellipse(8,46,12,46,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle=mode==="color"?activeColor:"#1e293b";
+  ctx.beginPath();ctx.moveTo(-5,0);ctx.lineTo(5,0);ctx.lineTo(3,-16);ctx.lineTo(-3,-16);ctx.closePath();ctx.fill();
+  ctx.fillStyle=mode==="color"?activeColor:"#334155";
+  ctx.beginPath();ctx.roundRect(-12,0,24,90,9);ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.45)";ctx.fillRect(-7,6,4,74);
+  ctx.fillStyle="#fde047";ctx.fillRect(-12,0,24,6);
+  ctx.restore();
+}
+
+function render(){
+  if(!ctx)return;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,w,h);
+  drawBackground();
+  drawOutline();
+  drawPaint();
+  drawDetails();
+  drawMarker();
+}
+
+function animateOutline(){
+  if(mode!=="outline"||finished){animationFrame=null;return;}
+  outlineStarted=true;
+  outlineProgress+=Math.max(1.5,pathLength/220);
+  const p=pointAtDistance(level.path,Math.min(outlineProgress,pathLength));
+  marker.tx=cx+p.x*scale;marker.ty=cy+p.y*scale;
+  marker.x=marker.tx;marker.y=marker.ty;
+  setProgress(Math.min(35,outlineProgress/pathLength*35));
+  if(Math.random()<.14)Sound.paint();
+  if(outlineProgress>=pathLength){
+    outlineProgress=pathLength;
+    switchToColor();
+    Sound.tap();
+    return;
+  }
+  render();
+  animationFrame=requestAnimationFrame(animateOutline);
+}
+
+function startOutline(){
+  if(animationFrame||mode!=="outline"||finished)return;
+  Sound.init();outlineStarted=true;animateOutline();
+}
+
+function position(event){
+  const rect=canvas.getBoundingClientRect();
+  return{x:event.clientX-rect.left,y:event.clientY-rect.top};
+}
+
+canvas.addEventListener("pointerdown",e=>{
+  if(finished)return;
+  e.preventDefault();Sound.init();
+  const p=position(e);
+  if(mode==="outline"){startOutline();return;}
+  drawing=true;activeStroke=[p];marker.tx=p.x;marker.ty=p.y;
+  try{canvas.setPointerCapture(e.pointerId);}catch(err){}
+  render();
+});
+
+canvas.addEventListener("pointermove",e=>{
+  if(!drawing||finished||mode!=="color")return;
+  e.preventDefault();
+  const p=position(e),last=activeStroke[activeStroke.length-1];
+  if(Math.hypot(p.x-last.x,p.y-last.y)<2)return;
+  activeStroke.push(p);marker.tx=p.x;marker.ty=p.y;
+  const now=performance.now();
+  if(now-lastSound>100){Sound.paint();lastSound=now;}
+  paintProgress=Math.min(100,paintProgress+.55);
+  setProgress(35+paintProgress*.65);
+  if(paintProgress>=8)$("confirm-box").classList.add("show");
+  render();
+});
+
+function finishStroke(){
+  if(!drawing)return;
+  drawing=false;
+  if(activeStroke.length>1)strokes.push({color:activeColor,points:activeStroke.slice()});
+  activeStroke=[];render();
+}
+canvas.addEventListener("pointerup",finishStroke);
+canvas.addEventListener("pointercancel",finishStroke);
+
+function switchToColor(){
+  mode="color";outlineStarted=true;outlineProgress=pathLength;
+  if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=null;}
+  $("btn-mode").textContent="🖍️ Colorear";
+  $("btn-switch-tool").textContent="🖍️";
+  $("palette-bar").classList.add("show");
+  $("chat-text").textContent="¡Elegí un color y pintá adentro!";
+  setProgress(Math.max(35,35+paintProgress*.65));
+  render();
+}
+
+function toggleMode(){
+  Sound.init();Sound.tap();if(finished)return;
+  if(mode==="outline")switchToColor();
+  else{
+    mode="outline";outlineStarted=false;outlineProgress=0;
+    $("btn-mode").textContent="✏️ Delinear";
+    $("btn-switch-tool").textContent="✏️";
+    $("palette-bar").classList.remove("show");
+    $("chat-text").textContent="¡Tocá para delinear el dibujo!";
+  }
+  render();
+}
+$("btn-mode").addEventListener("click",toggleMode);
+$("btn-switch-tool").addEventListener("click",toggleMode);
+
+$("btn-hint").addEventListener("click",()=>{
+  Sound.init();Sound.tap();
+  $("chat-text").textContent=mode==="outline"?"¡Tocá la hoja para seguir el borde!":"¡Deslizá el dedo adentro para pintar!";
+});
+
+function finishLevel(){
+  if(finished)return;
+  finished=true;drawing=false;$("confirm-box").classList.remove("show");
+  $("palette-bar").classList.remove("show");
+  if(animationFrame){cancelAnimationFrame(animationFrame);animationFrame=null;}
+  $("completed-screen").classList.add("show");
+  $("win-caption").textContent="¡Terminaste "+level.name+"! ¡Qué lindo quedó!";
+  Sound.init();Sound.win();render();
+}
+$("btn-check").addEventListener("click",finishLevel);
+$("btn-restart").addEventListener("click",()=>{Sound.init();Sound.tap();resetLevel(levelIndex);});
+$("btn-completed-retry").addEventListener("click",()=>{Sound.init();resetLevel(levelIndex);});
+$("btn-completed-next").addEventListener("click",()=>{Sound.init();resetLevel((levelIndex+1)%LEVELS.length);});
+
+$("btn-grid").addEventListener("click",()=>{
+  Sound.init();Sound.tap();
+  const grid=$("levels-grid");grid.innerHTML="";
+  LEVELS.forEach((item,index)=>{
+    const b=document.createElement("button");
+    b.className="lvl-btn"+(index===levelIndex?" active":"");
+    b.textContent=item.emoji+" "+item.name;
+    b.addEventListener("click",()=>{$("levels-modal").classList.remove("open");resetLevel(index);Sound.tap();});
+    grid.appendChild(b);
+  });
+  $("levels-modal").classList.add("open");
+});
+$("btn-close-levels").addEventListener("click",()=>$("levels-modal").classList.remove("open"));
+$("levels-modal").addEventListener("click",e=>{if(e.target===$("levels-modal"))$("levels-modal").classList.remove("open");});
+
+window.addEventListener("resize",resizeCanvas);
+window.addEventListener("orientationchange",()=>setTimeout(resizeCanvas,150));
+
+resetLevel(0);
+</script>
+</body>
+</html>

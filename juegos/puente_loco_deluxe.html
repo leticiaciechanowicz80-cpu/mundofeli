@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Puente Loco Deluxe</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    overflow: hidden;
+    font-family: 'Fredoka One', 'Nunito', cursive, sans-serif;
+    background: #1ca8f8;
+    touch-action: none;
+    width: 100vw;
+    height: 100dvh;
+    position: fixed;
+  }
+
+  canvas {
+    display: block;
+    width: 100vw;
+    height: 100dvh;
+    touch-action: none;
+  }
+
+  #preview-canvas {
+    width: 220px;
+    height: 110px;
+    flex-shrink: 0;
+  }
+
+  /* --- UI SUPERIOR (HUD) --- */
+  .top-hud {
+    position: fixed;
+    top: 14px;
+    left: 0;
+    right: 0;
+    padding: 0 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .hud-btn {
+    pointer-events: auto;
+    width: 52px;
+    height: 52px;
+    background: linear-gradient(180deg, #ffc820 0%, #f39700 100%);
+    border: 3.5px solid #ffffff;
+    border-radius: 14px;
+    box-shadow: 0 5px 0 #b76b00, 0 8px 12px rgba(0,0,0,0.25);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.08s ease;
+  }
+
+  .hud-btn:active {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #b76b00;
+  }
+
+  .hud-btn svg {
+    width: 28px;
+    height: 28px;
+    fill: #ffffff;
+    filter: drop-shadow(0 2px 2px rgba(0,0,0,0.2));
+  }
+
+  .level-title {
+    color: #ffffff;
+    font-size: clamp(18px, 6vw, 30px);
+    letter-spacing: 1px;
+    text-shadow: 0 4px 0 #0d6da7, 0 6px 10px rgba(0,0,0,0.3);
+    text-transform: uppercase;
+    font-weight: 900;
+    white-space: nowrap;
+    line-height: 52px;
+    padding: 0 6px;
+  }
+
+  .right-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+
+  /* Contador de dinero */
+  .cash-capsule {
+    pointer-events: auto;
+    background: #ffffff;
+    border-radius: 24px;
+    padding: 5px 14px 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.22), inset 0 -2px 0 #d9e1e8;
+    border: 2.5px solid #eef2f5;
+  }
+
+  .cash-capsule svg {
+    width: 30px;
+    height: 22px;
+  }
+
+  .cash-counter {
+    font-size: 24px;
+    color: #262c33;
+    font-weight: 900;
+    min-width: 32px;
+    text-align: right;
+  }
+
+  /* Botón Tienda */
+  .store-badge-btn {
+    pointer-events: auto;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    position: relative;
+    padding: 0;
+    transition: transform 0.1s ease;
+  }
+  .store-badge-btn:active {
+    transform: scale(0.92);
+  }
+  .store-badge-btn svg {
+    width: 58px;
+    height: 58px;
+    filter: drop-shadow(0 5px 6px rgba(0,0,0,0.3));
+  }
+  .exclamation {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    background: #ff2745;
+    color: white;
+    border: 2px solid white;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 14px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+  }
+
+  /* Toast de instrucciones */
+  #hint-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 92vw;
+    width: max-content;
+    text-align: center;
+    background: rgba(14, 49, 78, 0.85);
+    backdrop-filter: blur(4px);
+    border: 2px solid rgba(255,255,255,0.4);
+    color: #ffffff;
+    font-size: clamp(13px, 3.8vw, 16px);
+    padding: 9px 18px;
+    border-radius: 22px;
+    pointer-events: none;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.4);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.25);
+    letter-spacing: 0.3px;
+    transition: opacity 0.3s;
+    z-index: 15;
+    line-height: 1.25;
+  }
+
+  /* --- MODAL TIENDA Y MODELOS / COLORES --- */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 30, 60, 0.65);
+    backdrop-filter: blur(5px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+
+  .modal-overlay.open {
+    display: flex;
+  }
+
+  .store-window {
+    width: 92%;
+    max-width: 410px;
+    max-height: 92dvh;
+    background: linear-gradient(180deg, #2bb7f5 0%, #159ee4 55%, #e8a800 55.1%, #e8a800 100%);
+    border-radius: 28px;
+    box-shadow: 0 15px 35px rgba(0,0,0,0.4), inset 0 2px 0 rgba(255,255,255,0.4);
+    border: 4px solid #ffffff;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .store-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px 8px;
+  }
+
+  .store-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    margin: 6px 0 14px;
+  }
+
+  .tab-btn {
+    padding: 10px 22px;
+    border-radius: 14px;
+    background: #77d4fc;
+    border: 2px solid #ffffff;
+    color: white;
+    cursor: pointer;
+    font-size: 18px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+  }
+
+  .tab-btn.active {
+    background: #ffab00;
+    box-shadow: 0 4px 0 #be6f00;
+    transform: translateY(-2px);
+  }
+
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 0 18px 16px;
+    max-height: 240px;
+    min-height: 200px;
+    overflow-y: auto;
+  }
+
+  .model-card {
+    background: #a2e8fd;
+    border-radius: 16px;
+    border: 3px solid #ffffff;
+    aspect-ratio: 1.15;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    transition: transform 0.1s;
+    overflow: hidden;
+  }
+
+  .model-card:active {
+    transform: scale(0.96);
+  }
+
+  .model-card.selected {
+    background: #ffffff;
+    border: 4px solid #ffffff;
+    box-shadow: 0 0 0 3px #28a745, 0 6px 12px rgba(0,0,0,0.2);
+  }
+
+  .model-card svg {
+    width: 84%;
+    height: 84%;
+  }
+
+  .card-check {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: #28a745;
+    color: white;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    z-index: 5;
+  }
+
+  .card-lock {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    background: #c23616;
+    color: white;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #fff;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    z-index: 5;
+  }
+
+  .card-lock svg {
+    width: 12px;
+    height: 12px;
+    fill: #ffffff;
+  }
+
+  .color-card {
+    background: #8ae1fd;
+    border-radius: 16px;
+    border: 3px solid rgba(255,255,255,0.8);
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    transition: transform 0.1s;
+  }
+
+  .color-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .color-card.selected {
+    border: 4px solid #ffffff;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #28a745, 0 6px 12px rgba(0,0,0,0.2);
+  }
+
+  .color-dot {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    box-shadow: inset 0 3px 6px rgba(255,255,255,0.4), 0 3px 6px rgba(0,0,0,0.25);
+  }
+
+  .car-preview-stage {
+    background: #fdbb11;
+    padding: 14px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .unlock-btn {
+    background: linear-gradient(180deg, #6c7886 0%, #444e59 100%);
+    border: 3px solid #ffffff;
+    border-radius: 12px;
+    color: #ffffff;
+    padding: 10px 22px;
+    font-size: 16px;
+    font-family: inherit;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 4px 0 #2b323a, 0 6px 12px rgba(0,0,0,0.3);
+    cursor: pointer;
+    transition: transform 0.1s;
+  }
+
+  .unlock-btn:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #2b323a;
+  }
+
+  .unlock-btn.can-buy {
+    background: linear-gradient(180deg, #2ecc71 0%, #27ae60 100%);
+    box-shadow: 0 4px 0 #1b6d3c, 0 6px 12px rgba(0,0,0,0.3);
+  }
+
+  /* --- MODAL LEVEL COMPLETE --- */
+  .win-modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(7, 30, 48, 0.88);
+    backdrop-filter: blur(6px);
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 60;
+    overflow: hidden;
+  }
+
+  .win-modal.show {
+    display: flex;
+    animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+  }
+
+  .sunburst {
+    position: absolute;
+    width: 800px;
+    height: 800px;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(255, 255, 255, 0.08) 0deg 15deg,
+      transparent 15deg 30deg
+    );
+    border-radius: 50%;
+    animation: rotateRay 18s linear infinite;
+    pointer-events: none;
+  }
+
+  .ribbon-banner {
+    position: relative;
+    background: linear-gradient(180deg, #ff3377 0%, #d61152 100%);
+    color: white;
+    padding: 12px 42px;
+    font-size: 30px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35), inset 0 2px 0 rgba(255,255,255,0.4);
+    border: 3px solid #ff80ab;
+    text-transform: uppercase;
+    text-shadow: 0 3px 0 #8f0633;
+    z-index: 2;
+  }
+
+  .reward-label {
+    color: #ffffff;
+    font-size: 22px;
+    margin-top: 35px;
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+    z-index: 2;
+  }
+
+  .reward-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+    margin-bottom: 40px;
+    z-index: 2;
+  }
+
+  .reward-number {
+    font-size: 76px;
+    color: #ffffff;
+    font-weight: 900;
+    text-shadow: 0 6px 0 #0f4b75, 0 10px 20px rgba(0,0,0,0.5);
+  }
+
+  .reward-cash-icon {
+    width: 90px;
+    height: 70px;
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,0.4));
+    transform: rotate(12deg);
+  }
+
+  .claim-btn {
+    z-index: 2;
+    background: linear-gradient(180deg, #ffcd03 0%, #ff9500 100%);
+    border: 4px solid #ffffff;
+    border-radius: 16px;
+    padding: 14px 75px;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 34px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 8px 0 #b26100, 0 12px 25px rgba(0,0,0,0.4);
+    text-shadow: 0 3px 0 #9e5300;
+    transition: transform 0.08s ease;
+  }
+
+  .claim-btn:active {
+    transform: translateY(6px);
+    box-shadow: 0 2px 0 #b26100;
+  }
+
+  @keyframes rotateRay {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.65); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HUD Superior -->
+<div class="top-hud">
+  <button class="hud-btn" id="btn-config" title="Elegir Nivel" aria-label="Elegir Nivel">
+    <svg viewBox="0 0 24 24">
+      <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.485.485 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+    </svg>
+  </button>
+
+  <div class="level-title" id="nivel-txt">LEVEL 1</div>
+
+  <div class="right-controls">
+    <div class="cash-capsule">
+      <svg viewBox="0 0 40 28" fill="none">
+        <rect x="2" y="8" width="34" height="18" rx="3" fill="#3fa34d" stroke="#256b30" stroke-width="2"/>
+        <rect x="5" y="4" width="34" height="18" rx="3" fill="#52b75f" stroke="#2c7937" stroke-width="2"/>
+        <rect x="8" y="1" width="30" height="17" rx="3" fill="#69c776" stroke="#338a3f" stroke-width="2"/>
+        <circle cx="23" cy="9.5" r="4.5" fill="#8ae095"/>
+        <rect x="18" y="1" width="10" height="17" fill="#49a955" opacity="0.3"/>
+      </svg>
+      <span class="cash-counter" id="monedas">34</span>
+    </div>
+
+    <button class="hud-btn" id="reiniciar" title="Reiniciar nivel" aria-label="Reiniciar">
+      <svg viewBox="0 0 24 24">
+        <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/>
+      </svg>
+    </button>
+
+    <button class="store-badge-btn" id="btn-tienda" title="Garaje & Colores" aria-label="Tienda">
+      <div class="exclamation">!</div>
+      <svg viewBox="0 0 70 70">
+        <rect x="10" y="26" width="50" height="34" rx="4" fill="#faebd7" stroke="#e06969" stroke-width="2.5"/>
+        <rect x="15" y="32" width="16" height="28" fill="#d93b3b" rx="2"/>
+        <rect x="37" y="34" width="18" height="16" fill="#8fd5f7" stroke="#ffffff" stroke-width="2" rx="2"/>
+        <path d="M6 26 Q 35 15 64 26 L 62 16 Q 35 6 8 16 Z" fill="#eb4d4b"/>
+        <path d="M8 26 L 16 26 L 14 16 L 8 16 Z" fill="#ffffff"/>
+        <path d="M24 26 L 32 26 L 30 16 L 23 16 Z" fill="#ffffff"/>
+        <path d="M40 26 L 48 26 L 46 16 L 39 16 Z" fill="#ffffff"/>
+        <path d="M56 26 L 62 26 L 61 16 L 55 16 Z" fill="#ffffff"/>
+        <rect x="17" y="6" width="36" height="12" rx="3" fill="#eb4d4b" stroke="#ffffff" stroke-width="1.5"/>
+        <text x="35" y="15" font-size="8" fill="#ffffff" font-family="'Fredoka One', sans-serif" font-weight="900" text-anchor="middle">STORE</text>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div id="hint-toast">¡Dibujá un puente con el dedo o mouse!</div>
+<canvas id="juego"></canvas>
+
+<!-- Modal Tienda / Garaje -->
+<div class="modal-overlay" id="tienda-modal">
+  <div class="store-window">
+    <div class="store-header">
+      <button class="hud-btn" id="cerrar-tienda" style="width:40px; height:40px;">
+        <svg viewBox="0 0 24 24" style="width:20px; height:20px;">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+      </button>
+      <div class="cash-capsule">
+        <svg viewBox="0 0 40 28" fill="none">
+          <rect x="2" y="8" width="34" height="18" rx="3" fill="#3fa34d" stroke="#256b30" stroke-width="2"/>
+          <rect x="5" y="4" width="34" height="18" rx="3" fill="#52b75f" stroke="#2c7937" stroke-width="2"/>
+          <rect x="8" y="1" width="30" height="17" rx="3" fill="#69c776" stroke="#338a3f" stroke-width="2"/>
+          <circle cx="23" cy="9.5" r="4.5" fill="#8ae095"/>
+        </svg>
+        <span class="cash-counter" id="tienda-monedas">34</span>
+      </div>
+    </div>
+
+    <div class="store-tabs">
+      <div class="tab-btn active" id="tab-modelos">🚗 Modelos</div>
+      <div class="tab-btn" id="tab-colores">🎨 Colores</div>
+    </div>
+
+    <div class="grid-container" id="grid-tienda"></div>
+
+    <div class="car-preview-stage">
+      <canvas id="preview-canvas" width="220" height="110"></canvas>
+      <button class="unlock-btn" id="btn-tienda-action">
+        <span id="btn-action-txt">🎲 DESBLOQUEAR RANDOM (300 💵)</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Selector de Niveles (reemplaza al prompt nativo) -->
+<div class="modal-overlay" id="niveles-modal">
+  <div class="store-window" style="background: linear-gradient(180deg, #2bb7f5 0%, #159ee4 100%); padding-bottom: 18px;">
+    <div class="store-header">
+      <button class="hud-btn" id="cerrar-niveles" style="width:40px; height:40px;">
+        <svg viewBox="0 0 24 24" style="width:20px; height:20px;">
+          <path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
+        </svg>
+      </button>
+      <div class="level-title" style="font-size: 24px;">ELEGIR NIVEL</div>
+      <div style="width:40px;"></div>
+    </div>
+    <div class="grid-container" id="grid-niveles" style="grid-template-columns: repeat(5, 1fr); min-height: auto;"></div>
+  </div>
+</div>
+
+<!-- Modal Victoria -->
+<div class="win-modal" id="win-modal">
+  <div class="sunburst"></div>
+  <div class="ribbon-banner">LEVEL COMPLETE</div>
+  <div class="reward-label">YOUR REWARD</div>
+  <div class="reward-row">
+    <span class="reward-number">12</span>
+    <svg class="reward-cash-icon" viewBox="0 0 60 42">
+      <rect x="4" y="14" width="48" height="24" rx="4" fill="#2d873c" stroke="#1d5c28" stroke-width="2.5"/>
+      <rect x="8" y="9" width="48" height="24" rx="4" fill="#44b055" stroke="#277934" stroke-width="2.5"/>
+      <rect x="12" y="4" width="44" height="24" rx="4" fill="#61ce73" stroke="#379446" stroke-width="2.5"/>
+      <circle cx="34" cy="16" r="6" fill="#8bf29c"/>
+      <rect x="26" y="4" width="16" height="24" fill="#329643" opacity="0.35"/>
+      <path d="M4 14 L 12 4 L 56 4 L 60 14 Z" fill="#9df7aa" opacity="0.4"/>
+    </svg>
+  </div>
+  <button class="claim-btn" id="claim-btn">CLAIM</button>
+</div>
+
+<script>
+/* ========================================================
+   CONTROLADOR DE AUDIO SINTETIZADO (Web Audio API)
+   ======================================================== */
+const AudioController = {
+  ctx: null,
+  init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+    }
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+  },
+  playDraw() {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(320 + Math.random() * 80, this.ctx.currentTime);
+    gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.05);
+  },
+  playEngine() {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sawtooth";
+    osc.frequency.setValueAtTime(75, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + 0.3);
+    gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.3);
+  },
+  playWin() {
+    if (!this.ctx) return;
+    const notes = [440, 554, 659, 880];
+    notes.forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime + idx * 0.1);
+      gain.gain.setValueAtTime(0.08, this.ctx.currentTime + idx * 0.1);
+      gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + idx * 0.1 + 0.25);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
+      osc.start(this.ctx.currentTime + idx * 0.1);
+      osc.stop(this.ctx.currentTime + idx * 0.1 + 0.25);
+    });
+  },
+  playPop() {
+    if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(500, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(800, this.ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(this.ctx.destination);
+    osc.start();
+    osc.stop(this.ctx.currentTime + 0.08);
+  }
+};
+
+/* ========================================================
+   SISTEMA DE COLORES Y MODELOS DE VEHÍCULOS
+   ======================================================== */
+const COLORES_AUTO = [
+  { id: 'red', name: 'Rojo', main: '#e81c2b', dark: '#a30c17', light: '#ff626e' },
+  { id: 'blue', name: 'Azul', main: '#1c7be8', dark: '#0c4aa3', light: '#62aaff' },
+  { id: 'yellow', name: 'Amarillo', main: '#ffc107', dark: '#b88100', light: '#ffe073' },
+  { id: 'green', name: 'Verde Lima', main: '#2bd057', dark: '#188635', light: '#78f097' },
+  { id: 'orange', name: 'Naranja', main: '#ff7017', dark: '#b34400', light: '#ffa366' },
+  { id: 'purple', name: 'Violeta', main: '#9b26b6', dark: '#5b106d', light: '#c964e0' },
+  { id: 'cyan', name: 'Celeste', main: '#00c6d7', dark: '#007883', light: '#68edf9' },
+  { id: 'black', name: 'Negro Mate', main: '#2b2d30', dark: '#151617', light: '#5e6268' },
+  { id: 'white', name: 'Blanco', main: '#ebeff2', dark: '#9fa8b0', light: '#ffffff' }
+];
+
+const MODELOS_AUTO = [
+  { id: 'smart', name: 'Smart Mini', unlocked: true, price: 0 },
+  { id: 'sport', name: 'Deportivo GT', unlocked: false, price: 300 },
+  { id: 'van', name: 'Van Utilitaria', unlocked: false, price: 300 },
+  { id: 'cross', name: 'Moto Cross', unlocked: false, price: 300 },
+  { id: 'police', name: 'Patrullero', unlocked: false, price: 300 },
+  { id: 'pista', name: 'Moto Pista', unlocked: false, price: 300 }
+];
+
+let modeloActual = MODELOS_AUTO[0];
+let colorActual = COLORES_AUTO[0];
+let monedas = 34;
+let nivelActual = 1;
+let pestanaActiva = 'modelos';
+
+/* --- GUARDADO AUTOMÁTICO (localStorage) --- */
+const SAVE_KEY = 'puenteLocoSave_v1';
+function cargarProgreso() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (typeof data.monedas === 'number') monedas = data.monedas;
+    if (typeof data.nivelActual === 'number') nivelActual = Math.max(1, data.nivelActual);
+    if (Array.isArray(data.unlockedIds)) {
+      MODELOS_AUTO.forEach(m => {
+        if (data.unlockedIds.includes(m.id)) m.unlocked = true;
+      });
+    }
+    if (data.modeloId) {
+      const m = MODELOS_AUTO.find(x => x.id === data.modeloId && x.unlocked);
+      if (m) modeloActual = m;
+    }
+    if (data.colorId) {
+      const c = COLORES_AUTO.find(x => x.id === data.colorId);
+      if (c) colorActual = c;
+    }
+  } catch (e) {}
+}
+
+function guardarProgreso() {
+  try {
+    const payload = {
+      monedas,
+      nivelActual,
+      modeloId: modeloActual.id,
+      colorId: colorActual.id,
+      unlockedIds: MODELOS_AUTO.filter(m => m.unlocked).map(m => m.id)
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+  } catch (e) {}
+}
+
+cargarProgreso();
+
+/* ========================================================
+   ESTADO DEL JUEGO & CANVAS
+   ======================================================== */
+const canvas = document.getElementById("juego");
+const ctx = canvas.getContext("2d");
+const monedasEl = document.getElementById("monedas");
+const tiendaMonedasEl = document.getElementById("tienda-monedas");
+const nivelTxt = document.getElementById("nivel-txt");
+const hintToast = document.getElementById("hint-toast");
+
+monedasEl.textContent = monedas;
+tiendaMonedasEl.textContent = monedas;
+
+let w, h;
+let sueloY = 0;
+let puente = [];
+let dibujando = false;
+let autoActivo = false;
+let caido = false;
+let ganado = false;
+
+let car = {
+  x: 0,
+  y: 0,
+  vx: 0,
+  vy: 0,
+  angle: 0,
+  wheelRotation: 0
+};
+
+let segmentosPlataforma = [];
+let metaX = 0;
+let metaY = 0;
+let confetis = [];
+
+/* ========================================================
+   CONFIGURACIÓN DE NIVELES PROGRESIVOS Y VARIADOS
+   ======================================================== */
+function cargarNivel(num) {
+  nivelActual = Math.max(1, num);
+  nivelTxt.textContent = `LEVEL ${nivelActual}`;
+  puente = [];
+  dibujando = false;
+  caido = false;
+  ganado = false;
+  autoActivo = false;
+  confetis = [];
+  document.getElementById("win-modal").classList.remove("show");
+
+  const sueloBase = h * 0.54;
+  sueloY = sueloBase;
+
+  switch (nivelActual) {
+    case 1:
+      segmentosPlataforma = [
+        { x1: 0, x2: w * 0.38, y: sueloBase },
+        { x1: w * 0.58, x2: w, y: sueloBase }
+      ];
+      metaX = w * 0.88;
+      metaY = sueloBase;
+      break;
+
+    case 2:
+      segmentosPlataforma = [
+        { x1: 0, x2: w * 0.40, y: sueloBase },
+        { x1: w * 0.60, x2: w, y: sueloBase - 26 }
+      ];
+      metaX = w * 0.88;
+      metaY = sueloBase - 26;
+      break;
+
+    case 3:
+      segmentosPlataforma = [
+        { x1: 0, x2: w * 0.30, y: sueloBase },
+        { x1: w * 0.68, x2: w, y: sueloBase }
+      ];
+      metaX = w * 0.88;
+      metaY = sueloBase;
+      break;
+
+    case 4:
+      segmentosPlataforma = [
+        { x1: 0, x2: w * 0.44, y: sueloBase },
+        { x1: w * 0.54, x2: w, y: sueloBase - 40 }
+      ];
+      metaX = w * 0.88;
+      metaY = sueloBase - 40;
+      break;
+
+    case 5:
+      segmentosPlataforma = [
+        { x1: 0, x2: w * 0.38, y: sueloBase - 30 },
+        { x1: w * 0.58, x2: w, y: sueloBase + 30 }
+      ];
+      metaX = w * 0.88;
+      metaY = sueloBase + 30;
+      break;
+
+    default:
+      const altDiff = (nivelActual % 3 === 0) ? -50 : ((nivelActual % 2 === 0) ? 40 : -30);
+      const gapWidth = Math.min(0.32, 0.16 + (nivelActual * 0.012));
+      segmentosPlataforma = [
+        { x1: 0, x2: w * 0.38, y: sueloBase },
+        { x1: w * (0.38 + gapWidth), x2: w, y: sueloBase + altDiff }
+      ];
+      metaX = w * 0.88;
+      metaY = sueloBase + altDiff;
+      break;
+  }
+
+  car.x = w * 0.12;
+  const soporteInicial = obtenerAlturaSuelo(car.x);
+  car.y = soporteInicial !== null ? soporteInicial : sueloBase;
+  car.vx = 0;
+  car.vy = 0;
+  car.angle = 0;
+  car.wheelRotation = 0;
+
+  hintToast.textContent = `Nivel ${nivelActual}: ¡Dibujá un puente para cruzar!`;
+  hintToast.style.opacity = "1";
+}
+
+/* ========================================================
+   FÍSICA & COLISIONES
+   ======================================================== */
+function obtenerAlturaSuelo(px) {
+  for (let seg of segmentosPlataforma) {
+    if (px >= seg.x1 && px <= seg.x2) {
+      return seg.y;
+    }
+  }
+  return null;
+}
+
+function obtenerDatosPuente(px) {
+  if (puente.length < 2) return null;
+
+  for (let i = 0; i < puente.length - 1; i++) {
+    const p1 = puente[i];
+    const p2 = puente[i + 1];
+    const minX = Math.min(p1.x, p2.x);
+    const maxX = Math.max(p1.x, p2.x);
+
+    if (px >= minX && px <= maxX && p1.x !== p2.x) {
+      const t = (px - p1.x) / (p2.x - p1.x);
+      const y = p1.y + (p2.y - p1.y) * t;
+      const angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+      return { y, angle };
+    }
+  }
+  return null;
+}
+
+function calcularSoporteTotal(px) {
+  const datosP = obtenerDatosPuente(px);
+  if (datosP !== null) {
+    return datosP;
+  }
+  const ySuelo = obtenerAlturaSuelo(px);
+  if (ySuelo !== null) {
+    return { y: ySuelo, angle: 0 };
+  }
+  return null;
+}
+
+/* ========================================================
+   RENDERIZADO GRÁFICO
+   ======================================================== */
+function redimensionar() {
+  const dpr = window.devicePixelRatio || 1;
+  w = window.innerWidth;
+  h = window.innerHeight;
+
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  cargarNivel(nivelActual);
+}
+
+function dibujarCielo() {
+  const grad = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+  grad.addColorStop(0, "#23a2f6");
+  grad.addColorStop(1, "#6fd0ff");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Sol suave en la esquina
+  ctx.save();
+  ctx.fillStyle = "rgba(255, 238, 120, 0.25)";
+  ctx.beginPath();
+  ctx.arc(w * 0.14, h * 0.16, 62, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffe55c";
+  ctx.beginPath();
+  ctx.arc(w * 0.14, h * 0.16, 36, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Nubes animadas suaves
+  const t = performance.now() * 0.008;
+  ctx.fillStyle = "rgba(255, 255, 255, 0.78)";
+  const nubes = [
+    { x: ((w * 0.25 + t) % (w + 180)) - 90, y: h * 0.18, s: 1.0 },
+    { x: ((w * 0.72 + t * 0.7) % (w + 180)) - 90, y: h * 0.13, s: 0.8 },
+    { x: ((w * 0.50 + t * 0.5) % (w + 180)) - 90, y: h * 0.28, s: 0.7 }
+  ];
+  nubes.forEach(n => {
+    ctx.beginPath();
+    ctx.arc(n.x, n.y, 20 * n.s, 0, Math.PI * 2);
+    ctx.arc(n.x + 20 * n.s, n.y - 8 * n.s, 24 * n.s, 0, Math.PI * 2);
+    ctx.arc(n.x + 42 * n.s, n.y, 18 * n.s, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.restore();
+}
+
+function dibujarMuroDeLadrillos(x, y, ancho, alto) {
+  ctx.save();
+  ctx.fillStyle = "#8a949f";
+  ctx.fillRect(x, y, ancho, alto);
+
+  const ladrilloW = 34;
+  const ladrilloH = 18;
+
+  ctx.strokeStyle = "#5a636c";
+  ctx.lineWidth = 1.8;
+
+  const filas = Math.ceil(alto / ladrilloH);
+  const cols = Math.ceil(ancho / ladrilloW) + 2;
+
+  for (let r = 0; r < filas; r++) {
+    const curY = y + r * ladrilloH;
+    const esImpar = r % 2 === 1;
+    const offset = esImpar ? ladrilloW / 2 : 0;
+
+    for (let c = -1; c < cols; c++) {
+      const curX = x + c * ladrilloW + offset;
+      ctx.fillStyle = "#9faab5";
+      ctx.fillRect(curX + 1, curY + 1, ladrilloW - 2, 3);
+      ctx.strokeRect(curX, curY, ladrilloW, ladrilloH);
+    }
+  }
+
+  ctx.fillStyle = "#c5d0d8";
+  ctx.fillRect(x, y, ancho, 4);
+  ctx.restore();
+}
+
+function dibujarLineaPuente() {
+  if (puente.length < 2) return;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
+  ctx.lineWidth = 14;
+  ctx.beginPath();
+  ctx.moveTo(puente[0].x, puente[0].y + 4);
+  for (let i = 1; i < puente.length; i++) {
+    ctx.lineTo(puente[i].x, puente[i].y + 4);
+  }
+  ctx.stroke();
+
+  ctx.strokeStyle = "#08090a";
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(puente[0].x, puente[0].y);
+  for (let i = 1; i < puente.length; i++) {
+    ctx.lineTo(puente[i].x, puente[i].y);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function dibujarBanderaMeta(x, y) {
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(x, y - 88, 5, 88);
+
+  ctx.fillStyle = "#ff334b";
+  ctx.beginPath();
+  ctx.moveTo(x + 5, y - 88);
+  ctx.lineTo(x + 58, y - 66);
+  ctx.lineTo(x + 5, y - 44);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = "#cc1b31";
+  ctx.beginPath();
+  ctx.moveTo(x + 5, y - 66);
+  ctx.lineTo(x + 58, y - 66);
+  ctx.lineTo(x + 5, y - 44);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+/* ========================================================
+   RENDERIZADO DE VEHÍCULOS
+   ======================================================== */
+function dibujarAutoRender(ctxTarget, posX, posY, angulo, rotationRuedas, escala = 1, col = colorActual, modelId = modeloActual.id) {
+  ctxTarget.save();
+  ctxTarget.translate(posX, posY);
+  ctxTarget.scale(escala, escala);
+  ctxTarget.rotate(angulo);
+
+  ctxTarget.fillStyle = "rgba(0, 0, 0, 0.28)";
+  ctxTarget.beginPath();
+  ctxTarget.ellipse(0, 2, 42, 6, 0, 0, Math.PI * 2);
+  ctxTarget.fill();
+
+  function dibujarRueda(wx, wy, radio = 11) {
+    ctxTarget.save();
+    ctxTarget.translate(wx, wy);
+    ctxTarget.rotate(rotationRuedas);
+    ctxTarget.fillStyle = "#1e2226";
+    ctxTarget.beginPath();
+    ctxTarget.arc(0, 0, radio, 0, Math.PI * 2);
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = "#cbd4db";
+    ctxTarget.beginPath();
+    ctxTarget.arc(0, 0, radio * 0.62, 0, Math.PI * 2);
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = "#1f2327";
+    ctxTarget.beginPath();
+    ctxTarget.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctxTarget.fill();
+
+    ctxTarget.strokeStyle = "#85919b";
+    ctxTarget.lineWidth = 1.5;
+    for (let a = 0; a < 5; a++) {
+      const rad = (a * Math.PI * 2) / 5;
+      ctxTarget.beginPath();
+      ctxTarget.moveTo(0, 0);
+      ctxTarget.lineTo(Math.cos(rad) * (radio * 0.58), Math.sin(rad) * (radio * 0.58));
+      ctxTarget.stroke();
+    }
+    ctxTarget.restore();
+  }
+
+  if (modelId === 'sport') {
+    ctxTarget.fillStyle = "#111";
+    ctxTarget.fillRect(-45, -28, 8, 12);
+
+    ctxTarget.fillStyle = col.main;
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-44, -7);
+    ctxTarget.lineTo(-40, -18);
+    ctxTarget.lineTo(-18, -26);
+    ctxTarget.lineTo(14, -26);
+    ctxTarget.lineTo(38, -14);
+    ctxTarget.lineTo(46, -7);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = col.light;
+    ctxTarget.fillRect(-14, -24, 25, 4);
+
+    ctxTarget.fillStyle = "#caeff7";
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-16, -23);
+    ctxTarget.lineTo(12, -23);
+    ctxTarget.lineTo(24, -14);
+    ctxTarget.lineTo(-14, -14);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    dibujarRueda(-26, -3, 10);
+    dibujarRueda(26, -3, 10);
+
+  } else if (modelId === 'van') {
+    ctxTarget.fillStyle = col.main;
+    ctxTarget.beginPath();
+    if (ctxTarget.roundRect) {
+      ctxTarget.roundRect(-42, -38, 84, 32, [8, 14, 4, 4]);
+    } else {
+      ctxTarget.rect(-42, -38, 84, 32);
+    }
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = col.dark;
+    ctxTarget.fillRect(-42, -9, 84, 3);
+
+    ctxTarget.fillStyle = "#caeff7";
+    if (ctxTarget.roundRect) {
+      ctxTarget.roundRect(14, -33, 22, 16, [2, 6, 2, 2]);
+    } else {
+      ctxTarget.rect(14, -33, 22, 16);
+    }
+    ctxTarget.fill();
+
+    dibujarRueda(-24, -3, 11);
+    dibujarRueda(24, -3, 11);
+
+  } else if (modelId === 'cross' || modelId === 'pista') {
+    ctxTarget.fillStyle = col.main;
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-22, -6);
+    ctxTarget.lineTo(-4, -26);
+    ctxTarget.lineTo(14, -26);
+    ctxTarget.lineTo(20, -10);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = "#1e2226";
+    ctxTarget.fillRect(8, -32, 4, 10);
+    dibujarRueda(-22, -3, 12);
+    dibujarRueda(22, -3, 12);
+
+  } else if (modelId === 'police') {
+    ctxTarget.fillStyle = col.main;
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-38, -7);
+    ctxTarget.lineTo(-34, -26);
+    ctxTarget.lineTo(12, -26);
+    ctxTarget.lineTo(36, -14);
+    ctxTarget.lineTo(38, -7);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = "#e84118";
+    ctxTarget.fillRect(-8, -32, 7, 6);
+    ctxTarget.fillStyle = "#00a8ff";
+    ctxTarget.fillRect(-1, -32, 7, 6);
+
+    ctxTarget.fillStyle = "#caeff7";
+    ctxTarget.fillRect(-18, -23, 28, 11);
+
+    dibujarRueda(-22, -3, 11);
+    dibujarRueda(22, -3, 11);
+
+  } else {
+    ctxTarget.fillStyle = "#1c1e21";
+    ctxTarget.beginPath();
+    if (ctxTarget.roundRect) {
+      ctxTarget.roundRect(-37, -35, 8, 14, 3);
+    } else {
+      ctxTarget.rect(-37, -35, 8, 14);
+    }
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = col.main;
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-35, -8);
+    ctxTarget.lineTo(-33, -26);
+    ctxTarget.quadraticCurveTo(-30, -36, -16, -37);
+    ctxTarget.lineTo(8, -37);
+    ctxTarget.quadraticCurveTo(24, -35, 33, -20);
+    ctxTarget.lineTo(38, -14);
+    ctxTarget.quadraticCurveTo(41, -7, 36, -5);
+    ctxTarget.lineTo(-35, -5);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = col.light;
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-15, -34);
+    ctxTarget.lineTo(7, -34);
+    ctxTarget.quadraticCurveTo(16, -33, 22, -26);
+    ctxTarget.lineTo(-14, -26);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = col.dark;
+    ctxTarget.fillRect(-35, -7, 72, 3);
+
+    ctxTarget.strokeStyle = "#1b1d20";
+    ctxTarget.lineWidth = 2.5;
+    for (let rX of [-22, 22]) {
+      ctxTarget.beginPath();
+      ctxTarget.arc(rX, -4, 13, Math.PI, 0, false);
+      ctxTarget.stroke();
+    }
+
+    ctxTarget.fillStyle = "#caeff7";
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(-28, -25);
+    ctxTarget.quadraticCurveTo(-26, -33, -15, -33);
+    ctxTarget.lineTo(-3, -33);
+    ctxTarget.lineTo(-3, -18);
+    ctxTarget.lineTo(-27, -18);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.beginPath();
+    ctxTarget.moveTo(2, -33);
+    ctxTarget.lineTo(9, -33);
+    ctxTarget.quadraticCurveTo(22, -31, 28, -18);
+    ctxTarget.lineTo(2, -18);
+    ctxTarget.closePath();
+    ctxTarget.fill();
+
+    ctxTarget.fillStyle = "#1e2124";
+    ctxTarget.fillRect(-3, -34, 5, 17);
+
+    ctxTarget.fillStyle = "#ffffff";
+    ctxTarget.beginPath();
+    ctxTarget.ellipse(33, -18, 5, 4, Math.PI / 6, 0, Math.PI * 2);
+    ctxTarget.fill();
+
+    dibujarRueda(-22, -3, 11);
+    dibujarRueda(22, -3, 11);
+  }
+
+  ctxTarget.restore();
+}
+
+/* ========================================================
+   SISTEMA DE CONFETI
+   ======================================================== */
+function dispararConfeti() {
+  confetis = [];
+  const coloresConfeti = ['#ff3366', '#33ccff', '#ffcc00', '#33ff77', '#ff66cc', '#ffffff'];
+  for (let i = 0; i < 90; i++) {
+    confetis.push({
+      x: metaX + (Math.random() - 0.5) * 160,
+      y: metaY - 50 + (Math.random() - 0.5) * 80,
+      vx: (Math.random() - 0.5) * 14,
+      vy: -Math.random() * 12 - 4,
+      color: coloresConfeti[Math.floor(Math.random() * coloresConfeti.length)],
+      size: Math.random() * 8 + 6,
+      rot: Math.random() * Math.PI,
+      vRot: (Math.random() - 0.5) * 0.2
+    });
+  }
+}
+
+function actualizarYRenderizarConfeti() {
+  for (let p of confetis) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vy += 0.35;
+    p.rot += p.vRot;
+
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.rot);
+    ctx.fillStyle = p.color;
+    ctx.fillRect(-p.size / 2, -p.size / 3, p.size, p.size / 1.5);
+    ctx.restore();
+  }
+}
+
+/* ========================================================
+   BUCLE PRINCIPAL DEL JUEGO
+   ======================================================== */
+let ultimoTiempo = 0;
+
+function actualizarJuego(tiempo) {
+  if (!ultimoTiempo) ultimoTiempo = tiempo;
+  const dt = Math.min((tiempo - ultimoTiempo) / 1000, 0.05);
+  ultimoTiempo = tiempo;
+
+  if (autoActivo && !caido && !ganado) {
+    const VELOCIDAD = 135;
+    const soporte = calcularSoporteTotal(car.x);
+
+    if (soporte !== null) {
+      car.vx = VELOCIDAD;
+      car.x += car.vx * dt;
+
+      const targetY = soporte.y;
+      car.y += (targetY - car.y) * 0.45;
+      
+      const targetAngle = soporte.angle;
+      car.angle += (targetAngle - car.angle) * 0.35;
+
+      car.wheelRotation += (car.vx * dt) / 11;
+
+      if (car.x >= metaX) {
+        ganado = true;
+        autoActivo = false;
+        AudioController.playWin();
+        dispararConfeti();
+        setTimeout(() => {
+          document.getElementById("win-modal").classList.add("show");
+        }, 350);
+      }
+    } else {
+      caido = true;
+      car.vy = 40;
+    }
+  }
+
+  if (caido) {
+    car.vy += 750 * dt;
+    car.y += car.vy * dt;
+    car.angle += 3.5 * dt;
+    car.x += 40 * dt;
+
+    if (car.y > h + 150) {
+      setTimeout(reiniciarNivel, 300);
+    }
+  }
+
+  dibujarCielo();
+
+  for (let seg of segmentosPlataforma) {
+    dibujarMuroDeLadrillos(seg.x1, seg.y, seg.x2 - seg.x1, h - seg.y);
+  }
+
+  dibujarLineaPuente();
+  dibujarBanderaMeta(metaX, metaY);
+
+  if (confetis.length > 0) {
+    actualizarYRenderizarConfeti();
+  }
+
+  dibujarAutoRender(ctx, car.x, car.y, car.angle, car.wheelRotation, 1.05, colorActual, modeloActual.id);
+
+  requestAnimationFrame(actualizarJuego);
+}
+
+/* ========================================================
+   TRAZADO DEL PUENTE
+   ======================================================== */
+function getPosTouch(e) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: e.clientX - rect.left,
+    y: e.clientY - rect.top
+  };
+}
+
+canvas.addEventListener("pointerdown", (e) => {
+  AudioController.init();
+  if (ganado || caido || autoActivo) return;
+
+  const pos = getPosTouch(e);
+  dibujando = true;
+  puente = [pos];
+  hintToast.style.opacity = "0";
+  AudioController.playDraw();
+  canvas.setPointerCapture(e.pointerId);
+});
+
+canvas.addEventListener("pointermove", (e) => {
+  if (!dibujando) return;
+  const pos = getPosTouch(e);
+
+  const ultimo = puente[puente.length - 1];
+  const dist = Math.hypot(pos.x - ultimo.x, pos.y - ultimo.y);
+
+  if (dist > 7) {
+    puente.push(pos);
+    AudioController.playDraw();
+  }
+});
+
+function finalizarTrazado() {
+  if (!dibujando) return;
+  dibujando = false;
+
+  if (puente.length > 1) {
+    autoActivo = true;
+    AudioController.playEngine();
+    hintToast.textContent = "¡Allá va el auto!";
+    hintToast.style.opacity = "1";
+    setTimeout(() => { hintToast.style.opacity = "0"; }, 1500);
+  }
+}
+
+canvas.addEventListener("pointerup", finalizarTrazado);
+canvas.addEventListener("pointercancel", finalizarTrazado);
+
+/* ========================================================
+   CONTROLES, SELECTOR DE NIVELES Y TIENDA
+   ======================================================== */
+function reiniciarNivel() {
+  AudioController.playPop();
+  cargarNivel(nivelActual);
+}
+
+document.getElementById("reiniciar").addEventListener("click", reiniciarNivel);
+
+document.getElementById("claim-btn").addEventListener("click", () => {
+  AudioController.playPop();
+  monedas += 12;
+  monedasEl.textContent = monedas;
+  tiendaMonedasEl.textContent = monedas;
+
+  nivelActual++;
+  guardarProgreso();
+  cargarNivel(nivelActual);
+});
+
+const nivelesModal = document.getElementById("niveles-modal");
+const gridNiveles = document.getElementById("grid-niveles");
+
+function abrirSelectorNiveles() {
+  gridNiveles.innerHTML = "";
+  for (let i = 1; i <= 10; i++) {
+    const btn = document.createElement("button");
+    btn.className = "hud-btn";
+    btn.style.width = "100%";
+    btn.style.height = "48px";
+    btn.style.fontSize = "20px";
+    btn.style.color = "#ffffff";
+    btn.style.fontWeight = "900";
+    if (i === nivelActual) {
+      btn.style.background = "linear-gradient(180deg, #2ecc71 0%, #27ae60 100%)";
+      btn.style.boxShadow = "0 5px 0 #1b6d3c";
+    }
+    btn.textContent = i;
+    btn.addEventListener("click", () => {
+      AudioController.playPop();
+      nivelesModal.classList.remove("open");
+      cargarNivel(i);
+      guardarProgreso();
+    });
+    gridNiveles.appendChild(btn);
+  }
+  nivelesModal.classList.add("open");
+}
+
+document.getElementById("btn-config").addEventListener("click", () => {
+  AudioController.playPop();
+  abrirSelectorNiveles();
+});
+
+document.getElementById("cerrar-niveles").addEventListener("click", () => {
+  AudioController.playPop();
+  nivelesModal.classList.remove("open");
+});
+
+const tiendaModal = document.getElementById("tienda-modal");
+const btnTienda = document.getElementById("btn-tienda");
+const cerrarTienda = document.getElementById("cerrar-tienda");
+const gridTienda = document.getElementById("grid-tienda");
+const previewCanvas = document.getElementById("preview-canvas");
+const previewCtx = previewCanvas.getContext("2d");
+const tabModelos = document.getElementById("tab-modelos");
+const tabColores = document.getElementById("tab-colores");
+const btnTiendaAction = document.getElementById("btn-tienda-action");
+const btnActionTxt = document.getElementById("btn-action-txt");
+
+function actualizarPreview() {
+  previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+  dibujarAutoRender(previewCtx, 110, 75, 0, 0, 1.32, colorActual, modeloActual.id);
+}
+
+function generarSVGModelo(m, bloqueado) {
+  const fill = bloqueado ? "#6195b0" : colorActual.main;
+  const op = bloqueado ? "0.65" : "1";
+
+  if (m.id === 'sport') {
+    return `<svg viewBox="0 0 100 50" opacity="${op}">
+      <path d="M 10 35 L 20 20 L 70 20 L 92 35 Z" fill="${fill}"/>
+      <circle cx="28" cy="36" r="8" fill="#2d3436"/>
+      <circle cx="74" cy="36" r="8" fill="#2d3436"/>
+    </svg>`;
+  } else if (m.id === 'van') {
+    return `<svg viewBox="0 0 100 50" opacity="${op}">
+      <rect x="12" y="14" width="76" height="24" rx="4" fill="${fill}"/>
+      <circle cx="30" cy="38" r="8" fill="#2d3436"/>
+      <circle cx="70" cy="38" r="8" fill="#2d3436"/>
+    </svg>`;
+  } else if (m.id === 'cross' || m.id === 'pista') {
+    return `<svg viewBox="0 0 100 50" opacity="${op}">
+      <path d="M 25 36 L 45 18 L 65 18 L 75 36 Z" fill="${fill}"/>
+      <circle cx="25" cy="36" r="9" fill="#2d3436"/>
+      <circle cx="75" cy="36" r="9" fill="#2d3436"/>
+    </svg>`;
+  } else if (m.id === 'police') {
+    return `<svg viewBox="0 0 100 50" opacity="${op}">
+      <path d="M 12 36 L 24 22 L 72 22 L 88 36 Z" fill="${fill}"/>
+      <rect x="44" y="16" width="12" height="6" fill="#e84118"/>
+      <circle cx="28" cy="36" r="8" fill="#2d3436"/>
+      <circle cx="72" cy="36" r="8" fill="#2d3436"/>
+    </svg>`;
+  } else {
+    return `<svg viewBox="0 0 100 50" opacity="${op}">
+      <path d="M 15 36 L 24 16 L 68 16 L 85 36 Z" fill="${fill}"/>
+      <circle cx="30" cy="36" r="8" fill="#2d3436"/>
+      <circle cx="70" cy="36" r="8" fill="#2d3436"/>
+    </svg>`;
+  }
+}
+
+function renderizarTienda() {
+  gridTienda.innerHTML = "";
+
+  if (pestanaActiva === 'modelos') {
+    tabModelos.classList.add("active");
+    tabColores.classList.remove("active");
+
+    MODELOS_AUTO.forEach(m => {
+      const card = document.createElement("div");
+      const esSel = (m.id === modeloActual.id);
+      card.className = `model-card ${esSel ? 'selected' : ''}`;
+
+      let badge = '';
+      if (esSel) {
+        badge = '<div class="card-check">✓</div>';
+      } else if (!m.unlocked) {
+        badge = `
+          <div class="card-lock">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+          </div>`;
+      }
+
+      card.innerHTML = `${badge}${generarSVGModelo(m, !m.unlocked)}`;
+
+      card.addEventListener("click", () => {
+        AudioController.playPop();
+        if (m.unlocked) {
+          modeloActual = m;
+          guardarProgreso();
+          renderizarTienda();
+          actualizarPreview();
+        } else {
+          hintToast.textContent = `¡Modelo bloqueado! Desbloquealo por 300 💵 abajo`;
+          hintToast.style.opacity = "1";
+          setTimeout(() => { hintToast.style.opacity = "0"; }, 2000);
+        }
+      });
+
+      gridTienda.appendChild(card);
+    });
+
+    btnActionTxt.textContent = "🎲 DESBLOQUEAR RANDOM (300 💵)";
+    btnTiendaAction.classList.toggle("can-buy", monedas >= 300);
+
+  } else {
+    tabColores.classList.add("active");
+    tabModelos.classList.remove("active");
+
+    COLORES_AUTO.forEach(c => {
+      const card = document.createElement("div");
+      card.className = `color-card ${c.id === colorActual.id ? 'selected' : ''}`;
+      card.innerHTML = `
+        <div class="color-dot" style="background:${c.main}; border-color:${c.light}"></div>
+        ${c.id === colorActual.id ? '<div class="card-check">✓</div>' : ''}
+      `;
+
+      card.addEventListener("click", () => {
+        AudioController.playPop();
+        colorActual = c;
+        guardarProgreso();
+        renderizarTienda();
+        actualizarPreview();
+      });
+
+      gridTienda.appendChild(card);
+    });
+
+    btnActionTxt.textContent = "🎲 COLOR ALEATORIO GRATIS";
+    btnTiendaAction.classList.remove("can-buy");
+  }
+}
+
+tabModelos.addEventListener("click", () => {
+  AudioController.playPop();
+  pestanaActiva = 'modelos';
+  renderizarTienda();
+});
+
+tabColores.addEventListener("click", () => {
+  AudioController.playPop();
+  pestanaActiva = 'colores';
+  renderizarTienda();
+});
+
+btnTiendaAction.addEventListener("click", () => {
+  AudioController.playPop();
+
+  if (pestanaActiva === 'modelos') {
+    const bloqueados = MODELOS_AUTO.filter(m => !m.unlocked);
+    if (bloqueados.length === 0) {
+      hintToast.textContent = "¡Ya desbloqueaste todos los vehículos!";
+      hintToast.style.opacity = "1";
+      return;
+    }
+
+    if (monedas >= 300) {
+      monedas -= 300;
+      monedasEl.textContent = monedas;
+      tiendaMonedasEl.textContent = monedas;
+      const elegido = bloqueados[Math.floor(Math.random() * bloqueados.length)];
+      elegido.unlocked = true;
+      modeloActual = elegido;
+      guardarProgreso();
+      AudioController.playWin();
+      renderizarTienda();
+      actualizarPreview();
+    } else {
+      hintToast.textContent = `¡Necesitás 300 💵! Tenés ${monedas}`;
+      hintToast.style.opacity = "1";
+      setTimeout(() => { hintToast.style.opacity = "0"; }, 1800);
+    }
+  } else {
+    const azar = COLORES_AUTO[Math.floor(Math.random() * COLORES_AUTO.length)];
+    colorActual = azar;
+    guardarProgreso();
+    renderizarTienda();
+    actualizarPreview();
+  }
+});
+
+btnTienda.addEventListener("click", () => {
+  AudioController.playPop();
+  tiendaMonedasEl.textContent = monedas;
+  renderizarTienda();
+  actualizarPreview();
+  tiendaModal.classList.add("open");
+});
+
+cerrarTienda.addEventListener("click", () => {
+  AudioController.playPop();
+  tiendaModal.classList.remove("open");
+});
+
+window.addEventListener("resize", redimensionar);
+window.addEventListener("orientationchange", redimensionar);
+
+redimensionar();
+requestAnimationFrame(actualizarJuego);
+</script>
+</body>
+</html>

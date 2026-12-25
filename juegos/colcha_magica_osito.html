@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>La colcha mágica del osito</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100dvh;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, Arial, sans-serif;
+  background-color: #fff6fa;
+  background-image:
+    radial-gradient(rgba(244, 114, 182, 0.16) 2px, transparent 2px),
+    radial-gradient(rgba(251, 191, 36, 0.18) 2px, transparent 2px),
+    linear-gradient(180deg, #e0f2fe 0%, #fff6fa 52%, #fef9c3 100%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+  background-position: 0 0, 14px 14px, center;
+  color: #49333b;
+}
+
+.container {
+  max-width: 520px;
+  height: 100dvh;
+  margin: auto;
+  background: transparent;
+  padding: 8px 10px max(10px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.drag-ghost {
+  position: fixed;
+  z-index: 1000;
+  pointer-events: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transform: translate(-50%, -50%) scale(1.12);
+}
+
+.cell.drop-over {
+  outline: 3px solid #222;
+  transform: scale(1.08);
+  z-index: 5;
+}
+
+header {
+  background: #fff0d9;
+  border-radius: 16px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.head-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+h1 {
+  color: #98532e;
+  margin: 0;
+  font-size: clamp(16px, 4.5vw, 20px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.subtitle {
+  color: #c27634;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-weight: 900;
+  font-size: 11px;
+  flex-shrink: 0;
+  gap: 2px;
+}
+
+.progress {
+  display: flex;
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.progress span {
+  flex: 1;
+  height: 6px;
+  background: #eadcc8;
+  border-radius: 10px;
+}
+
+.progress .active { background: #e6a33f; }
+
+#game {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.level-head {
+  text-align: center;
+  flex-shrink: 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: clamp(14px, 4vw, 17px);
+  color: #d15d8a;
+  line-height: 1.15;
+}
+
+.instruction {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: #79566a;
+  line-height: 1.25;
+}
+
+/* Dos camitas lado a lado para entrar sin scroll */
+.beds-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: end;
+  flex-shrink: 0;
+}
+
+.bed-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.bed-tag {
+  font-size: 11px;
+  font-weight: 900;
+  color: #67465b;
+  background: #fff0d9;
+  padding: 2px 10px;
+  border-radius: 99px;
+}
+
+.bed {
+  width: 100%;
+  background: #e0f2ff;
+  border: 3.5px solid #b6dafa;
+  border-radius: 18px;
+  padding: 5px;
+  overflow: hidden;
+}
+
+.bear {
+  display: block;
+  width: 78%;
+  max-width: 120px;
+  height: auto;
+  margin: 0 auto -3px;
+}
+
+.blanket {
+  background: #a8d9f5;
+  border: 3px solid #568fb5;
+  border-radius: 12px;
+  padding: 4px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+
+.cell {
+  aspect-ratio: 1;
+  border: 1.5px solid #9eabb7;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  transition: transform .1s;
+}
+
+.cell:active { transform: scale(.92); }
+
+.cell.hidden {
+  background: #eaf5fc;
+  color: #9bb8cc;
+}
+
+.palette-wrap {
+  flex-shrink: 0;
+}
+
+.palette-title {
+  text-align: center;
+  font-weight: 900;
+  font-size: 12px;
+  margin: 0 0 5px;
+}
+
+.palette {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+
+.color {
+  aspect-ratio: 1;
+  border: 3px solid #ddd;
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+}
+
+.color.selected {
+  border: 3.5px solid #222;
+  transform: scale(1.08);
+  box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+}
+
+.feedback {
+  display: none;
+  padding: 7px 10px;
+  border-radius: 12px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+
+.success {
+  display: block;
+  background: #e5f6e9;
+  color: #237a43;
+}
+
+.error {
+  display: block;
+  background: #fff0dc;
+  color: #a75b28;
+}
+
+.btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button.action {
+  width: 100%;
+  border: none;
+  padding: 11px 8px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 900;
+  cursor: pointer;
+  background: #35a56a;
+  color: white;
+}
+
+button.secondary {
+  background: #5369e9;
+}
+
+button.light {
+  background: #f1e9ef;
+  color: #67465b;
+}
+
+#finish {
+  display: none;
+  background: #fff0d9;
+  border-radius: 18px;
+  padding: 20px;
+  text-align: center;
+  margin: auto 0;
+}
+
+#finish h2 { color: #a66a25; font-size: 22px; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<header>
+  <div class="head-left">
+    <h1>🐻 La colcha mágica</h1>
+    <div class="subtitle">¡Copiá los colores!</div>
+  </div>
+  <div class="stats">
+    <span id="levelText">Nivel 1 de 3</span>
+    <span>⭐ <span id="score">0</span> / 3</span>
+  </div>
+</header>
+
+<div class="progress">
+  <span class="active"></span>
+  <span></span>
+  <span></span>
+</div>
+
+<div id="game">
+  <div class="level-head">
+    <h2 id="levelName">🌈 Copiamos los colores</h2>
+    <p class="instruction" id="instruction">Mirá el modelo de la izquierda y completá tu colcha.</p>
+  </div>
+
+  <!-- DOS CAMITAS LADO A LADO -->
+  <div class="beds-row">
+    <div class="bed-col">
+      <div class="bed-tag">👀 Modelo</div>
+      <div class="bed">
+        <svg class="bear" viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="83" cy="58" r="39" fill="#9b6036" stroke="#714326" stroke-width="4"/>
+          <circle cx="237" cy="58" r="39" fill="#9b6036" stroke="#714326" stroke-width="4"/>
+          <circle cx="83" cy="58" r="23" fill="#e9a18a"/>
+          <circle cx="237" cy="58" r="23" fill="#e9a18a"/>
+          <ellipse cx="160" cy="108" rx="112" ry="91" fill="#c9854e" stroke="#754324" stroke-width="4"/>
+          <ellipse cx="119" cy="101" rx="15" ry="19" fill="white"/>
+          <ellipse cx="201" cy="101" rx="15" ry="19" fill="white"/>
+          <circle cx="122" cy="104" r="9" fill="#29201c"/>
+          <circle cx="198" cy="104" r="9" fill="#29201c"/>
+          <circle cx="125" cy="98" r="4" fill="white"/>
+          <circle cx="201" cy="98" r="4" fill="white"/>
+          <ellipse cx="85" cy="139" rx="15" ry="10" fill="#f39b9e"/>
+          <ellipse cx="235" cy="139" rx="15" ry="10" fill="#f39b9e"/>
+          <ellipse cx="160" cy="137" rx="43" ry="32" fill="#f4d3ad"/>
+          <ellipse cx="160" cy="126" rx="13" ry="10" fill="#49302a"/>
+          <path d="M160 135 Q143 157 132 139 M160 135 Q177 157 188 139" fill="none" stroke="#49302a" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="91" cy="177" rx="35" ry="23" fill="#b87945" stroke="#754324" stroke-width="3"/>
+          <ellipse cx="229" cy="177" rx="35" ry="23" fill="#b87945" stroke="#754324" stroke-width="3"/>
+          <ellipse cx="91" cy="177" rx="17" ry="12" fill="#f4d3ad"/>
+          <ellipse cx="229" cy="177" rx="17" ry="12" fill="#f4d3ad"/>
+        </svg>
+        <div class="blanket">
+          <div class="grid" id="model"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bed-col">
+      <div class="bed-tag">🧸 Tu colcha</div>
+      <div class="bed">
+        <svg class="bear" viewBox="0 0 320 190" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="83" cy="58" r="39" fill="#9b6036" stroke="#714326" stroke-width="4"/>
+          <circle cx="237" cy="58" r="39" fill="#9b6036" stroke="#714326" stroke-width="4"/>
+          <circle cx="83" cy="58" r="23" fill="#e9a18a"/>
+          <circle cx="237" cy="58" r="23" fill="#e9a18a"/>
+          <ellipse cx="160" cy="108" rx="112" ry="91" fill="#c9854e" stroke="#754324" stroke-width="4"/>
+          <ellipse cx="119" cy="101" rx="15" ry="19" fill="white"/>
+          <ellipse cx="201" cy="101" rx="15" ry="19" fill="white"/>
+          <circle cx="122" cy="104" r="9" fill="#29201c"/>
+          <circle cx="198" cy="104" r="9" fill="#29201c"/>
+          <circle cx="125" cy="98" r="4" fill="white"/>
+          <circle cx="201" cy="98" r="4" fill="white"/>
+          <ellipse cx="85" cy="139" rx="15" ry="10" fill="#f39b9e"/>
+          <ellipse cx="235" cy="139" rx="15" ry="10" fill="#f39b9e"/>
+          <ellipse cx="160" cy="137" rx="43" ry="32" fill="#f4d3ad"/>
+          <ellipse cx="160" cy="126" rx="13" ry="10" fill="#49302a"/>
+          <path d="M160 135 Q143 157 132 139 M160 135 Q177 157 188 139" fill="none" stroke="#49302a" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="91" cy="177" rx="35" ry="23" fill="#b87945" stroke="#754324" stroke-width="3"/>
+          <ellipse cx="229" cy="177" rx="35" ry="23" fill="#b87945" stroke="#754324" stroke-width="3"/>
+          <ellipse cx="91" cy="177" rx="17" ry="12" fill="#f4d3ad"/>
+          <ellipse cx="229" cy="177" rx="17" ry="12" fill="#f4d3ad"/>
+        </svg>
+        <div class="blanket">
+          <div class="grid" id="board"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="palette-wrap">
+    <p class="palette-title">🎨 Arrastrá un color (o tocalo y tocá una casilla):</p>
+    <div class="palette" id="palette"></div>
+  </div>
+
+  <div class="feedback" id="feedback"></div>
+
+  <div class="btn-row">
+    <button id="check" class="action">✓ Comprobar</button>
+    <button id="next" class="action secondary" style="display:none">Siguiente →</button>
+    <button id="reset" class="action light">🔄 Borrar</button>
+  </div>
+</div>
+
+<!-- PANTALLA FINAL -->
+<div id="finish">
+  <h2>🏆 ¡CAMPEÓN DE LOS COLORES!</h2>
+  <div style="font-size:64px">🐻</div>
+  <h1 style="margin:6px 0">¡Lo lograste!</h1>
+  <h2 id="finalScore"></h2>
+  <p style="font-size:14px;color:#79566a">¡El osito está feliz con su nueva colcha!</p>
+  <div style="font-size:28px;margin:10px">🌈 ⭐ 🧸 ⭐ 🌈</div>
+  <button class="action" onclick="restart()">Volver a jugar 🔄</button>
+</div>
+
+</div>
+
+<script>
+const colors = [
+  "#E53935",
+  "#FF9800",
+  "#FDD835",
+  "#21A366",
+  "#258ACB",
+  "#8E44AD"
+];
+
+const patterns = [
+  {
+    name: "🌈 Nivel 1: Copiamos los colores",
+    instruction: "Observá el modelo y copiá cada color.",
+    cells: [0,1,2,3, 4,5,0,1, 3,4,1,5, 2,0,4,3]
+  },
+  {
+    name: "🎨 Nivel 2: Descubrimos el patrón",
+    instruction: "¡Cada fila repite el mismo orden!",
+    cells: [0,1,2,3, 0,1,2,3, 0,1,2,3, 0,1,2,3]
+  },
+  {
+    name: "🧠 Nivel 3: ¡Desafío final!",
+    instruction: "Completá la secuencia en toda la colcha.",
+    cells: [0,1,0,1, 2,3,2,3, 4,5,4,5, 0,1,0,1]
+  }
+];
+
+let level = 0;
+let score = 0;
+let selectedColor = 0;
+let board = Array(16).fill(null);
+let completed = false;
+let drag = null;
+
+const model = document.getElementById("model");
+const boardElement = document.getElementById("board");
+const palette = document.getElementById("palette");
+
+function drawModel() {
+  model.innerHTML = "";
+  const pattern = patterns[level];
+  for (let i = 0; i < 16; i++) {
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    if (level === 1 && i >= 4) {
+      cell.classList.add("hidden");
+      cell.textContent = "?";
+    } else if (level === 2 && i >= 8) {
+      cell.classList.add("hidden");
+      cell.textContent = "?";
+    } else {
+      cell.style.background = colors[pattern.cells[i]];
+    }
+    model.appendChild(cell);
+  }
+}
+
+function drawBoard() {
+  boardElement.innerHTML = "";
+  for (let i = 0; i < 16; i++) {
+    const cell = document.createElement("button");
+    cell.className = "cell";
+    cell.dataset.idx = i;
+    if (board[i] !== null) {
+      cell.style.background = colors[board[i]];
+      cell.textContent = "";
+    } else {
+      cell.textContent = "+";
+      cell.style.color = "#AAB4BE";
+    }
+    cell.addEventListener("click", () => {
+      if (completed) return;
+      board[i] = selectedColor;
+      drawBoard();
+    });
+    boardElement.appendChild(cell);
+  }
+}
+
+function drawPalette() {
+  palette.innerHTML = "";
+  for (let i = 0; i < colors.length; i++) {
+    const color = document.createElement("button");
+    color.className = "color" + (selectedColor === i ? " selected" : "");
+    color.style.background = colors[i];
+    color.style.touchAction = "none";
+    color.dataset.colorIdx = i;
+    color.addEventListener("pointerdown", (e) => {
+      if (completed) return;
+      e.preventDefault();
+      // Limpia cualquier cuadradito fantasma anterior
+      document.querySelectorAll(".drag-ghost").forEach(el => el.remove());
+
+      selectedColor = i;
+      palette.querySelectorAll(".color").forEach((el, idx) => {
+        el.classList.toggle("selected", idx === i);
+      });
+
+      const ghost = document.createElement("div");
+      ghost.className = "drag-ghost";
+      ghost.style.background = colors[i];
+      ghost.style.left = e.clientX + "px";
+      ghost.style.top = e.clientY + "px";
+      document.body.appendChild(ghost);
+
+      drag = { colorIdx: i, ghost };
+    });
+    palette.appendChild(color);
+  }
+}
+
+window.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  drag.ghost.style.left = e.clientX + "px";
+  drag.ghost.style.top = e.clientY + "px";
+
+  drag.ghost.style.display = "none";
+  const under = document.elementFromPoint(e.clientX, e.clientY);
+  drag.ghost.style.display = "block";
+
+  document.querySelectorAll("#board .cell.drop-over").forEach(el => el.classList.remove("drop-over"));
+  const targetCell = under && under.closest("#board .cell");
+  if (targetCell) targetCell.classList.add("drop-over");
+});
+
+function finishDrag(e) {
+  if (!drag) return;
+  const current = drag;
+  drag = null;
+
+  let targetCell = null;
+  if (e && typeof e.clientX === "number") {
+    current.ghost.style.display = "none";
+    const under = document.elementFromPoint(e.clientX, e.clientY);
+    targetCell = under && under.closest("#board .cell");
+  }
+
+  document.querySelectorAll(".drag-ghost").forEach(el => el.remove());
+  document.querySelectorAll("#board .cell.drop-over").forEach(el => el.classList.remove("drop-over"));
+
+  if (targetCell && !completed) {
+    const idx = Number(targetCell.dataset.idx);
+    board[idx] = current.colorIdx;
+    drawBoard();
+  }
+}
+
+window.addEventListener("pointerup", finishDrag);
+window.addEventListener("pointercancel", () => finishDrag(null));
+
+function showLevel() {
+  completed = false;
+  board = Array(16).fill(null);
+
+  document.getElementById("levelName").textContent = patterns[level].name;
+  document.getElementById("instruction").textContent = patterns[level].instruction;
+  document.getElementById("levelText").textContent = "Nivel " + (level + 1) + " de 3";
+
+  document.querySelectorAll(".progress span").forEach((bar, i) => {
+    bar.classList.toggle("active", i <= level);
+  });
+
+  document.getElementById("feedback").style.display = "none";
+  document.getElementById("next").style.display = "none";
+  document.getElementById("check").style.display = "block";
+  document.getElementById("check").disabled = false;
+
+  drawModel();
+  drawBoard();
+  drawPalette();
+}
+
+document.getElementById("check").addEventListener("click", () => {
+  const feedback = document.getElementById("feedback");
+  if (board.some(c => c === null)) {
+    feedback.className = "feedback error";
+    feedback.textContent = "🧩 ¡Todavía faltan casilleros!";
+    return;
+  }
+
+  const correct = patterns[level].cells.every((val, i) => board[i] === val);
+  if (correct) {
+    if (!completed) score++;
+    completed = true;
+    document.getElementById("score").textContent = score;
+    feedback.className = "feedback success";
+    feedback.textContent = "🎉 ¡PERFECTO! ¡El osito está feliz!";
+    document.getElementById("check").style.display = "none";
+    document.getElementById("next").style.display = "block";
+  } else {
+    feedback.className = "feedback error";
+    feedback.textContent = "💪 ¡Buen intento! Compará con el modelo.";
+  }
+});
+
+document.getElementById("next").addEventListener("click", () => {
+  level++;
+  if (level >= patterns.length) {
+    document.getElementById("game").style.display = "none";
+    document.getElementById("finish").style.display = "block";
+    document.getElementById("finalScore").textContent = score + " / 3 estrellas ⭐";
+  } else {
+    showLevel();
+  }
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  if (completed) return;
+  board = Array(16).fill(null);
+  document.getElementById("feedback").style.display = "none";
+  drawBoard();
+});
+
+function restart() {
+  level = 0;
+  score = 0;
+  selectedColor = 0;
+  document.getElementById("score").textContent = 0;
+  document.getElementById("game").style.display = "flex";
+  document.getElementById("finish").style.display = "none";
+  showLevel();
+}
+
+showLevel();
+</script>
+</body>
+</html>
