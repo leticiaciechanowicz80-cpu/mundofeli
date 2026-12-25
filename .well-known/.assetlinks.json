@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "dev.workers.wiczstudio.mundofeli.twa",
+        "sha256_cert_fingerprints": ["80:EC:3B:23:F9:C7:F6:55:C9:40:74:C4:27:1C:76:F3:A1:4D:8F:DF:C0:50:E3:9F:D4:07:2B:0B:9C:98:E2:C2"]
+      }
+    }]
