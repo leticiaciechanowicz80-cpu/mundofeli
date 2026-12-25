@@ -1,0 +1,25 @@
+{
+  "name": "Mundo Feli - Juegos Educativos",
+  "short_name": "Mundo Feli",
+  "description": "Juegos educativos, música, números y puzzles para chicos.",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fef9c3",
+  "theme_color": "#4f46e5",
+  "lang": "es-AR",
+  "icons": [
+    {
+      "src": "img/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "img/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
