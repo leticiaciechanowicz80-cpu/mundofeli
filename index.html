@@ -323,12 +323,15 @@
     let activeIsland = "todas";
     let starsCount = Number(localStorage.getItem("mundoFeliStars")) || 0;
     let playedGames = new Set(JSON.parse(localStorage.getItem("mundoFeliPlayed") || "[]"));
+    let localViews = JSON.parse(localStorage.getItem("mundoFeliLocalViews") || "{}");
     let currentOpenedGameId = null;
 
-    // Contador anónimo de vistas (silencioso, sin cookies)
+    // Contador anónimo de vistas (guarda local al instante + envía online)
     function trackGameView(gameId) {
       const safeKey = gameId.replace(/[^a-z0-9_-]/gi, "_");
-      fetch(`https://api.counterapi.dev/v1/${COUNTER_NAMESPACE}/${safeKey}/up`)
+      localViews[safeKey] = (Number(localViews[safeKey]) || 0) + 1;
+      localStorage.setItem("mundoFeliLocalViews", JSON.stringify(localViews));
+      fetch(`https://api.counterapi.dev/v1/${COUNTER_NAMESPACE}/${safeKey}/up`, { mode: "cors", cache: "no-store" })
         .catch(() => {});
     }
 
@@ -357,21 +360,26 @@
     async function loadGameStats() {
       const listEl = document.getElementById("statsList");
       const totalEl = document.getElementById("statsTotalBadge");
-      listEl.innerHTML = `<p class="text-center text-slate-400 py-6">Consultando contadores...</p>`;
+      listEl.innerHTML = `<p class="text-center text-slate-400 py-6">Consultando contadores (local + online)...</p>`;
 
-      const results = await Promise.all(
-        GAMES_CATALOG.map(async (g) => {
-          const safeKey = g.id.replace(/[^a-z0-9_-]/gi, "_");
-          try {
-            const res = await fetch(`https://api.counterapi.dev/v1/${COUNTER_NAMESPACE}/${safeKey}`);
-            if (!res.ok) return { title: g.title, emoji: g.emoji, count: 0 };
+      const results = [];
+      for (const g of GAMES_CATALOG) {
+        const safeKey = g.id.replace(/[^a-z0-9_-]/gi, "_");
+        const localCount = Number(localViews[safeKey]) || 0;
+        let onlineCount = 0;
+        try {
+          const res = await fetch(`https://api.counterapi.dev/v1/${COUNTER_NAMESPACE}/${safeKey}`, { cache: "no-store" });
+          if (res.ok) {
             const data = await res.json();
-            return { title: g.title, emoji: g.emoji, count: Number(data.count) || 0 };
-          } catch {
-            return { title: g.title, emoji: g.emoji, count: 0 };
+            onlineCount = Number(data.count) || 0;
           }
-        })
-      );
+        } catch {}
+        results.push({
+          title: g.title,
+          emoji: g.emoji,
+          count: Math.max(onlineCount, localCount)
+        });
+      }
 
       results.sort((a, b) => b.count - a.count);
       const totalViews = results.reduce((acc, item) => acc + item.count, 0);
