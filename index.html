@@ -162,7 +162,7 @@
             <span aria-hidden="true" class="absolute -top-3 -left-1.5 text-xl -rotate-12 drop-shadow pointer-events-none">🎅</span>
           </div>
 
-          <div class="min-w-0">
+          <div class="min-w-0 cursor-pointer select-none" onclick="handleSecretStatsTap()">
             <h1 class="font-kids text-xl sm:text-2xl text-slate-800 leading-tight truncate">
               Mundo <span class="text-red-600">Feli</span> 🎄
             </h1>
@@ -259,7 +259,31 @@
     </div>
   </div>
 
+  <!-- =========================================================================
+       MODAL SECRETO DE ESTADÍSTICAS (se abre tocando 5 veces "Mundo Feli")
+       ========================================================================= -->
+  <div id="statsModal" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeStatsModal()">
+    <div class="w-full max-w-md max-h-[85vh] bg-white rounded-3xl border-4 border-amber-400 shadow-2xl flex flex-col overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-red-600 text-white px-5 py-3 flex items-center justify-between">
+        <div>
+          <h3 class="font-kids text-lg leading-tight">📊 Vistas por Juego</h3>
+          <p class="text-[11px] font-bold text-red-100">Solo lectura • Sin cookies ni datos personales</p>
+        </div>
+        <button type="button" onclick="closeStatsModal()" class="w-8 h-8 rounded-full bg-white/20 font-bold text-white flex items-center justify-center">✕</button>
+      </div>
+      <div id="statsList" class="p-4 overflow-y-auto space-y-2 text-sm font-bold text-slate-700 flex-1">
+        <p class="text-center text-slate-400 py-6">Cargando estadísticas...</p>
+      </div>
+      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+        <span id="statsTotalBadge" class="text-xs font-extrabold text-slate-600">Total: 0</span>
+        <button type="button" onclick="loadGameStats()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">🔄 Actualizar</button>
+      </div>
+    </div>
+  </div>
+
   <script>
+    const COUNTER_NAMESPACE = "mundofeli_wicz";
+
     const ISLANDS = [
       { id: "todas",      icon: "🌈", label: "Todos",           pillBg: "bg-red-600 border-red-800 text-white" },
       { id: "navidad",    icon: "🎄", label: "Navidad",         pillBg: "bg-emerald-600 border-emerald-800 text-white" },
@@ -300,6 +324,68 @@
     let starsCount = Number(localStorage.getItem("mundoFeliStars")) || 0;
     let playedGames = new Set(JSON.parse(localStorage.getItem("mundoFeliPlayed") || "[]"));
     let currentOpenedGameId = null;
+
+    // Contador anónimo de vistas (silencioso, sin cookies)
+    function trackGameView(gameId) {
+      const safeKey = gameId.replace(/[^a-z0-9_-]/gi, "_");
+      fetch(`https://api.counterapi.dev/v1/${COUNTER_NAMESPACE}/${safeKey}/up`)
+        .catch(() => {});
+    }
+
+    // Acceso secreto al panel tocando 5 veces seguidas "Mundo Feli"
+    let secretTapCount = 0;
+    let secretTapTimer = null;
+    function handleSecretStatsTap() {
+      secretTapCount++;
+      clearTimeout(secretTapTimer);
+      secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1600);
+      if (secretTapCount >= 5) {
+        secretTapCount = 0;
+        openStatsModal();
+      }
+    }
+
+    function openStatsModal() {
+      document.getElementById("statsModal").classList.remove("hidden");
+      loadGameStats();
+    }
+
+    function closeStatsModal() {
+      document.getElementById("statsModal").classList.add("hidden");
+    }
+
+    async function loadGameStats() {
+      const listEl = document.getElementById("statsList");
+      const totalEl = document.getElementById("statsTotalBadge");
+      listEl.innerHTML = `<p class="text-center text-slate-400 py-6">Consultando contadores...</p>`;
+
+      const results = await Promise.all(
+        GAMES_CATALOG.map(async (g) => {
+          const safeKey = g.id.replace(/[^a-z0-9_-]/gi, "_");
+          try {
+            const res = await fetch(`https://api.counterapi.dev/v1/${COUNTER_NAMESPACE}/${safeKey}`);
+            if (!res.ok) return { title: g.title, emoji: g.emoji, count: 0 };
+            const data = await res.json();
+            return { title: g.title, emoji: g.emoji, count: Number(data.count) || 0 };
+          } catch {
+            return { title: g.title, emoji: g.emoji, count: 0 };
+          }
+        })
+      );
+
+      results.sort((a, b) => b.count - a.count);
+      const totalViews = results.reduce((acc, item) => acc + item.count, 0);
+      totalEl.textContent = `Total de aperturas: ${totalViews}`;
+
+      listEl.innerHTML = results.map(r => `
+        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-slate-50 border border-slate-200">
+          <span class="truncate">${r.emoji} ${r.title}</span>
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-black ${r.count > 0 ? "bg-emerald-100 text-emerald-800" : "bg-slate-200 text-slate-500"}">
+            ${r.count}
+          </span>
+        </div>
+      `).join("");
+    }
 
     document.getElementById("lblTotalGames").textContent = GAMES_CATALOG.length;
     document.getElementById("lblStarsTotal").textContent = starsCount;
@@ -386,6 +472,7 @@
     function openGamePlayer(gameId) {
       const game = GAMES_CATALOG.find(x => x.id === gameId);
       if (!game) return;
+      trackGameView(game.id);
       currentOpenedGameId = game.id;
       document.getElementById("playerGameTitle").textContent = game.title;
       document.getElementById("gameFrame").src = game.file;
