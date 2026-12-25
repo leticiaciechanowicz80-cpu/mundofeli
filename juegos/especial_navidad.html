@@ -1,0 +1,827 @@
+<!DOCTYPE html>  
+<html lang="es">  
+<head>  
+    <meta charset="UTF-8">  
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">  
+    <title>Especial de Navidad SVG</title>  
+    <script src="https://cdn.tailwindcss.com"></script>  
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>  
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">  
+    <style>  
+        body {  
+            font-family: 'Fredoka', sans-serif;  
+            touch-action: none;  
+            user-select: none;  
+            -webkit-user-select: none;  
+        }  
+        .drag-item {  
+            cursor: grab;  
+        }  
+        .drag-item:active {  
+            cursor: grabbing;  
+        }  
+        .placed-item {  
+            cursor: default;  
+        }  
+        @keyframes festiveBounce {  
+            0%, 100% { transform: translateY(0px) scale(1); }  
+            50% { transform: translateY(-5px) scale(1.02); }  
+        }  
+        .festive-win {  
+            animation: festiveBounce 0.75s ease-in-out infinite;  
+        }  
+    </style>  
+</head>  
+<body class="bg-red-50 min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">  
+  
+    <!-- Tarjeta Principal Navideña -->  
+    <div id="main-card" class="bg-white border-4 border-red-500 rounded-3xl shadow-xl max-w-md w-full p-3 sm:p-4 flex flex-col items-center relative overflow-hidden">  
+          
+        <!-- Encabezado y Progreso -->  
+        <div class="w-full flex items-center justify-between px-1 mb-1.5">  
+            <div>  
+                <h1 id="lvl-title" class="text-base sm:text-lg font-bold text-red-600 leading-tight">🎄 Árbol de Números</h1>  
+                <p id="lvl-sub" class="text-[11px] text-slate-500 font-medium">Cuenta los adornos de cada esfera</p>  
+            </div>  
+            <div class="flex items-center gap-1.5 shrink-0">  
+                <span id="progress-badge" class="text-xs font-bold px-3 py-1 rounded-full bg-red-100 text-red-700 whitespace-nowrap">  
+                    0 / 10  
+                </span>  
+                <button onclick="resetLevel()" class="text-xs font-bold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-95 px-2.5 py-1 rounded-full shadow-sm transition" title="Reiniciar">  
+                    🔄  
+                </button>  
+            </div>  
+        </div>  
+  
+        <!-- Selector de los 7 Juegos Navideños -->  
+        <div class="grid grid-cols-7 gap-1 bg-slate-100 p-1 rounded-2xl w-full mb-2">  
+            <button onclick="loadLevel('countTree')" data-lvl="countTree" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold bg-white shadow text-red-600 ring-2 ring-red-400 transition flex flex-col items-center">  
+                <span class="text-sm">🔢</span> Contar  
+            </button>  
+            <button onclick="loadLevel('snowmanFace')" data-lvl="snowmanFace" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">⛄</span> Nieve  
+            </button>  
+            <button onclick="loadLevel('santaFace')" data-lvl="santaFace" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🎅</span> Cara  
+            </button>  
+            <button onclick="loadLevel('decorateTree')" data-lvl="decorateTree" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🎄</span> Árbol  
+            </button>  
+            <button onclick="loadLevel('mrsClaus')" data-lvl="mrsClaus" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🤶</span> Mamá N.  
+            </button>  
+            <button onclick="loadLevel('village')" data-lvl="village" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🏘️</span> Aldea  
+            </button>  
+            <button onclick="loadLevel('santaBody')" data-lvl="santaBody" class="lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center">  
+                <span class="text-sm">🎁</span> Papá N.  
+            </button>  
+        </div>  
+  
+        <!-- Lienzo SVG Principal -->  
+        <div class="w-full aspect-[420/560] max-h-[73vh] flex items-center justify-center relative">  
+            <svg id="game-svg" viewBox="0 0 420 560" class="w-full h-full overflow-visible" xmlns="http://www.w3.org/2000/svg">  
+                <defs>  
+                    <filter id="dropShadow" x="-25%" y="-25%" width="150%" height="150%">  
+                        <feDropShadow dx="0" dy="3" stdDeviation="2.5" flood-color="#000000" flood-opacity="0.24"/>  
+                    </filter>  
+                    <radialGradient id="goldStar" cx="40%" cy="35%" r="70%">  
+                        <stop offset="0%" stop-color="#fef08a"/>  
+                        <stop offset="60%" stop-color="#facc15"/>  
+                        <stop offset="100%" stop-color="#ca8a04"/>  
+                    </radialGradient>  
+                </defs>  
+  
+                <!-- Capa 1: Escenario base y siluetas objetivo -->  
+                <g id="scene-layer"></g>  
+  
+                <!-- Capa 2: Piezas encajadas -->  
+                <g id="placed-layer"></g>  
+  
+                <!-- Capa 3: Línea de corte con tijera (cuando aplica) -->  
+                <g id="cut-line-layer"></g>  
+  
+                <!-- Capa 4: Piezas arrastrables -->  
+                <g id="drag-layer"></g>  
+            </svg>  
+        </div>  
+  
+        <!-- Banner de Victoria Navideña -->  
+        <div id="win-banner" class="hidden absolute inset-x-3 bottom-3 bg-white/95 backdrop-blur border-2 border-emerald-500 p-3.5 rounded-2xl shadow-2xl flex items-center justify-between z-20">  
+            <div>  
+                <h2 class="text-base font-bold text-emerald-700">🎄 ¡Feliz Navidad! ¡Completado!</h2>  
+                <p class="text-xs text-slate-600">¡Quedó hermoso! Probá el siguiente juego.</p>  
+            </div>  
+            <button onclick="nextLevel()" class="bg-red-500 hover:bg-red-600 active:scale-95 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow transition">  
+                Siguiente ➡️  
+            </button>  
+        </div>  
+    </div>  
+  
+    <script>  
+        const svg = document.getElementById('game-svg');  
+        const sceneLayer = document.getElementById('scene-layer');  
+        const placedLayer = document.getElementById('placed-layer');  
+        const cutLineLayer = document.getElementById('cut-line-layer');  
+        const dragLayer = document.getElementById('drag-layer');  
+  
+        const levelKeys = ['countTree', 'snowmanFace', 'santaFace', 'decorateTree', 'mrsClaus', 'village', 'santaBody'];  
+        let currentKey = 'countTree';  
+        let targets = [];  
+        let placedCount = 0;  
+        let selectedItem = null;  
+        let offset = { x: 0, y: 0 };  
+        let audioReady = false;  
+  
+        async function initAudio() {  
+            if (!audioReady && typeof Tone !== 'undefined') {  
+                await Tone.start();  
+                audioReady = true;  
+            }  
+        }  
+  
+        function playBellPop() {  
+            if (!audioReady) return;  
+            const synth = new Tone.Synth({  
+                oscillator: { type: 'sine' },  
+                envelope: { attack: 0.01, decay: 0.14, sustain: 0, release: 0.12 }  
+            }).toDestination();  
+            synth.triggerAttackRelease('G5', '16n');  
+            setTimeout(() => synth.triggerAttackRelease('C6', '16n'), 60);  
+        }  
+  
+        // Melodía corta de Jingle Bells al completar  
+        function playJingleWin() {  
+            if (!audioReady) return;  
+            const synth = new Tone.PolySynth(Tone.Synth).toDestination();  
+            const now = Tone.now();  
+            synth.triggerAttackRelease('E5', '8n', now);  
+            synth.triggerAttackRelease('E5', '8n', now + 0.14);  
+            synth.triggerAttackRelease('E5', '4n', now + 0.28);  
+            synth.triggerAttackRelease('G5', '4n', now + 0.48);  
+        }  
+  
+        function drawCutLine(y) {  
+            cutLineLayer.innerHTML = `  
+                <line x1="34" y1="${y}" x2="412" y2="${y}" stroke="#475569" stroke-width="2" stroke-dasharray="6 4"/>  
+                <g transform="translate(6, ${y - 11}) scale(0.72)">  
+                    <circle cx="10" cy="10" r="6" fill="none" stroke="#ef4444" stroke-width="3"/>  
+                    <circle cx="10" cy="24" r="6" fill="none" stroke="#ef4444" stroke-width="3"/>  
+                    <line x1="15" y1="12" x2="34" y2="23" stroke="#475569" stroke-width="3" stroke-linecap="round"/>  
+                    <line x1="15" y1="22" x2="34" y2="11" stroke="#475569" stroke-width="3" stroke-linecap="round"/>  
+                </g>  
+            `;  
+        }  
+  
+        // Helper para dibujar el árbol de pino frondoso  
+        function drawPineTreeSVG(cx, topY, scale = 1) {  
+            return `  
+                <g transform="translate(${cx}, ${topY}) scale(${scale})">  
+                    <!-- Tronco / Maceta -->  
+                    <polygon points="-32,265 32,265 24,305 -24,305" fill="#92400e" stroke="#451a03" stroke-width="3" stroke-linejoin="round"/>  
+                    <!-- Capas de pino verde -->  
+                    <path d="M 0 15 C 25 45, 58 65, 68 78 C 52 84, 38 82, 28 78 C 55 105, 88 122, 102 138 C 82 146, 62 144, 48 138 C 85 168, 122 188, 138 205 C 112 215, 85 212, 68 205 C 108 235, 145 252, 162 268 C 115 282, 55 280, 0 272 C -55 280, -115 282, -162 268 C -145 252, -108 235, -68 205 C -85 212, -112 215, -138 205 C -122 188, -85 168, -48 138 C -62 144, -82 146, -102 138 C -88 122, -55 105, -28 78 C -38 82, -52 84, -68 78 C -58 65, -25 45, 0 15 Z"  
+                          fill="#16a34a" stroke="#14532d" stroke-width="3.5" stroke-linejoin="round"/>  
+                    <!-- Lucecitas cálidas -->  
+                    <g fill="#fef08a">  
+                        <circle cx="-35" cy="70" r="4"/><circle cx="35" cy="70" r="4"/>  
+                        <circle cx="-65" cy="130" r="4.5"/><circle cx="65" cy="130" r="4.5"/>  
+                        <circle cx="-95" cy="195" r="4.5"/><circle cx="95" cy="195" r="4.5"/>  
+                        <circle cx="-125" cy="255" r="5"/><circle cx="125" cy="255" r="5"/>  
+                    </g>  
+                    <!-- Estrella dorada en la punta -->  
+                    <polygon points="0,-16 8,-2 24,0 12,11 15,26 0,18 -15,26 -12,11 -24,0 -8,-2"  
+                             fill="url(#goldStar)" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>  
+                </g>  
+            `;  
+        }  
+  
+        // ==================== CARGA DE NIVELES ====================  
+        function loadLevel(key) {  
+            currentKey = key;  
+            targets = [];  
+            placedCount = 0;  
+            sceneLayer.innerHTML = '';  
+            placedLayer.innerHTML = '';  
+            cutLineLayer.innerHTML = '';  
+            dragLayer.innerHTML = '';  
+            document.getElementById('win-banner').classList.add('hidden');  
+            placedLayer.classList.remove('festive-win');  
+  
+            document.querySelectorAll('.lvl-btn').forEach(btn => {  
+                if (btn.getAttribute('data-lvl') === key) {  
+                    btn.className = 'lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold bg-white shadow text-red-600 ring-2 ring-red-400 transition flex flex-col items-center';  
+                } else {  
+                    btn.className = 'lvl-btn py-1 px-0.5 rounded-xl text-[9px] font-bold text-slate-600 hover:bg-white/60 transition flex flex-col items-center';  
+                }  
+            });  
+  
+            if (key === 'countTree') buildCountTree();  
+            else if (key === 'snowmanFace') buildSnowmanFace();  
+            else if (key === 'santaFace') buildSantaFace();  
+            else if (key === 'decorateTree') buildDecorateTree();  
+            else if (key === 'mrsClaus') buildMrsClaus();  
+            else if (key === 'village') buildVillage();  
+            else if (key === 'santaBody') buildSantaBody();  
+  
+            updateBadge();  
+        }  
+  
+        // ==================== 1. ÁRBOL DE CONTEO (0 AL 9) ====================  
+        function buildCountTree() {  
+            document.getElementById('lvl-title').textContent = '🔢 Árbol de Conteo (0 al 9)';  
+            document.getElementById('lvl-sub').textContent = 'Cuenta los dibujitos de cada esfera';  
+            drawCutLine(356);  
+  
+            sceneLayer.innerHTML = `  
+                ${drawPineTreeSVG(210, 32, 1.02)}  
+                <!-- Moño rojo en la maceta -->  
+                <g transform="translate(210, 315)" stroke="#7f1d1d" stroke-width="2">  
+                    <path d="M -3 -2 L -20 -12 C -24 -4, -24 4, -20 12 L -3 2 Z" fill="#ef4444"/>  
+                    <path d="M 3 -2 L 20 -12 C 24 -4, 24 4, 20 12 L 3 2 Z" fill="#ef4444"/>  
+                    <circle cx="0" cy="0" r="5" fill="#facc15"/>  
+                </g>  
+            `;  
+  
+            // Pirámide de números 0 al 9 en el árbol  
+            const treeSpots = [  
+                { num: 0, x: 210, y: 98 },  
+                { num: 1, x: 174, y: 152 }, { num: 2, x: 246, y: 152 },  
+                { num: 3, x: 138, y: 208 }, { num: 4, x: 210, y: 208 }, { num: 5, x: 282, y: 208 },  
+                { num: 6, x: 102, y: 266 }, { num: 7, x: 174, y: 266 }, { num: 8, x: 246, y: 266 }, { num: 9, x: 318, y: 266 }  
+            ];  
+  
+            treeSpots.forEach(s => {  
+                targets.push({ id: String(s.num), x: s.x, y: s.y, scale: 0.78, occupied: false });  
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');  
+                g.setAttribute('transform', `translate(${s.x}, ${s.y})`);  
+                g.innerHTML = `  
+                    <rect x="-5" y="-31" width="10" height="6" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="1.5"/>  
+                    <circle cx="0" cy="0" r="26" fill="#ffffff" stroke="#dc2626" stroke-width="3"/>  
+                    <text x="0" y="9" text-anchor="middle" fill="#1e293b" font-size="24" font-weight="700">${s.num}</text>  
+                `;  
+                sceneLayer.appendChild(g);  
+            });  
+  
+            // 10 Esferas de colores con la cantidad exacta de adornitos (0 a 9)  
+            const balls = [  
+                { num: 0, bg: '#ef4444', stroke: '#991b1b', content: `<ellipse cx="-10" cy="-10" rx="6" ry="3" fill="#fff" opacity="0.6" transform="rotate(-35 -10 -10)"/>` },  
+                { num: 1, bg: '#facc15', stroke: '#a16207', content: `<polygon points="0,-14 4,-4 14,-3 6,4 8,14 0,8 -8,14 -6,4 -14,-3 -4,-4" fill="#fef08a" stroke="#854d0e" stroke-width="1.5"/>` },  
+                { num: 2, bg: '#3b82f6', stroke: '#1e3a8a', content: `  
+                    <g transform="translate(-11,0)"><circle cx="0" cy="-7" r="5" fill="#b45309"/><rect x="-6" y="-2" width="12" height="12" rx="3" fill="#b45309"/><circle cx="-2" cy="-8" r="1" fill="#fff"/><circle cx="2" cy="-8" r="1" fill="#fff"/></g>  
+                    <g transform="translate(11,0)"><circle cx="0" cy="-7" r="5" fill="#b45309"/><rect x="-6" y="-2" width="12" height="12" rx="3" fill="#b45309"/><circle cx="-2" cy="-8" r="1" fill="#fff"/><circle cx="2" cy="-8" r="1" fill="#fff"/></g>  
+                `},  
+                { num: 3, bg: '#f472b6', stroke: '#be185d', content: `  
+                    <g stroke="#ffffff" stroke-width="2.5" stroke-linecap="round">  
+                        <path d="M 0 -17 V -5 M -6 -11 H 6"/><path d="M -11 2 V 14 M -17 8 H -5"/><path d="M 11 2 V 14 M 5 8 H 17"/>  
+                    </g>  
+                `},  
+                { num: 4, bg: '#22c55e', stroke: '#14532d', content: `  
+                    <g stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round">  
+                        <path d="M -12 -4 V -12 A 4 4 0 0 1 -4 -12"/><path d="M 6 -4 V -12 A 4 4 0 0 1 14 -12"/>  
+                        <path d="M -12 14 V 6 A 4 4 0 0 1 -4 6"/><path d="M 6 14 V 6 A 4 4 0 0 1 14 6"/>  
+                    </g>  
+                    <g stroke="#ef4444" stroke-width="2" stroke-dasharray="2 2" fill="none">  
+                        <path d="M -12 -4 V -12 A 4 4 0 0 1 -4 -12"/><path d="M 6 -4 V -12 A 4 4 0 0 1 14 -12"/>  
+                        <path d="M -12 14 V 6 A 4 4 0 0 1 -4 6"/><path d="M 6 14 V 6 A 4 4 0 0 1 14 6"/>  
+                    </g>  
+                `},  
+                { num: 5, bg: '#a855f7', stroke: '#581c87', content: `  
+                    <g fill="#facc15" stroke="#854d0e" stroke-width="1">  
+                        <rect x="-15" y="-14" width="10" height="9"/><rect x="5" y="-14" width="10" height="9"/>  
+                        <rect x="-5" y="-3" width="10" height="9"/>  
+                        <rect x="-15" y="8" width="10" height="9"/><rect x="5" y="8" width="10" height="9"/>  
+                    </g>  
+                `},  
+                { num: 6, bg: '#fb923c', stroke: '#9a3412', content: [[-12,-10],[0,-12],[12,-10],[-12,6],[0,8],[12,6]].map(([cx,cy]) => `  
+                    <g transform="translate(${cx},${cy})"><polygon points="-5,2 0,-6 5,2" fill="#dc2626"/><rect x="-6" y="1" width="12" height="3" rx="1.5" fill="#fff"/></g>  
+                `).join('') },  
+                { num: 7, bg: '#38bdf8', stroke: '#0369a1', content: [[-11,-12],[11,-12],[-14,0],[0,0],[14,0],[-10,12],[10,12]].map(([cx,cy]) => `  
+                    <g transform="translate(${cx},${cy})"><ellipse cx="-3" cy="0" rx="4" ry="2" fill="#15803d"/><ellipse cx="3" cy="0" rx="4" ry="2" fill="#15803d"/><circle cx="0" cy="1" r="2" fill="#dc2626"/></g>  
+                `).join('') },  
+                { num: 8, bg: '#dc2626', stroke: '#7f1d1d', content: [[-13,-10],[-4,-10],[4,-10],[13,-10],[-13,7],[-4,7],[4,7],[13,7]].map(([cx,cy]) => `  
+                    <g transform="translate(${cx},${cy})"><circle cx="0" cy="3" r="4" fill="#fff"/><circle cx="0" cy="-3" r="3" fill="#fff"/><rect x="-3" y="-7" width="6" height="2" fill="#09090b"/></g>  
+                `).join('') },  
+                { num: 9, bg: '#ec4899', stroke: '#831843', content: [[-12,-11],[0,-11],[12,-11],[-12,1],[0,1],[12,1],[-12,13],[0,13],[12,13]].map(([cx,cy]) => `  
+                    <path transform="translate(${cx},${cy})" d="M -4 3 L -2 -4 L 2 -4 L 4 3 Z" fill="#facc15" stroke="#854d0e" stroke-width="1"/>  
+                `).join('') }  
+            ];  
+  
+            // Mezclar esferas en 2 filas x 5 columnas en la bandeja inferior  
+            const shuffled = [...balls].sort(() => Math.random() - 0.5);  
+            shuffled.forEach((b, idx) => {  
+                const row = Math.floor(idx / 5);  
+                const col = idx % 5;  
+                const hx = 46 + col * 82;  
+                const hy = 412 + row * 94;  
+  
+                const g = createDragItem(String(b.num), hx, hy, 1, `  
+                    <circle cx="0" cy="0" r="35" fill="#ffffff" stroke="#475569" stroke-width="2" stroke-dasharray="4 3"/>  
+                    <rect x="-6" y="-36" width="12" height="7" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="1.5"/>  
+                    <circle cx="0" cy="0" r="30" fill="${b.bg}" stroke="${b.stroke}" stroke-width="2.5"/>  
+                    ${b.content}  
+                `);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== 2. CARA DEL MUÑECO DE NIEVE ====================  
+        function buildSnowmanFace() {  
+            document.getElementById('lvl-title').textContent = '⛄ Muñeco de Nieve';  
+            document.getElementById('lvl-sub').textContent = 'Arma su carita feliz en el invierno';  
+            drawCutLine(352);  
+  
+            sceneLayer.innerHTML = `  
+                <rect x="4" y="4" width="412" height="338" rx="22" fill="#e0f2fe"/>  
+                <!-- Copos de nieve y pinitos -->  
+                <g stroke="#38bdf8" stroke-width="3" stroke-linecap="round">  
+                    <path d="M 48 110 V 146 M 30 128 H 66 M 35 115 L 61 141 M 61 115 L 35 141"/>  
+                    <path d="M 372 110 V 146 M 354 128 H 390 M 359 115 L 385 141 M 385 115 L 359 141"/>  
+                </g>  
+                <polygon points="36,245 12,315 60,315" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>  
+                <polygon points="384,245 360,315 408,315" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/>  
+                <path d="M 4 312 Q 210 296 416 312 L 416 342 L 4 342 Z" fill="#ffffff"/>  
+  
+                <!-- Brazos de ramitas -->  
+                <path d="M 108 265 L 55 225 M 74 239 L 62 215 M 82 245 L 52 248" stroke="#78350f" stroke-width="9" stroke-linecap="round"/>  
+                <path d="M 312 265 L 365 225 M 346 239 L 358 215 M 338 245 L 368 248" stroke="#78350f" stroke-width="9" stroke-linecap="round"/>  
+  
+                <!-- Cuerpo y Cabeza de nieve -->  
+                <ellipse cx="210" cy="305" rx="125" ry="72" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>  
+                <circle cx="210" cy="312" r="14" fill="#b45309" stroke="#451a03" stroke-width="2.5"/>  
+                <circle cx="206" cy="308" r="2" fill="#451a03"/><circle cx="214" cy="308" r="2" fill="#451a03"/>  
+                <circle cx="206" cy="316" r="2" fill="#451a03"/><circle cx="214" cy="316" r="2" fill="#451a03"/>  
+  
+                <ellipse cx="210" cy="175" rx="102" ry="86" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>  
+  
+                <!-- Bufanda roja a rayas -->  
+                <path d="M 116 234 Q 210 258 304 234 L 298 264 Q 210 286 122 264 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="3"/>  
+                <rect x="236" y="252" width="44" height="62" rx="6" fill="#ef4444" stroke="#7f1d1d" stroke-width="3" transform="rotate(-6 258 283)"/>  
+  
+                <!-- Gorro tejido verde con pompón amarillo -->  
+                <circle cx="268" cy="76" r="24" fill="#facc15" stroke="#854d0e" stroke-width="3"/>  
+                <path d="M 105 152 C 102 82, 318 82, 315 152 Z" fill="#16a34a" stroke="#14532d" stroke-width="3.5"/>  
+                <path d="M 98 152 C 115 112, 305 112, 322 152 L 312 174 C 285 138, 135 138, 108 174 Z" fill="#84cc16" stroke="#14532d" stroke-width="3.5"/>  
+            `;  
+  
+            // 7 Piezas de la cara del muñeco (2 ojos, 2 cejas, zanahoria, 2 mejillas y boca = 8)  
+            const parts = [  
+                { id: 'eye', tx: 175, ty: 162, hx: 82, hy: 405, svg: `<circle cx="0" cy="0" r="22" fill="#fff" stroke="#1e293b" stroke-width="2.5"/><circle cx="0" cy="0" r="14" fill="#2563eb"/><circle cx="0" cy="0" r="8" fill="#09090b"/><circle cx="-5" cy="-5" r="4.5" fill="#fff"/>` },  
+                { id: 'eye', tx: 245, ty: 162, hx: 162, hy: 405, svg: `<circle cx="0" cy="0" r="22" fill="#fff" stroke="#1e293b" stroke-width="2.5"/><circle cx="0" cy="0" r="14" fill="#2563eb"/><circle cx="0" cy="0" r="8" fill="#09090b"/><circle cx="-5" cy="-5" r="4.5" fill="#fff"/>` },  
+                { id: 'brow', tx: 175, ty: 130, hx: 252, hy: 402, svg: `<path d="M -20 4 Q 0 -10 20 4" fill="none" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>` },  
+                { id: 'brow', tx: 245, ty: 130, hx: 342, hy: 402, svg: `<path d="M -20 4 Q 0 -10 20 4" fill="none" stroke="#78350f" stroke-width="8" stroke-linecap="round"/>` },  
+                { id: 'cheek', tx: 146, ty: 196, hx: 52, hy: 492, svg: `<circle cx="0" cy="0" r="18" fill="#fda4af" stroke="#fb7185" stroke-width="2"/><circle cx="-6" cy="-6" r="4" fill="#fff" opacity="0.7"/>` },  
+                { id: 'nose', tx: 196, ty: 192, hx: 135, hy: 492, svg: `<path d="M 22 -11 C 32 -11, 32 11, 22 11 L -32 3 C -36 1, -36 -1, -32 -3 Z" fill="#f97316" stroke="#9a3412" stroke-width="2.5"/>` },  
+                { id: 'mouth', tx: 210, ty: 222, hx: 248, hy: 492, svg: `<path d="M -34 -10 Q 0 2 34 -10 C 32 18, -32 18, -34 -10 Z" fill="#881337" stroke="#1e293b" stroke-width="2.5"/><path d="M -16 10 Q 0 2 16 10 Q 0 17 -16 10 Z" fill="#fb7185"/>` },  
+                { id: 'cheek', tx: 274, ty: 196, hx: 358, hy: 492, svg: `<circle cx="0" cy="0" r="18" fill="#fda4af" stroke="#fb7185" stroke-width="2"/><circle cx="-6" cy="-6" r="4" fill="#fff" opacity="0.7"/>` }  
+            ];  
+  
+            parts.forEach(p => {  
+                targets.push({ id: p.id, x: p.tx, y: p.ty, scale: 1, occupied: false });  
+                const g = createDragItem(p.id, p.hx, p.hy, 1, p.svg);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== 3. CARA DE PAPÁ NOEL ====================  
+        function buildSantaFace() {  
+            document.getElementById('lvl-title').textContent = '🎅 Cara de Papá Noel';  
+            document.getElementById('lvl-sub').textContent = 'Coloca sus ojitos, nariz, mejillas y bigote';  
+            drawCutLine(354);  
+  
+            sceneLayer.innerHTML = `  
+                <rect x="8" y="6" width="404" height="336" rx="22" fill="#fefce8" stroke="#facc15" stroke-width="3"/>  
+                <!-- Orejas -->  
+                <circle cx="88" cy="186" r="22" fill="#fed7aa" stroke="#1e293b" stroke-width="3"/>  
+                <circle cx="332" cy="186" r="22" fill="#fed7aa" stroke="#1e293b" stroke-width="3"/>  
+                <!-- Gran Barba Blanca -->  
+                <path d="M 96 175 C 72 215, 92 265, 132 278 C 145 318, 195 335, 210 335 C 225 335, 275 318, 288 278 C 328 265, 348 215, 324 175 Z"  
+                      fill="#ffffff" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round"/>  
+                <!-- Rostro piel -->  
+                <ellipse cx="210" cy="175" rx="108" ry="72" fill="#fed7aa" stroke="#1e293b" stroke-width="3"/>  
+                <!-- Gorro Rojo con Pompón -->  
+                <path d="M 102 128 C 115 48, 295 48, 338 138 L 308 152 C 285 115, 135 115, 102 128 Z" fill="#ef4444" stroke="#1e293b" stroke-width="3.5"/>  
+                <circle cx="338" cy="148" r="26" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>  
+                <path d="M 94 134 C 94 112, 316 112, 316 134 C 316 154, 295 156, 282 148 C 245 140, 175 140, 138 148 C 125 156, 94 154, 94 134 Z"  
+                      fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>  
+  
+                <!-- Siluetas punteadas en el rostro -->  
+                <circle cx="174" cy="166" r="25" fill="#fff7ed" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>  
+                <circle cx="246" cy="166" r="25" fill="#fff7ed" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>  
+                <ellipse cx="144" cy="204" rx="22" ry="15" fill="#fff7ed" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>  
+                <ellipse cx="276" cy="204" rx="22" ry="15" fill="#fff7ed" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>  
+                <ellipse cx="210" cy="204" rx="26" ry="18" fill="#fff7ed" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>  
+                <path d="M 210 218 C 185 204, 145 215, 135 232 C 155 246, 195 244, 210 228 C 225 244, 265 246, 285 232 C 275 215, 235 204, 210 218 Z"  
+                      fill="#f8fafc" stroke="#1e293b" stroke-width="2" stroke-dasharray="4 3"/>  
+            `;  
+  
+            const items = [  
+                { id: 'mustache', tx: 210, ty: 226, hx: 112, hy: 405, svg: `<path d="M 0 -8 C -25 -22, -65 -11, -75 6 C -55 20, -15 18, 0 2 C 15 18, 55 20, 75 6 C 65 -11, 25 -22, 0 -8 Z" fill="#ffffff" stroke="#1e293b" stroke-width="3" stroke-linejoin="round"/>` },  
+                { id: 'eye', tx: 174, ty: 166, hx: 265, hy: 405, svg: `<circle cx="0" cy="0" r="24" fill="#ffffff" stroke="#1e293b" stroke-width="3"/><circle cx="2" cy="2" r="14" fill="#09090b"/><circle cx="-4" cy="-4" r="5" fill="#ffffff"/>` },  
+                { id: 'eye', tx: 246, ty: 166, hx: 345, hy: 405, svg: `<circle cx="0" cy="0" r="24" fill="#ffffff" stroke="#1e293b" stroke-width="3"/><circle cx="-2" cy="2" r="14" fill="#09090b"/><circle cx="-6" cy="-4" r="5" fill="#ffffff"/>` },  
+                { id: 'nose', tx: 210, ty: 204, hx: 112, hy: 495, svg: `<ellipse cx="0" cy="0" rx="25" ry="17" fill="#fdba74" stroke="#9a3412" stroke-width="2.5"/>` },  
+                { id: 'cheek', tx: 144, ty: 204, hx: 265, hy: 495, svg: `<ellipse cx="0" cy="0" rx="21" ry="14" fill="#f472b6"/>` },  
+                { id: 'cheek', tx: 276, ty: 204, hx: 345, hy: 495, svg: `<ellipse cx="0" cy="0" rx="21" ry="14" fill="#f472b6"/>` }  
+            ];  
+  
+            items.forEach(p => {  
+                targets.push({ id: p.id, x: p.tx, y: p.ty, scale: 1, occupied: false });  
+                const g = createDragItem(p.id, p.hx, p.hy, 1, p.svg);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== 4. DECORAR EL ARBOLITO (10 ADORNOS) ====================  
+        function buildDecorateTree() {  
+            document.getElementById('lvl-title').textContent = '🎄 Decora el Arbolito';  
+            document.getElementById('lvl-sub').textContent = 'Ubica cada adorno navideño en su silueta';  
+  
+            sceneLayer.innerHTML = `  
+                ${drawPineTreeSVG(210, 72, 1.48)}  
+                <!-- Moño rojo arriba -->  
+                <g transform="translate(210, 74)" stroke="#7f1d1d" stroke-width="2.5">  
+                    <path d="M -4 -3 L -34 -18 C -42 -6, -42 6, -34 18 L -4 3 Z" fill="#ef4444"/>  
+                    <path d="M 4 -3 L 34 -18 C 42 -6, 42 6, 34 18 L 4 3 Z" fill="#ef4444"/>  
+                    <rect x="-7" y="-8" width="14" height="16" rx="4" fill="#facc15"/>  
+                </g>  
+            `;  
+  
+            // 10 Adornos alrededor del árbol (5 a la izquierda, 5 a la derecha) y sus siluetas blancas adentro  
+            const ornaments = [  
+                { id: 'star', tx: 210, ty: 138, hx: 52, hy: 70, svg: `<polygon points="0,-24 7,-8 25,-6 12,6 15,24 0,15 -15,24 -12,6 -25,-6 -7,-8" fill="url(#goldStar)" stroke="#854d0e" stroke-width="2.5" stroke-linejoin="round"/>` },  
+                { id: 'gift', tx: 145, ty: 310, hx: 48, hy: 175, svg: `<rect x="-22" y="-14" width="44" height="34" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="2.5"/><rect x="-25" y="-20" width="50" height="9" rx="3" fill="#22c55e" stroke="#14532d" stroke-width="2.5"/><rect x="-5" y="-20" width="10" height="40" fill="#ef4444"/>` },  
+                { id: 'candle', tx: 210, ty: 415, hx: 46, hy: 280, svg: `<rect x="-12" y="-8" width="24" height="32" rx="3" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><path d="M 0 -32 C 8 -20, 8 -12, 0 -10 C -8 -12, -8 -20, 0 -32 Z" fill="#facc15" stroke="#ca8a04" stroke-width="2"/><ellipse cx="-14" cy="22" rx="10" ry="5" fill="#15803d"/><ellipse cx="14" cy="22" rx="10" ry="5" fill="#15803d"/>` },  
+                { id: 'angel', tx: 128, ty: 415, hx: 46, hy: 385, svg: `<ellipse cx="-18" cy="2" rx="12" ry="8" fill="#fff" stroke="#94a3b8" stroke-width="2"/><ellipse cx="18" cy="2" rx="12" ry="8" fill="#fff" stroke="#94a3b8" stroke-width="2"/><polygon points="-12,-2 12,-2 18,24 -18,24" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/><circle cx="0" cy="-12" r="10" fill="#fde0b8" stroke="#291509" stroke-width="2"/><ellipse cx="0" cy="-25" rx="9" ry="3" fill="none" stroke="#facc15" stroke-width="2.5"/>` },  
+                { id: 'bow', tx: 85, ty: 468, hx: 48, hy: 492, svg: `<path d="M -3 -2 L -22 -14 C -26 -5, -26 5, -22 14 L -3 2 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><path d="M 3 -2 L 22 -14 C 26 -5, 26 5, 22 14 L 3 2 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><circle cx="0" cy="0" r="5" fill="#facc15"/>` },  
+  
+                { id: 'stocking', tx: 252, ty: 222, hx: 368, hy: 70, svg: `<path d="M -8 -22 L 14 -22 L 14 8 C 14 22, -16 26, -22 16 C -26 8, -14 2, -8 4 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><rect x="-11" y="-25" width="28" height="9" rx="4" fill="#ffffff" stroke="#475569" stroke-width="2"/>` },  
+                { id: 'bell', tx: 168, ty: 222, hx: 372, hy: 175, svg: `<path d="M 0 -20 C 16 -20, 18 4, 24 14 L -24 14 C -18 4, -16 -20, 0 -20 Z" fill="url(#goldStar)" stroke="#854d0e" stroke-width="2.5"/><circle cx="0" cy="16" r="5" fill="#ca8a04"/>` },  
+                { id: 'bauble', tx: 210, ty: 325, hx: 372, hy: 280, svg: `<rect x="-6" y="-26" width="12" height="6" rx="2" fill="#facc15" stroke="#854d0e" stroke-width="2"/><circle cx="0" cy="2" r="22" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/><line x1="-20" y1="2" x2="20" y2="2" stroke="#facc15" stroke-width="3"/>` },  
+                { id: 'cane', tx: 274, ty: 310, hx: 372, hy: 385, svg: `<path d="M -4 22 L -4 -8 A 11 11 0 0 1 18 -8 L 18 -2" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/><path d="M -4 22 L -4 -8 A 11 11 0 0 1 18 -8 L 18 -2" fill="none" stroke="#ef4444" stroke-width="11" stroke-dasharray="5 5" stroke-linecap="round"/>` },  
+                { id: 'snowflake', tx: 292, ty: 415, hx: 372, hy: 492, svg: `<g stroke="#38bdf8" stroke-width="5" stroke-linecap="round"><path d="M 0 -22 V 22 M -22 0 H 22 M -15 -15 L 15 15 M 15 -15 L -15 15"/></g>` }  
+            ];  
+  
+            ornaments.forEach(o => {  
+                targets.push({ id: o.id, x: o.tx, y: o.ty, scale: 0.92, occupied: false });  
+                // Silueta blanca en el árbol  
+                const sil = document.createElementNS('http://www.w3.org/2000/svg', 'g');  
+                sil.setAttribute('transform', `translate(${o.tx}, ${o.ty}) scale(0.95)`);  
+                sil.innerHTML = `<circle cx="0" cy="0" r="26" fill="#ffffff" stroke="#14532d" stroke-width="2" stroke-dasharray="4 3"/>`;  
+                sceneLayer.appendChild(sil);  
+  
+                const g = createDragItem(o.id, o.hx, o.hy, 1, o.svg);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== 5. ARMAR A MAMÁ NOEL ====================  
+        function buildMrsClaus() {  
+            document.getElementById('lvl-title').textContent = '🤶 Arma a Mamá Noel';  
+            document.getElementById('lvl-sub').textContent = 'Une su cabeza, gorro, manoplas y botitas';  
+  
+            // Cuerpo central fijo con vestido rojo y delantal blanco  
+            sceneLayer.innerHTML = `  
+                <rect x="6" y="6" width="408" height="548" rx="22" fill="#fff1f2" stroke="#ef4444" stroke-width="3" stroke-dasharray="8 6"/>  
+                <!-- Siluetas guía alrededor del vestido -->  
+                <circle cx="210" cy="148" r="56" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <ellipse cx="105" cy="265" rx="26" ry="32" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <ellipse cx="315" cy="265" rx="26" ry="32" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <rect x="148" y="385" width="46" height="58" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <rect x="226" y="385" width="46" height="58" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+  
+                <!-- Vestido Rojo Central de Mamá Noel -->  
+                <g transform="translate(210, 290)" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round">  
+                    <!-- Mangas -->  
+                    <path d="M -42 -68 L -88 -25 L -68 -8 L -36 -38 Z" fill="#dc2626"/>  
+                    <path d="M 42 -68 L 88 -25 L 68 -8 L 36 -38 Z" fill="#dc2626"/>  
+                    <!-- Falda y torso -->  
+                    <path d="M -44 -72 L 44 -72 L 88 85 Q 0 104 -88 85 Z" fill="#dc2626"/>  
+                    <!-- Volado blanco inferior -->  
+                    <path d="M -90 82 Q -65 98 -45 84 Q -22 98 0 84 Q 22 98 45 84 Q 65 98 90 82 L 84 96 Q 0 112 -84 96 Z" fill="#ffffff"/>  
+                    <!-- Cuellito blanco y botones -->  
+                    <path d="M -38 -74 Q 0 -54 38 -74 Q 25 -84 0 -76 Q -25 -84 -38 -74 Z" fill="#ffffff"/>  
+                    <circle cx="0" cy="-48" r="5" fill="#facc15"/><circle cx="0" cy="-30" r="5" fill="#facc15"/>  
+                    <!-- Delantal blanco con muérdago -->  
+                    <path d="M -34 -8 L 34 -8 L 54 64 Q 0 80 -54 64 Z" fill="#ffffff"/>  
+                    <ellipse cx="-10" cy="35" rx="12" ry="6" fill="#16a34a" transform="rotate(-20 -10 35)"/>  
+                    <ellipse cx="10" cy="35" rx="12" ry="6" fill="#16a34a" transform="rotate(20 10 35)"/>  
+                    <circle cx="0" cy="37" r="4" fill="#ef4444"/>  
+                    <!-- Cinturón negro con hebilla dorada -->  
+                    <rect x="-38" y="-14" width="76" height="14" fill="#1e293b"/>  
+                    <rect x="-13" y="-17" width="26" height="20" rx="4" fill="none" stroke="#facc15" stroke-width="5"/>  
+                </g>  
+            `;  
+  
+            const parts = [  
+                { id: 'head', tx: 210, ty: 152, hx: 325, hy: 85, svg: `  
+                    <circle cx="0" cy="-48" r="24" fill="#e2e8f0" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="0" cy="0" r="48" fill="#fed7aa" stroke="#1e293b" stroke-width="3"/>  
+                    <path d="M -52 5 C -56 -45, 56 -45, 52 5 C 38 -18, 12 -22, 0 -14 C -12 -22, -38 -18, -52 5 Z" fill="#f1f5f9" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="-16" cy="-2" r="5" fill="#09090b"/><circle cx="16" cy="-2" r="5" fill="#09090b"/>  
+                    <circle cx="-18" cy="4" r="13" fill="none" stroke="#78350f" stroke-width="2.5"/>  
+                    <circle cx="18" cy="4" r="13" fill="none" stroke="#78350f" stroke-width="2.5"/>  
+                    <line x1="-5" y1="4" x2="5" y2="4" stroke="#78350f" stroke-width="2.5"/>  
+                    <path d="M -12 20 Q 0 34 12 20 Z" fill="#e11d48" stroke="#1e293b" stroke-width="2"/>  
+                `},  
+                { id: 'hat', tx: 210, ty: 92, hx: 95, hy: 85, svg: `  
+                    <path d="M -52 18 C -42 -36, 42 -36, 52 18 Q 0 4 -52 18 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="-55" cy="22" r="14" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                    <path d="M -3 -4 L -24 -16 C -28 -6, -28 6, -24 16 L -3 4 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>  
+                    <path d="M 3 -4 L 24 -16 C 28 -6, 28 6, 24 16 L 3 4 Z" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>  
+                    <circle cx="0" cy="0" r="6" fill="#facc15"/>  
+                `},  
+                { id: 'mittenL', tx: 112, ty: 268, hx: 52, hy: 225, svg: `  
+                    <path d="M -16 14 L -16 -10 C -16 -24, 14 -24, 14 -10 L 14 -4 C 24 -6, 26 6, 14 10 L 14 14 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>  
+                    <rect x="-19" y="10" width="36" height="12" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `},  
+                { id: 'mittenR', tx: 308, ty: 268, hx: 368, hy: 225, svg: `  
+                    <path d="M 16 14 L 16 -10 C 16 -24, -14 -24, -14 -10 L -14 -4 C -24 -6, -26 6, -14 10 L -14 14 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>  
+                    <rect x="-17" y="10" width="36" height="12" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `},  
+                { id: 'bootL', tx: 170, ty: 414, hx: 75, hy: 495, svg: `  
+                    <path d="M -14 -22 L 16 -22 L 16 24 L -24 24 C -28 12, -18 8, -14 8 Z" fill="#1e293b" stroke="#09090b" stroke-width="3"/>  
+                    <rect x="-17" y="-26" width="36" height="13" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="0" cy="-12" r="5" fill="#ef4444"/>  
+                `},  
+                { id: 'bootR', tx: 250, ty: 414, hx: 345, hy: 495, svg: `  
+                    <path d="M 14 -22 L -16 -22 L -16 24 L 24 24 C 28 12, 18 8, 14 8 Z" fill="#1e293b" stroke="#09090b" stroke-width="3"/>  
+                    <rect x="-19" y="-26" width="36" height="13" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="0" cy="-12" r="5" fill="#ef4444"/>  
+                `}  
+            ];  
+  
+            parts.forEach(p => {  
+                targets.push({ id: p.id, x: p.tx, y: p.ty, scale: 1, occupied: false });  
+                const g = createDragItem(p.id, p.hx, p.hy, 0.85, p.svg);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== 6. ALDEA NAVIDEÑA (SOMBRAS) ====================  
+        function buildVillage() {  
+            document.getElementById('lvl-title').textContent = '🏘️ Aldea Navideña';  
+            document.getElementById('lvl-sub').textContent = 'Coloca cada personaje en su sombra';  
+            drawCutLine(352);  
+  
+            sceneLayer.innerHTML = `  
+                <!-- Cielo nocturno y nieve -->  
+                <rect x="6" y="6" width="408" height="334" rx="22" fill="#0284c7"/>  
+                <path d="M 6 195 Q 210 175 414 195 L 414 340 L 6 340 Z" fill="#eff6ff"/>  
+                <!-- Casitas iluminadas atrás -->  
+                <g stroke="#78350f" stroke-width="2">  
+                    <rect x="35" y="135" width="75" height="60" fill="#fb923c"/>  
+                    <polygon points="28,135 72,98 117,135" fill="#dc2626"/>  
+                    <rect x="52" y="152" width="16" height="16" fill="#fef08a"/>  
+  
+                    <rect x="315" y="135" width="75" height="60" fill="#facc15"/>  
+                    <polygon points="308,135 352,98 397,135" fill="#dc2626"/>  
+                    <rect x="344" y="152" width="16" height="16" fill="#fef08a"/>  
+                </g>  
+                <!-- Árbol central de la plaza -->  
+                ${drawPineTreeSVG(210, 82, 0.55)}  
+            `;  
+  
+            const chars = [  
+                { id: 'santa', tx: 105, ty: 175, hx: 48, hy: 445, sil: `<circle cx="0" cy="12" r="32"/><circle cx="0" cy="-24" r="20"/>`, svg: `  
+                    <circle cx="-24" cy="18" r="20" fill="#b91c1c" stroke="#1e293b" stroke-width="2.5"/>  
+                    <rect x="-22" y="-4" width="44" height="44" rx="14" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>  
+                    <rect x="-22" y="18" width="44" height="8" fill="#1e293b"/><rect x="-7" y="16" width="14" height="12" fill="none" stroke="#facc15" stroke-width="3"/>  
+                    <circle cx="0" cy="-24" r="19" fill="#fed7aa" stroke="#1e293b" stroke-width="2.5"/>  
+                    <path d="M -20 -16 C -22 8, 22 8, 20 -16 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>  
+                    <path d="M -18 -32 C -12 -52, 18 -52, 22 -32 Z" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>  
+                `},  
+                { id: 'reindeer', tx: 315, ty: 175, hx: 130, hy: 445, sil: `<ellipse cx="0" cy="14" rx="22" ry="18"/><circle cx="-8" cy="-18" r="18"/>`, svg: `  
+                    <rect x="-14" y="18" width="8" height="22" fill="#92400e" stroke="#1e293b" stroke-width="2"/>  
+                    <rect x="8" y="18" width="8" height="22" fill="#92400e" stroke="#1e293b" stroke-width="2"/>  
+                    <ellipse cx="4" cy="12" rx="22" ry="15" fill="#b45309" stroke="#1e293b" stroke-width="2.5"/>  
+                    <circle cx="-12" cy="-14" r="17" fill="#b45309" stroke="#1e293b" stroke-width="2.5"/>  
+                    <path d="M -20 -28 L -28 -44 M -6 -28 L 2 -44" stroke="#451a03" stroke-width="3.5" stroke-linecap="round"/>  
+                    <circle cx="-18" cy="-16" r="3" fill="#09090b"/><circle cx="-6" cy="-16" r="3" fill="#09090b"/>  
+                    <circle cx="-12" cy="-8" r="5.5" fill="#ef4444"/>  
+                `},  
+                { id: 'snowman', tx: 78, ty: 282, hx: 212, hy: 445, sil: `<circle cx="0" cy="18" r="28"/><circle cx="0" cy="-16" r="20"/>`, svg: `  
+                    <circle cx="0" cy="18" r="27" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>  
+                    <circle cx="0" cy="-16" r="19" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>  
+                    <rect x="-16" y="-44" width="32" height="14" fill="#1e293b"/><rect x="-22" y="-32" width="44" height="5" fill="#1e293b"/>  
+                    <rect x="-16" y="0" width="32" height="8" rx="3" fill="#ef4444"/>  
+                    <polygon points="0,-16 16,-12 0,-10" fill="#f97316"/>  
+                `},  
+                { id: 'elf', tx: 210, ty: 282, hx: 294, hy: 445, sil: `<rect x="-18" y="-12" width="36" height="52" rx="14"/><circle cx="0" cy="-24" r="18"/>`, svg: `  
+                    <rect x="-16" y="-8" width="32" height="36" rx="8" fill="#16a34a" stroke="#1e293b" stroke-width="2.5"/>  
+                    <circle cx="0" cy="-22" r="16" fill="#fed7aa" stroke="#1e293b" stroke-width="2.5"/>  
+                    <polygon points="-18,-30 0,-54 18,-30" fill="#16a34a" stroke="#1e293b" stroke-width="2.5"/>  
+                    <circle cx="-6" cy="-23" r="2.5" fill="#09090b"/><circle cx="6" cy="-23" r="2.5" fill="#09090b"/>  
+                `},  
+                { id: 'giftBox', tx: 335, ty: 282, hx: 374, hy: 445, sil: `<rect x="-28" y="-22" width="56" height="48" rx="6"/>`, svg: `  
+                    <rect x="-26" y="-16" width="52" height="40" rx="5" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.5"/>  
+                    <rect x="-29" y="-22" width="58" height="10" rx="3" fill="#dc2626" stroke="#7f1d1d" stroke-width="2.5"/>  
+                    <rect x="-6" y="-22" width="12" height="46" fill="#facc15"/>  
+                `}  
+            ];  
+  
+            chars.forEach(c => {  
+                targets.push({ id: c.id, x: c.tx, y: c.ty, scale: 1, occupied: false });  
+                const sil = document.createElementNS('http://www.w3.org/2000/svg', 'g');  
+                sil.setAttribute('transform', `translate(${c.tx}, ${c.ty})`);  
+                sil.setAttribute('fill', '#64748b');  
+                sil.setAttribute('opacity', '0.75');  
+                sil.innerHTML = c.sil;  
+                sceneLayer.appendChild(sil);  
+  
+                const g = createDragItem(c.id, c.hx, c.hy, 0.85, c.svg);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== 7. ARMAR A PAPÁ NOEL COMPLETO ====================  
+        function buildSantaBody() {  
+            document.getElementById('lvl-title').textContent = '🎁 Arma a Papá Noel';  
+            document.getElementById('lvl-sub').textContent = 'Une su cuerpo, cabeza, gorro, brazos y botas';  
+  
+            sceneLayer.innerHTML = `  
+                <rect x="6" y="6" width="408" height="548" rx="22" fill="#f0fdf4" stroke="#16a34a" stroke-width="3" stroke-dasharray="8 6"/>  
+                <!-- Siluetas guía alrededor del traje -->  
+                <circle cx="210" cy="148" r="56" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <ellipse cx="102" cy="265" rx="26" ry="36" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <ellipse cx="318" cy="265" rx="26" ry="36" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <rect x="148" y="385" width="46" height="58" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+                <rect x="226" y="385" width="46" height="58" rx="12" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>  
+  
+                <!-- Traje Rojo Central de Papá Noel -->  
+                <g transform="translate(210, 290)" stroke="#1e293b" stroke-width="3.5" stroke-linejoin="round">  
+                    <path d="M -46 -72 L 46 -72 L 82 78 L -82 78 Z" fill="#dc2626"/>  
+                    <rect x="-86" y="68" width="172" height="18" rx="9" fill="#ffffff"/>  
+                    <circle cx="0" cy="-46" r="5.5" fill="#facc15"/><circle cx="0" cy="-24" r="5.5" fill="#facc15"/><circle cx="0" cy="44" r="5.5" fill="#facc15"/>  
+                    <rect x="-66" y="4" width="132" height="18" fill="#1e293b"/>  
+                    <rect x="-16" y="0" width="32" height="26" rx="5" fill="none" stroke="#facc15" stroke-width="5.5"/>  
+                </g>  
+            `;  
+  
+            const parts = [  
+                { id: 'head', tx: 210, ty: 152, hx: 325, hy: 85, svg: `  
+                    <circle cx="0" cy="-4" r="46" fill="#fed7aa" stroke="#1e293b" stroke-width="3"/>  
+                    <path d="M -52 -4 C -58 45, -18 68, 0 74 C 18 68, 58 45, 52 -4 Z" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                    <ellipse cx="0" cy="4" rx="16" ry="11" fill="#fb7185" stroke="#1e293b" stroke-width="2.5"/>  
+                    <circle cx="-18" cy="-14" r="6" fill="#09090b"/><circle cx="18" cy="-14" r="6" fill="#09090b"/>  
+                    <path d="M 0 12 C -18 2, -44 10, -48 22 C -32 32, -8 28, 0 18 C 8 28, 32 32, 48 22 C 44 10, 18 2, 0 12 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>  
+                `},  
+                { id: 'hat', tx: 210, ty: 92, hx: 95, hy: 85, svg: `  
+                    <path d="M -54 18 C -42 -38, 42 -38, 54 18 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="-58" cy="22" r="15" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                    <rect x="-56" y="10" width="112" height="16" rx="8" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `},  
+                { id: 'armL', tx: 108, ty: 265, hx: 52, hy: 225, svg: `  
+                    <path d="M -14 -24 L 16 -24 L 16 16 L -14 16 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="0" cy="24" r="14" fill="#1e293b"/>  
+                    <rect x="-17" y="10" width="36" height="12" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `},  
+                { id: 'armR', tx: 312, ty: 265, hx: 368, hy: 225, svg: `  
+                    <path d="M -16 -24 L 14 -24 L 14 16 L -16 16 Z" fill="#dc2626" stroke="#1e293b" stroke-width="3"/>  
+                    <circle cx="0" cy="24" r="14" fill="#1e293b"/>  
+                    <rect x="-19" y="10" width="36" height="12" rx="6" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `},  
+                { id: 'bootL', tx: 170, ty: 414, hx: 75, hy: 495, svg: `  
+                    <path d="M -14 -22 L 16 -22 L 16 24 L -26 24 C -30 12, -18 8, -14 8 Z" fill="#1e293b" stroke="#09090b" stroke-width="3"/>  
+                    <rect x="-17" y="-26" width="36" height="14" rx="7" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `},  
+                { id: 'bootR', tx: 250, ty: 414, hx: 345, hy: 495, svg: `  
+                    <path d="M 14 -22 L -16 -22 L -16 24 L 26 24 C 30 12, 18 8, 14 8 Z" fill="#1e293b" stroke="#09090b" stroke-width="3"/>  
+                    <rect x="-19" y="-26" width="36" height="14" rx="7" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>  
+                `}  
+            ];  
+  
+            parts.forEach(p => {  
+                targets.push({ id: p.id, x: p.tx, y: p.ty, scale: 1, occupied: false });  
+                const g = createDragItem(p.id, p.hx, p.hy, 0.85, p.svg);  
+                dragLayer.appendChild(g);  
+            });  
+        }  
+  
+        // ==================== HELPER CREAR PIEZA TÁCTIL ====================  
+        function createDragItem(id, homeX, homeY, homeScale, innerSVG) {  
+            const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');  
+            g.setAttribute('class', 'drag-item');  
+            g.setAttribute('data-id', id);  
+            g.setAttribute('data-home-x', homeX);  
+            g.setAttribute('data-home-y', homeY);  
+            g.setAttribute('data-home-scale', homeScale);  
+            g.setAttribute('transform', `translate(${homeX}, ${homeY}) scale(${homeScale})`);  
+            g.setAttribute('filter', 'url(#dropShadow)');  
+            g.innerHTML = `${innerSVG}<circle cx="0" cy="0" r="36" fill="transparent"/>`;  
+  
+            g.addEventListener('pointerdown', startDrag);  
+            return g;  
+        }  
+  
+        // ==================== MOTOR DE ARRASTRE POINTER EVENTS ====================  
+        function getSVGPoint(evt) {  
+            const pt = svg.createSVGPoint();  
+            pt.x = evt.clientX;  
+            pt.y = evt.clientY;  
+            return pt.matrixTransform(svg.getScreenCTM().inverse());  
+        }  
+  
+        function startDrag(evt) {  
+            if (evt.currentTarget.classList.contains('placed-item')) return;  
+            evt.preventDefault();  
+            initAudio();  
+  
+            selectedItem = evt.currentTarget;  
+            selectedItem.setPointerCapture(evt.pointerId);  
+            dragLayer.appendChild(selectedItem);  
+  
+            const coord = getSVGPoint(evt);  
+            const transform = selectedItem.transform.baseVal.getItem(0);  
+            offset.x = coord.x - transform.matrix.e;  
+            offset.y = coord.y - transform.matrix.f;  
+  
+            selectedItem.setAttribute('transform', `translate(${transform.matrix.e}, ${transform.matrix.f}) scale(1.1)`);  
+        }  
+  
+        function drag(evt) {  
+            if (!selectedItem) return;  
+            evt.preventDefault();  
+            const coord = getSVGPoint(evt);  
+            selectedItem.setAttribute('transform', `translate(${coord.x - offset.x}, ${coord.y - offset.y}) scale(1.1)`);  
+        }  
+  
+        function endDrag(evt) {  
+            if (!selectedItem) return;  
+            if (evt && evt.pointerId && selectedItem.hasPointerCapture(evt.pointerId)) {  
+                selectedItem.releasePointerCapture(evt.pointerId);  
+            }  
+  
+            const transform = selectedItem.transform.baseVal.getItem(0);  
+            const currentX = transform.matrix.e;  
+            const currentY = transform.matrix.f;  
+            const itemId = selectedItem.getAttribute('data-id');  
+  
+            let matchedTarget = null;  
+            let minDist = 56;  
+  
+            for (let t of targets) {  
+                if (!t.occupied && t.id === itemId) {  
+                    const d = Math.hypot(currentX - t.x, currentY - t.y);  
+                    if (d < minDist) {  
+                        minDist = d;  
+                        matchedTarget = t;  
+                    }  
+                }  
+            }  
+  
+            if (matchedTarget) {  
+                matchedTarget.occupied = true;  
+                const itemToSettle = selectedItem;  
+                placedLayer.appendChild(itemToSettle);  
+  
+                itemToSettle.setAttribute('transform', `translate(${matchedTarget.x}, ${matchedTarget.y}) scale(${matchedTarget.scale * 1.12})`);  
+                setTimeout(() => {  
+                    itemToSettle.setAttribute('transform', `translate(${matchedTarget.x}, ${matchedTarget.y}) scale(${matchedTarget.scale})`);  
+                }, 120);  
+  
+                itemToSettle.classList.remove('drag-item');  
+                itemToSettle.classList.add('placed-item');  
+                itemToSettle.removeAttribute('filter');  
+  
+                playBellPop();  
+                placedCount++;  
+                updateBadge();  
+  
+                if (placedCount === targets.length) {  
+                    playJingleWin();  
+                    placedLayer.classList.add('festive-win');  
+                    setTimeout(() => {  
+                        document.getElementById('win-banner').classList.remove('hidden');  
+                    }, 350);  
+                }  
+            } else {  
+                const hx = selectedItem.getAttribute('data-home-x');  
+                const hy = selectedItem.getAttribute('data-home-y');  
+                const hs = selectedItem.getAttribute('data-home-scale');  
+                selectedItem.setAttribute('transform', `translate(${hx}, ${hy}) scale(${hs})`);  
+            }  
+  
+            selectedItem = null;  
+        }  
+  
+        function updateBadge() {  
+            document.getElementById('progress-badge').textContent = `${placedCount} / ${targets.length}`;  
+        }  
+  
+        function resetLevel() {  
+            loadLevel(currentKey);  
+        }  
+  
+        function nextLevel() {  
+            const nextIdx = (levelKeys.indexOf(currentKey) + 1) % levelKeys.length;  
+            loadLevel(levelKeys[nextIdx]);  
+        }  
+  
+        window.addEventListener('pointermove', drag, { passive: false });  
+        window.addEventListener('pointerup', endDrag);  
+        window.addEventListener('pointercancel', endDrag);  
+  
+        window.onload = () => loadLevel('countTree');  
+    </script>  
+</body>  
+</html>
